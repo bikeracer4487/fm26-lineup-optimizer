@@ -391,6 +391,8 @@ Reading it:
 
 This is a candidate. Nothing here is decided.
 
+**Added later on 28 November 2026.** The owner then asked for the goalkeeper's rating to be reworked on this research. What was built is the variant in the list below that counts the four positive leans (divisor 1.54), with no role share for a goalkeeper; the project notes (`CLAUDE.md`, "The goalkeeper's rating") say why and what it changed. The table and the worked example below are left as written, before that.
+
 **How each number was derived.** It rests on Purity's campaign B alone [2], because that is the only goalkeeper campaign with intervals and a confirmation rule. Each weight is the attribute's league points a season a point, divided by the sum of those figures over the attributes kept: 0.50 + 0.45 + 0.19 + 0.13 = 1.27.
 
 | Attribute | Campaign B, points a season a point (±95%) | Candidate weight | Derivation |

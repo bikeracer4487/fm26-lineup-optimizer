@@ -193,7 +193,10 @@ import LineupEngine
 
     /// A group at a slot with no need is headed by the position alone.
     @Test func aGroupThatAnswersNoNeedIsHeadedByItsPositionAlone() throws {
+        // With the first team alone every slot has a need: its one goalkeeper is advised to leave, and the right back
+        // who would stand in goal is then cover nowhere. With the U21s held one of them stands in goal.
         let t = try ScoutingSetup.ready()
+        try t.importU21()
         let assignments = try #require(t.model.primaryTactic).tactic.assignments(catalog: t.model.catalog)
         // A slot with no need whose positions no other slot shares, so a player made to play it plays nowhere else.
         let assignment = try #require(try ScoutingSetup.needs(t.model).fine.lazy.compactMap { slot in
@@ -204,6 +207,8 @@ import LineupEngine
             }
         })
         var player = try #require(try pasted().players.first)
+        // Not one of the U21s now held: a held player is known again by name, age and potential ability.
+        player.name = "Made Up Player"
         player.familiarity = player.familiarity.mapValues { _ in 1 }
         player.familiarity[assignment.ipPosition] = 20
         player.familiarity[assignment.oopPosition] = 20
@@ -274,7 +279,9 @@ import LineupEngine
     }
 
     @Test func aNeedRowAndAFineSlotCarryTheirSlotsLine() throws {
+        // The U21s are held so that a slot is fine: with the first team alone every slot has a need.
         let t = try ScoutingSetup.ready()
+        try t.importU21()
         let needs = try ScoutingSetup.needs(t.model)
         let sheet = ScoutingPresentation.needsSheet(needs, parameters: t.model.planParameters)
         for row in sheet.betterPlayers + sheet.moreDepth { #expect(row.line == PitchLine(row.slot)) }

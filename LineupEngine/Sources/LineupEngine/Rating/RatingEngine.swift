@@ -77,7 +77,10 @@ public struct RatingEngine: Sendable {
         let roleScore = try roleScore(player, role, at: position)
         let consensus = try consensusBonus(player, position, role)
         let thresholdFactor = try thresholdFactor(player, role)
-        var base = (profile.positionShare.value * positionScore + profile.roleShare.value * roleScore
+        let inGoal = position == .goalkeeper
+        let positionShare = inGoal ? profile.goalkeeperPositionShare.value : profile.positionShare.value
+        let roleShare = inGoal ? profile.goalkeeperRoleShare.value : profile.roleShare.value
+        var base = (positionShare * positionScore + roleShare * roleScore
                     + profile.consensusShare.value * consensus) * thresholdFactor
         if configuration.appliesCurrentAbilityFactor { base *= currentAbilityFactor(player.currentAbility) }
         if configuration.roundsLikeThePythonReference { base = roundedToOneDecimal(base) }

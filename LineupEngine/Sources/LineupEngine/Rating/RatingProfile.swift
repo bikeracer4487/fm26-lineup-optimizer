@@ -19,6 +19,10 @@ public struct RatingProfile: Sendable {
     public let positionShare: Parameter<Double>
     public let roleShare: Parameter<Double>
     public let consensusShare: Parameter<Double>
+    /// The position score's and the role score's shares of a goalkeeper's rating, in place of `positionShare` and
+    /// `roleShare`; the consensus share is the same for every position.
+    public let goalkeeperPositionShare: Parameter<Double>
+    public let goalkeeperRoleShare: Parameter<Double>
     public let roleScoreRule: Parameter<RoleScoreRule>
     /// The evidence label and source of every table and number in the profile.
     public let evidence: [(name: String, evidence: Evidence, source: String)]
@@ -70,7 +74,8 @@ public struct RatingProfile: Sendable {
         ]
         return RatingProfile(
             id: "carried-over", name: "Carried over from FM26", tables: try RatingTables.bundled(), curves: [:],
-            positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare, roleScoreRule: rule,
+            positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare,
+            goalkeeperPositionShare: positionShare, goalkeeperRoleShare: roleShare, roleScoreRule: rule,
             evidence: tables + entries(positionShare, roleShare, consensusShare, rule))
     }
 
@@ -79,7 +84,8 @@ public struct RatingProfile: Sendable {
     private static let research = "docs/Research/fm27-attribute-weights-and-role-thresholds.md"
 
     /// Weights and curves from FM27 engine tests, built from `rating_profile_fm27.json`, with positional emphasis
-    /// and the goalkeeper table from the carried-over FM26 tables.
+    /// from the carried-over FM26 tables. A goalkeeper's weights are the effects measured in FM27's goalkeeper tests,
+    /// and his rating is his position score alone (`goalkeeperRoleShare` is 0).
     public static func fm27EngineTests() throws -> RatingProfile {
         try fm27EngineTests(carriedOver: carriedOver())
     }
@@ -91,11 +97,11 @@ public struct RatingProfile: Sendable {
         return try fm27EngineTests(json: Data(contentsOf: url), carriedOver: carriedOver)
     }
 
-    /// Builds the FM27 profile from the resource's numbers; the goalkeeper table, and how each attribute's weight
-    /// differs between outfield positions, come from `carriedOver`.
+    /// Builds the FM27 profile from the resource's numbers; how each attribute's weight differs between outfield
+    /// positions comes from `carriedOver`.
     static func fm27EngineTests(json: Data, carriedOver: RatingProfile) throws -> RatingProfile {
         struct File: Decodable {
-            struct Goalkeeper: Decodable { let carriedOverTableWithout: [String] }
+            struct Goalkeeper: Decodable { let pointsPerSeasonPerAttributePoint: [String: Double]; let roleShare: Double }
             struct PositionalEmphasis: Decodable { let share: Double; let cap: Double }
             let outfieldBaseWeights: [String: Double]
             let curveSlopesPerPoint: [String: [Double]]
@@ -139,15 +145,18 @@ public struct RatingProfile: Sendable {
             }
             weights[position] = try normalised(scaled, for: position)
         }
-        let dropped = try Set(file.goalkeeper.carriedOverTableWithout.map { name in
-            guard let attribute = Attribute(catalogName: name) else {
-                throw unknownAttribute(name, in: "goalkeeper")
-            }
-            return attribute
-        })
-        let carriedGK = carriedOver.tables.positionWeights[.goalkeeper] ?? [:]
-        weights[.goalkeeper] = try normalised(inFixedOrder(carriedGK).filter { !dropped.contains($0.key) }.map { ($0.key, $0.value) },
+        // A goalkeeper's weights are the measured effect of each attribute on results, each over their sum.
+        let measured = try attributes(file.goalkeeper.pointsPerSeasonPerAttributePoint, in: "goalkeeper")
+        if let negative = inFixedOrder(measured).first(where: { $0.value < 0 }) {
+            throw CatalogError.malformed(reason: "the FM27 rating profile gives a goalkeeper's \(negative.key.rawValue) a negative weight")
+        }
+        weights[.goalkeeper] = try normalised(inFixedOrder(measured).filter { $0.value > 0 }.map { ($0.key, $0.value) },
                                               for: .goalkeeper)
+        let goalkeeperRole = file.goalkeeper.roleShare
+        guard (0...1).contains(goalkeeperRole) else {
+            throw CatalogError.malformed(
+                reason: "the FM27 rating profile's goalkeeper roleShare must be from 0 to 1, not \(goalkeeperRole)")
+        }
 
         let curves = try curves(slopes: attributes(file.curveSlopesPerPoint, in: "curveSlopesPerPoint"), bands: file.curveBands)
 
@@ -155,6 +164,12 @@ public struct RatingProfile: Sendable {
         let positionShare = derived(0.70, "recommendation C (about 70% engine-weighted position score)")
         let roleShare = derived(0.30, "recommendation C (about 30% role score from key attributes)")
         let consensusShare = derived(0.0, "recommendation C folds the 5% consensus bonus into the role score")
+        let goalkeeperSource = "docs/Research/fm27-goalkeeper-attributes.md: no test of a goalkeeper's role exists, and the "
+            + "roles' key attributes count several that the FM27 goalkeeper tests found to have no measurable effect "
+            + "(Communication, Positioning, Kicking, One on Ones, Decisions), so a goalkeeper is rated on the measured "
+            + "weights alone; the tool's call of 28 November 2026, the owner's to change"
+        let goalkeeperPositionShare = Parameter(1 - goalkeeperRole, .derived, source: goalkeeperSource)
+        let goalkeeperRoleShare = Parameter(goalkeeperRole, .derived, source: goalkeeperSource)
         let rule = derived(RoleScoreRule.keyWithPreferableTieBreak(preferableShare: 0.05),
                             "recommendation C: key attributes only, preferable attributes at most a 5% tie-breaker, "
                                 + "following FM27Manager's match with the game's role stars")
@@ -177,14 +192,22 @@ public struct RatingProfile: Sendable {
             ("positionalEmphasisCap", .derived,
              "spec 8.4; with the share, it keeps every multiplier between 0.5 and 1.5; replaces the speculative multipliers of "
                 + "\(research), recommendation D"),
-            ("goalkeeperWeights", .carriedOverFM26,
-             "rating_calculator.py POSITION_WEIGHTS GK (branch customizable-tactics) without Kicking, renormalised; \(research), "
-                + "recommendation D (no FM27 goalkeeper data; Fm-Match-Lab found Kicking slightly negative)"),
+            ("goalkeeperWeights", .fm27Measured,
+             "docs/Research/fm27-goalkeeper-attributes.md: league points a season for each attribute point, from Purity's "
+                + "FM27 goalkeeper campaign on FM-Arena (200,000 simulated matches on the build of 12 November 2026, 27.0.x; "
+                + "not measured again on 27.1.0), each over their sum. Agility, Reflexes, Aerial Reach and Concentration are "
+                + "confirmed there; Acceleration, Command Of Area, Handling and Anticipation lean positive and are not "
+                + "confirmed, and are counted at their measured size (the tool's call of 28 November 2026). An attribute "
+                + "tested and found to have no measurable effect has no weight. One Premier League goalkeeper was tested, "
+                + "and attributes under 8 thinly. Replaces the carried-over table, which had no stated source"),
+            ("goalkeeperPositionShare", goalkeeperPositionShare.evidence, goalkeeperPositionShare.source),
+            ("goalkeeperRoleShare", goalkeeperRoleShare.evidence, goalkeeperRoleShare.source),
         ]
         return RatingProfile(
             id: "fm27-engine-tests", name: "FM27 engine tests",
             tables: RatingTables(positionWeights: weights, consensusBonuses: [:], thresholds: [:]), curves: curves,
-            positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare, roleScoreRule: rule,
+            positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare,
+            goalkeeperPositionShare: goalkeeperPositionShare, goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: rule,
             evidence: tables + entries(positionShare, roleShare, consensusShare, rule))
     }
 

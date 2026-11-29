@@ -210,6 +210,44 @@ import Testing
         #expect(abs((Self.fm27.scaled(18, for: .agility) - Self.fm27.scaled(12, for: .agility)) - 6.0 / 19) > 0.01)
     }
 
+    @Test func anFM27GoalkeeperIsRatedOnThePositionScoreAlone() throws {
+        // Communication is a key attribute of both of the slot's goalkeeper roles and has no FM27 goalkeeper weight.
+        let s = try slot(.GK)
+        try #require(s.ipRole.key.contains(.communication) && s.oopRole.key.contains(.communication))
+        try #require(Self.fm27.tables.positionWeights[.goalkeeper]?[.communication] == nil)
+        let quiet = Player.fixture(attributes: [.communication: 1], familiarity: [.goalkeeper: 20])
+        let loud = Player.fixture(attributes: [.communication: 20], familiarity: [.goalkeeper: 20])
+        let a = try fm27Engine.rating(for: quiet, in: s), b = try fm27Engine.rating(for: loud, in: s)
+        #expect(a.value == b.value)
+        // The role score is still worked out and shown; it has no share of the rating.
+        #expect(b.inPossession.roleScore > a.inPossession.roleScore)
+        #expect(abs(b.value - (b.inPossession.positionScore + b.outOfPossession.positionScore)) < 1e-9)
+        // The carried-over profile still gives a goalkeeper its role share.
+        #expect(try engine.rating(for: loud, in: s).value > engine.rating(for: quiet, in: s).value)
+    }
+
+    @Test func anFM27OutfielderKeepsTheRoleShare() throws {
+        let s = try slot(.D_CL)
+        let weights = try #require(Self.fm27.tables.positionWeights[dc])
+        let key = try #require(s.ipRole.key.first { weights[$0] == nil })
+        let low = Player.fixture(attributes: [key: 1], familiarity: [dc: 20])
+        let high = Player.fixture(attributes: [key: 20], familiarity: [dc: 20])
+        #expect(try fm27Engine.rating(for: high, in: s).value > fm27Engine.rating(for: low, in: s).value)
+    }
+
+    @Test func aGoalkeepersAccelerationCountsUnderFM27() throws {
+        let s = try slot(.GK)
+        let slow = Player.fixture(attributes: [.acceleration: 1], familiarity: [.goalkeeper: 20])
+        let fast = Player.fixture(attributes: [.acceleration: 20], familiarity: [.goalkeeper: 20])
+        let gain = try fm27Engine.rating(for: fast, in: s).value - fm27Engine.rating(for: slow, in: s).value
+        // 0.07 of the 1.54 points a season, over the whole 1 to 20 range, on the 0 to 200 scale.
+        #expect(abs(gain - 200 * 0.07 / 1.54) < 1e-9)
+        // One on Ones, the carried-over table's fourth weight, moves nothing.
+        let poor = Player.fixture(attributes: [.oneOnOnes: 1], familiarity: [.goalkeeper: 20])
+        let good = Player.fixture(attributes: [.oneOnOnes: 20], familiarity: [.goalkeeper: 20])
+        #expect(try fm27Engine.rating(for: good, in: s).value == fm27Engine.rating(for: poor, in: s).value)
+    }
+
     @Test func anOutfielderStillFollowsTheCurves() throws {
         let s = try slot(.D_CL)
         let p12 = Player.fixture(attributes: [.agility: 12], familiarity: [dc: 20])

@@ -70,17 +70,40 @@ import Testing
         #expect(fm27.tables.positionWeights[.defenderCentral]?[.finishing] != nil)
     }
 
-    @Test func fm27GoalkeeperWeightsDropKicking() throws {
+    @Test func fm27GoalkeeperWeightsAreTheFM27MeasuredEffects() throws {
         let gk = try #require(fm27.tables.positionWeights[.goalkeeper])
-        let carriedGK = try #require(carried.tables.positionWeights[.goalkeeper])
-        #expect(gk[.kicking] == nil)
-        #expect(carriedGK[.kicking] != nil)
-        #expect(Set(gk.keys) == Set(carriedGK.keys).subtracting([.kicking]))
-        let agility = try #require(gk[.agility]), reflexes = try #require(gk[.reflexes])
-        #expect(abs(agility / reflexes - 0.140 / 0.130) < 1e-9)
-        for (attribute, weight) in gk {
-            #expect(abs(weight / agility - carriedGK[attribute]! / carriedGK[.agility]!) < 1e-9, "\(attribute.rawValue)")
+        // League points a season for each attribute point, from the 200,000-match FM27 goalkeeper campaign
+        // (docs/Research/fm27-goalkeeper-attributes.md): the four confirmed effects, then the four positive leans.
+        let measured: [Attribute: Double] = [.agility: 0.50, .reflexes: 0.45, .aerialReach: 0.19, .concentration: 0.13,
+                                             .acceleration: 0.07, .commandOfArea: 0.07, .handling: 0.07, .anticipation: 0.06]
+        #expect(Set(gk.keys) == Set(measured.keys))
+        for (attribute, points) in measured {
+            #expect(abs((gk[attribute] ?? 0) - points / 1.54) < 1e-9, "\(attribute.rawValue)")
         }
+        // Tested in FM27 and found to have no measurable effect: a finding, so no weight.
+        for attribute in [Attribute.oneOnOnes, .positioning, .communication, .kicking, .throwing, .decisions, .composure,
+                          .firstTouch, .passing, .rushingOutTendency] {
+            #expect(gk[attribute] == nil, "\(attribute.rawValue)")
+        }
+    }
+
+    @Test func theCarriedOverGoalkeeperTableIsLeftAsItWas() throws {
+        let carriedGK = try #require(carried.tables.positionWeights[.goalkeeper])
+        #expect(carriedGK[.oneOnOnes] == 0.095 && carriedGK[.kicking] == 0.025 && carriedGK[.acceleration] == nil)
+        #expect(carriedGK.count == 17)
+    }
+
+    @Test func fm27RatesAGoalkeeperOnThePositionScoreAlone() {
+        #expect(fm27.goalkeeperPositionShare.value == 1 && fm27.goalkeeperRoleShare.value == 0)
+        // Outfield players keep the role share.
+        #expect(fm27.positionShare.value == 0.70 && fm27.roleShare.value == 0.30)
+        #expect(fm27.goalkeeperRoleShare.evidence == .derived)
+        #expect(fm27.goalkeeperRoleShare.source.contains("fm27-goalkeeper-attributes.md"))
+    }
+
+    @Test func theCarriedOverProfileGivesAGoalkeeperTheOutfieldShares() {
+        #expect(carried.goalkeeperPositionShare.value == carried.positionShare.value)
+        #expect(carried.goalkeeperRoleShare.value == carried.roleShare.value)
     }
 
     @Test func curvesRunFromZeroAtOneToOneAtTwenty() {
@@ -129,7 +152,12 @@ import Testing
         #expect(fm27.evidence.contains { $0.evidence == .fm27Measured })
         #expect(fm27.evidence.contains { $0.evidence == .derived })
         #expect(fm27.evidence.contains { $0.name == "positionalEmphasis" && $0.evidence == .carriedOverFM26 })
-        #expect(fm27.evidence.allSatisfy { $0.source.contains("docs/Research/fm27-attribute-weights-and-role-thresholds.md") })
+        // The goalkeeper's numbers rest on the goalkeeper research; every other on the weights research.
+        for entry in fm27.evidence {
+            let research = entry.name.hasPrefix("goalkeeper") ? "docs/Research/fm27-goalkeeper-attributes.md"
+                : "docs/Research/fm27-attribute-weights-and-role-thresholds.md"
+            #expect(entry.source.contains(research), "\(entry.name)")
+        }
         #expect(carried.evidence.allSatisfy { $0.evidence == .carriedOverFM26 })
     }
 
@@ -168,7 +196,13 @@ import Testing
             #expect(entry?.evidence == .derived, "\(name)")
             #expect(entry?.source.contains("spec 8.4") == true, "\(name)")
         }
-        #expect(fm27.evidence.first { $0.name == "goalkeeperWeights" }?.evidence == .carriedOverFM26)
+        let goalkeeper = fm27.evidence.first { $0.name == "goalkeeperWeights" }
+        #expect(goalkeeper?.evidence == .fm27Measured)
+        #expect(goalkeeper?.source.contains("fm27-goalkeeper-attributes.md") == true)
+        #expect(goalkeeper?.source.contains("27.0") == true)
+        for name in ["goalkeeperPositionShare", "goalkeeperRoleShare"] {
+            #expect(fm27.evidence.first { $0.name == name }?.evidence == .derived, "\(name)")
+        }
     }
 
     // MARK: - A damaged resource fails to load and says why
@@ -214,6 +248,47 @@ import Testing
             #expect(text.contains("positionalEmphasis"), "\(text)")
             #expect(text.contains(field), "\(text)")
         }
+    }
+
+    private func goalkeeper(_ change: (inout [String: Any]) -> Void) throws -> [String: Any] {
+        var object = try bundledObject()
+        var goalkeeper = try #require(object["goalkeeper"] as? [String: Any])
+        change(&goalkeeper)
+        object["goalkeeper"] = goalkeeper
+        return object
+    }
+
+    @Test func anUnknownGoalkeeperAttributeFailsToLoadAndNamesIt() throws {
+        let object = try goalkeeper { $0["pointsPerSeasonPerAttributePoint"] = ["Agility": 0.5, "AerialReach": 0.19] }
+        #expect(throws: CatalogError.malformed(
+            reason: "rating_profile_fm27.json names an attribute the engine does not know in goalkeeper: AerialReach")) {
+            try load(object)
+        }
+    }
+
+    @Test func aGoalkeeperWeightBelowZeroFailsToLoadAndNamesIt() throws {
+        let object = try goalkeeper { $0["pointsPerSeasonPerAttributePoint"] = ["Agility": 0.5, "Kicking": -0.04] }
+        #expect(throws: CatalogError.malformed(reason: "the FM27 rating profile gives a goalkeeper's Kicking a negative weight")) {
+            try load(object)
+        }
+    }
+
+    @Test func aGoalkeeperTableWithNoWeightFailsToLoad() throws {
+        let object = try goalkeeper { $0["pointsPerSeasonPerAttributePoint"] = [String: Double]() }
+        #expect(throws: CatalogError.malformed(reason: "the FM27 rating profile leaves no weights for GK")) { try load(object) }
+    }
+
+    @Test(arguments: [-0.1, 1.1])
+    func aGoalkeeperRoleShareOutsideNoughtToOneFailsToLoad(_ share: Double) throws {
+        let object = try goalkeeper { $0["roleShare"] = share }
+        #expect(throws: CatalogError.malformed(
+            reason: "the FM27 rating profile's goalkeeper roleShare must be from 0 to 1, not \(share)")) { try load(object) }
+    }
+
+    @Test func aGoalkeeperRoleShareSetsBothGoalkeeperShares() throws {
+        let object = try goalkeeper { $0["roleShare"] = 0.25 }
+        let loaded = try load(object)
+        #expect(loaded.goalkeeperRoleShare.value == 0.25 && loaded.goalkeeperPositionShare.value == 0.75)
     }
 
     @Test func positionalEmphasisAtItsLimitsLoads() throws {

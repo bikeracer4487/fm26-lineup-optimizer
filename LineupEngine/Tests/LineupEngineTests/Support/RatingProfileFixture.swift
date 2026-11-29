@@ -5,13 +5,15 @@ extension RatingProfile {
     /// This profile with its tables replaced, for tests that need custom tables.
     func with(tables: RatingTables) -> RatingProfile {
         RatingProfile(id: id, name: name, tables: tables, curves: curves, positionShare: positionShare, roleShare: roleShare,
-                      consensusShare: consensusShare, roleScoreRule: roleScoreRule, evidence: evidence)
+                      consensusShare: consensusShare, goalkeeperPositionShare: goalkeeperPositionShare,
+                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule, evidence: evidence)
     }
 
     /// This profile with its curves replaced.
     func with(curves: [Attribute: [CurvePoint]]) -> RatingProfile {
         RatingProfile(id: id, name: name, tables: tables, curves: curves, positionShare: positionShare, roleShare: roleShare,
-                      consensusShare: consensusShare, roleScoreRule: roleScoreRule, evidence: evidence)
+                      consensusShare: consensusShare, goalkeeperPositionShare: goalkeeperPositionShare,
+                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule, evidence: evidence)
     }
 
     /// The library's `rating_profile_fm27.json` as a JSON object, read from the source tree.

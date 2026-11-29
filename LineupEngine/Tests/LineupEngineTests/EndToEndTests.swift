@@ -131,7 +131,11 @@ import Testing
         // Why: the first team is at 49 to 59% sharpness, the U21 players at 69 to 73%. Before the high fixture, for every player in the first eleven
         // (the same for every fixture: one tactic), in any slot, starting gains more sharpness by each later fixture that
         // weighs more than today than it costs in condition, so he is fitter there than if he rested. Saving him would
-        // lose nothing, so no saving cost is put on anyone, and the plans are the same.
+        // lose nothing, so no saving cost is put on anyone, and the plans are the same. The one exception is the
+        // outfield player who stands in goal in the first eleven, the club's one goalkeeper being injured: Brayden Daniel
+        // of the U21s, since a goalkeeper is rated on Agility and Reflexes first. At the four slots that load a player
+        // most he is a shade fitter rested for the next heavier fixture, and the saving rule puts a cost on him there
+        // that is under 0.02 of a rating point, the size of his advantage in goal, and changes no pick.
         let parameters = EngineParameters.fm27
         let catalog = try RoleCatalog.fm27()
         let intensity = PlanSettings.standard.trainingIntensity
@@ -140,6 +144,9 @@ import Testing
                                            profile: try RatingProfile.standard(), parameters: parameters)
         let assignments = try ordered[high].tactic.assignments(catalog: catalog)
         let byID = Dictionary(uniqueKeysWithValues: book.allPlayers.map { ($0.id, $0) })
+        let standIn = try #require(tiers.first[.GK].flatMap { byID[$0] })
+        #expect(standIn.name == "Brayden Daniel" && standIn.familiarity[.goalkeeper] == 1)
+        var fitterRested: Set<String> = []
         let weights = parameters.importanceWeights.value
         func product(_ f: ProjectedFitness) -> Double {
             FitnessModel.factors(condition: f.condition, sharpness: f.sharpness, jadedness: Int(f.jadedness.rounded()),
@@ -159,7 +166,8 @@ import Testing
                                                                       parameters: parameters)
                         let play = try FitnessProjection.afterDays(gap, played, player: player, intensity: intensity,
                                                                    parameters: parameters)
-                        #expect(product(play) > product(rest),
+                        if product(play) <= product(rest) { fitterRested.insert("\(player.name) at \(assignment.slot.rawValue)") }
+                        #expect(product(play) > product(rest) || player.id == standIn.id,
                                 "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw), for \(heavier.id.raw)")
                     }
                 }
@@ -170,10 +178,15 @@ import Testing
                     let cost = try SavingPlayers.adjustment(
                         for: player, fitness: today, position: assignment.ipPosition, today: fixture,
                         later: later.map { LaterFixture(fixture: $0, tiers: tiers) }, settings: .standard, parameters: parameters)
-                    #expect(cost == nil, "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw)")
+                    if fitterRested.contains("\(player.name) at \(assignment.slot.rawValue)") {
+                        #expect((cost?.cost ?? 0) < 0.02, "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw)")
+                    } else {
+                        #expect(cost == nil, "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw)")
+                    }
                 }
             }
         }
+        #expect(fitterRested == ["Brayden Daniel at D_L", "Brayden Daniel at D_R", "Brayden Daniel at DM_L", "Brayden Daniel at DM_R"])
     }
 
     @Test func aRunOfStartsFollowsThePlayerInTheRealPlan() throws {
@@ -390,23 +403,24 @@ import Testing
 
     @Test func theCapturedSquadsHaveScoutingNeeds() throws {
         // Jonny Maxted (32), the only goalkeeper at the club, is advised to leave now that thin cover earns no points,
-        // so the squad that stays has nobody in goal: Zac McEachran would fill in there out of position.
+        // so the squad that stays has nobody in goal: Brayden Daniel would fill in there out of position (an outfield
+        // player in goal is rated on the goalkeeper's measured weights, Agility and Reflexes first, since 28 November 2026).
         let needs = try checkScoutingNeeds(keeperAbility: nil, keepingKeeper: false)
         let nobody = try #require(needs.betterPlayers.first)
-        #expect(nobody.slot == .GK && nobody.kind == .nobody && nobody.firstChoice?.name == "Zac McEachran")
+        #expect(nobody.slot == .GK && nobody.kind == .nobody && nobody.firstChoice?.name == "Brayden Daniel")
         #expect(nobody.goingFirstChoice?.name == "Jonny Maxted" && nobody.goingFirstChoice?.reason == .advisedToLeave)
         // Nobody can step in in goal, injured or not.
         let inGoal = try #require(needs.moreDepth.first)
         #expect(inGoal.depth.slot == .GK && inGoal.injured.isEmpty && !inGoal.lastsOnlyWhileInjured)
-        #expect(inGoal.firstChoice?.name == "Zac McEachran" && inGoal.nextBestShareUnder == nil)
-        // With Zac McEachran first choice in goal he is cover nowhere, so central attacking midfield's need stays when
-        // the injured Fernando Forestieri is back.
+        #expect(inGoal.firstChoice?.name == "Brayden Daniel" && inGoal.nextBestShareUnder == nil)
+        // Zac McEachran is not the one standing in goal, so he counts as cover at central attacking midfield, and that
+        // need lasts only while the injured Fernando Forestieri is out; it is listed after the others.
         let behind = try #require(needs.moreDepth.first { $0.depth.slot == .AM_C })
-        #expect(behind.injured.map(\.name) == ["Fernando Forestieri"] && !behind.lastsOnlyWhileInjured)
+        #expect(behind.injured.map(\.name) == ["Fernando Forestieri"] && behind.lastsOnlyWhileInjured)
         #expect(behind.going.map(\.name) == ["Scott Pollock"])
-        #expect(needs.moreDepth.allSatisfy { !$0.lastsOnlyWhileInjured })
+        #expect(needs.moreDepth.filter(\.lastsOnlyWhileInjured).map(\.depth.slot) == [.AM_C])
         #expect(needs.moreDepth.compactMap(\.nextBestShareUnder).map { Display.onePercentDecimal($0) }
-                == ["24.1%", "37.9%", "36.5%"])
+                == ["37.9%", "36.5%", "6.4%"])
     }
 
     @Test func theCapturedSquadsHaveScoutingNeedsWithTheGoalkeeperKept() throws {
@@ -627,10 +641,11 @@ import Testing
         // The three U21 19-year-olds of ability 25 are below the bar at their best slots.
         #expect(belowTheBar >= 3)
         #expect(notWorth >= 3)
-        // The U21 18-year-old, a backup who could pass the first choice, is watched because he is needed as cover.
+        // The U21 18-year-old, who stands in goal in the second eleven out of position (the club has one goalkeeper) and
+        // could make the second eleven at his own position, is watched because he is needed as cover.
         let eighteen = try #require(young.first { $0.squad == .u21 && $0.age == 18 })
         let watched = try #require(removal.advice.first { $0.player == eighteen.id })
-        #expect(watched.tier == .backup && watched.watchReason == .neededForCover)
+        #expect(watched.tier == .second(.GK) && watched.watchReason == .neededForCover)
         // Worth developing, so the loan sentence.
         #expect(watched.outlook?.level == .couldPassFirst || watched.outlook?.level == .couldMakeSecond)
         #expect(AdvisorText.why(watched.action, for: watched)

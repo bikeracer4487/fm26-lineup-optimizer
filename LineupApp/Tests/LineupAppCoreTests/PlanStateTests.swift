@@ -222,15 +222,18 @@ import Testing
         let t = try TestModel()
         let model = try squad(fixtures: 2, t)
         let ids = model.fixtures.map(\.id)
-        guard let keeper = pick(at: .GK, plan(model, ids[0]))?.player else { return }
-        // A goalkeeper keeps his place from one match to the next, so one left out of the first is seen in the second.
-        #expect(pick(at: .GK, plan(model, ids[1]))?.player == keeper)
+        // A player who holds one slot in both matches, so one left out of the first is seen in the second. (It was the
+        // goalkeeper until 28 November 2026; the sample's one goalkeeper is injured and the outfield player who stands
+        // in goal now changes between the two matches.)
+        let first = lineup(plan(model, ids[0]))?.picks ?? []
+        let held = try #require(first.first { $0.slot != .GK && pick(at: $0.slot, plan(model, ids[1]))?.player == $0.player })
+        let player = held.player
 
-        model.reject(keeper, in: ids[0])
-        #expect(model.fixtures[0].rejected == [keeper])
-        #expect(t.reopened().fixtures[0].rejected == [keeper])
-        #expect(lineup(plan(model, ids[0]))?.picks.contains { $0.player == keeper } == false)
-        #expect(pick(at: .GK, plan(model, ids[1]))?.player == keeper)
+        model.reject(player, in: ids[0])
+        #expect(model.fixtures[0].rejected == [player])
+        #expect(t.reopened().fixtures[0].rejected == [player])
+        #expect(lineup(plan(model, ids[0]))?.picks.contains { $0.player == player } == false)
+        #expect(pick(at: held.slot, plan(model, ids[1]))?.player == player)
         #expect(model.fixtures[1].rejected.isEmpty)
     }
 
