@@ -261,6 +261,7 @@ If you ever reintroduce a reference point, here is what goes wrong with each cho
 - Apply them, then renormalise each position to sum to 1.
 
 **Goalkeepers:**
+- Superseded on 28 November 2026 by `fm27-goalkeeper-attributes.md`: goalkeeper attributes were first tested in FM27 on 13 November 2026, after this document was written. What follows is kept as written.
 - There is no FM27 data, so keep your current table [Carry; it is probably FM24 data].
 - Consider setting Kicking to 0, because Fm-Match-Lab found it slightly negative.\[5\]
 
