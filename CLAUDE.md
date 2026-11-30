@@ -103,6 +103,7 @@ Tools:
 - `tools/capture_fmrte_paste.sh <name>` saves the clipboard and FMRTE's column layouts for the player grids and the standings grids (those with both a `TeamName` and a `Points` column) as a test fixture; `--list-grids` lists the grids it would save and writes nothing. It has not yet been run on a standings paste: `league-table` was rebuilt from the design's appendix, and a real capture should replace it. How each capture was taken: `LineupEngine/Tests/LineupEngineTests/Fixtures/captures/README.md`.
 - `tools/export_rating_reference.py` regenerates `rating_tables.json` and the Python reference cases from the old code. Both outputs are tracked; do not re-run it without a reason.
 - `tools/make_app_icon.sh` rebuilds the app's icon from its source artwork.
+- `swift tools/read_screenshot.swift <image> <out-dir>` reads the text of a long screenshot with the Vision framework (`text.txt`, each line with its y and x in pixels) and cuts it into half-size tiles (`tile-NN.png`) to check it by eye. OCR can misread numbers and tables: check every figure taken from it against the image.
 
 Rules for the engine:
 
@@ -160,6 +161,8 @@ Rules for the app:
 ## Research
 
 `docs/Research/fm27-*.md` and `docs/Research/fm27_roles.json` are FM27; the other files in `docs/Research/` are FM26. Prefer FM27 evidence. Where it is silent, use the FM26 research and label it as carried over (the owner's rule: a lot carries over between game years). An attribute FM27 tested and found to have no effect is a finding, not a gap.
+
+The owner supplies forum threads as long screenshots to be turned into research documents. The copy attached to the conversation is shrunk too small to read; the full-size file is in `~/Downloads` (`screenshot-<date>-<time>.png`). Read it with `tools/read_screenshot.swift` into the scratchpad, check every number, table and list against the image, and watch for a capture that repeats the page from the top. Keep the transcript out of the repository, since forum posts are not ours to publish: the document summarises them, quotes briefly and says what was not seen. The first was `docs/Research/fm27-progression-tier-ca-cap.md` (30 November 2026).
 
 ## Old code: reference only
 
