@@ -381,8 +381,43 @@ import LineupEngine
         #expect(stall.capShare == 0.85 && stall.isAtCap && stall.since == today.adding(days: -200))
         // Everyone else has no reading with abilities to tell by.
         #expect(context.trends.filter { $0.key != young.id }.values.allSatisfy { $0 == .unknown })
-        // It is worked out, not kept: today's date moves it.
+    }
+
+    @Test func aChangeOfTodaysDateAloneChangesNoTrendAndALaterImportDoes() throws {
+        let t = try TestModel()
+        let model = try firstTeam(fixturesAfter: [1], t)
+        let young = try #require(model.players.first { $0.age <= 22 && $0.potentialAbility > $0.currentAbility })
+        var edited = young
+        edited.potentialAbility = 100
+        edited.currentAbility = 85
+        _ = model.squad.book.apply(ImportResult(grid: "test", players: [edited], warnings: [],
+                                                money: model.squad.book.money ?? .weeklyPounds), to: edited.squad)
+        func reading(_ day: Day) -> FitnessReading {
+            FitnessReading(day: day, jadedness: 0, condition: 1, sharpness: 1, isInjured: false, includes: [],
+                           currentAbility: 85, potentialAbility: 100)
+        }
+        var state = FitnessState()
+        state.readings = [young.id: [reading(today.adding(days: -200)), reading(today)]]
+        model.fitness = state
+        model.replan()
+        let context = model.growthContext
+        guard case .stalled? = context.trends[young.id] else {
+            Issue.record("expected \(young.name) to be stalled")
+            return
+        }
+        // Today in the game moves: the six months are counted to the day of the import, as the advice is, so nothing
+        // changes, on the context or on the advice that was worked out from it.
+        _ = model.adviceState
+        let advised = model.timesAdvised
+        moveDate(model, to: today.adding(days: 60))
+        #expect(model.growthContext == context)
+        _ = model.adviceState
+        #expect(model.timesAdvised == advised)
         moveDate(model, to: today.adding(days: -100))
+        #expect(model.growthContext == context)
+        // A later import takes a new reading, and the trend is read again from it.
+        moveDate(model, to: today.adding(days: 3))
+        try t.importFirstTeam()
         #expect(model.growthContext.trends[young.id] != context.trends[young.id])
     }
 }

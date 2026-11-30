@@ -20,15 +20,15 @@ extension AdvisorTextTests {
         #expect(AdvisorText.reachWorking(ceilingEstimate(ceiling: 88))
                 == "Ability 80, potential 100. At 19 with Professionalism 15 this tool expects about 8 points a season now, "
                     + "fewer later: could reach about 88. Players with his personality most often stop at 85% or 95% of "
-                    + "their potential (85 or 95). This tool takes about 88 (its own estimate; the score is carried over "
+                    + "their potential (85 or 95). This tool takes his ceiling as about 88 (its own estimate; the score is carried over "
                     + "from FM24).")
         // One likely cap names one.
         #expect(AdvisorText.reachWorking(ceilingEstimate(ceiling: 95, caps: [(0.95, 95)])).contains(
-            "Players with his personality most often stop at 95% of their potential (95). This tool takes about 95 "))
+            "Players with his personality most often stop at 95% of their potential (95). This tool takes his ceiling as about 95 "))
         // None: the sentence about caps is left out, the ceiling is still said.
         let none = AdvisorText.reachWorking(ceilingEstimate(ceiling: 100, caps: []))
         #expect(!none.contains("most often stop"))
-        #expect(none.contains("This tool takes about 100 (its own estimate; the score is carried over from FM24)."))
+        #expect(none.contains("This tool takes his ceiling as about 100 (its own estimate; the score is carried over from FM24)."))
         // Without a score (at his potential already) there is nothing about the ceiling.
         #expect(!AdvisorText.reachWorking(ceilingEstimate(ceiling: 80, caps: [], score: nil)).contains("This tool takes"))
     }
@@ -71,16 +71,63 @@ extension AdvisorTextTests {
 
     @Test func aStalledPlayersStandingSaysNothingOfExpectedGrowth() {
         let stall = GrowthStall(capShare: 0.75, isAtCap: true, since: Day(iso: "2026-05-01")!)
-        let base = standingOutlook(smith: smith(age: 28))
-        let stalled = Outlook(player: base.player, estimate: ceilingEstimate(current: 75, ceiling: 75, caps: [], score: nil,
-                                                                            stall: stall),
-                              slots: base.slots, best: base.best, level: base.level, average: nil)
-        let text = AdvisorText.standing(stalled, names: { PositionText.plain($0.position) })
-        #expect(text == "Needs about 14 more ability points to match Smith at left back. On course.")
-        // Where he cannot reach the first choice, it is his ability that is said to fall short, not a reach.
-        let rival = Rival(player: PlayerID(key: "smith"), name: "Smith", age: 28, rating: 70, compared: 70, ability: 110,
-                          comparedAbility: 110, isAgeNamed: false)
-        #expect(AdvisorText.fallsShortLine(stalled.estimate, of: rival) == "His ability, 75, is below Smith's ability, 110.")
+        let estimate = ceilingEstimate(current: 75, ceiling: 75, caps: [], score: nil, stall: stall)
+        let names: (SlotID) -> String = { PositionText.plain($0.position) }
+        // Not expected, with Smith at 110: his ability, not a reach, is said to fall short.
+        let able = Rival(player: PlayerID(key: "smith"), name: "Smith", age: 28, rating: 70, compared: 70, ability: 110,
+                         comparedAbility: 110, isAgeNamed: false)
+        #expect(AdvisorText.standing(bandOutlook(estimate, band: .notExpected, rival: able), names: names)
+                == "Needs about 3 more ability points to match Smith at left back. Not expected. "
+                    + "His ability, 75, is below Smith's ability, 110.")
+        #expect(AdvisorText.fallsShortLine(estimate, of: able) == "His ability, 75, is below Smith's ability, 110.")
+    }
+
+    @Test func aStalledPlayerWhoseBandIsPossibleIsToldHeNeedsToGrowAgain() {
+        let stall = GrowthStall(capShare: 0.75, isAtCap: true, since: Day(iso: "2026-05-01")!)
+        let estimate = ceilingEstimate(current: 75, ceiling: 75, caps: [], score: nil, stall: stall)
+        let names: (SlotID) -> String = { PositionText.plain($0.position) }
+        let text = AdvisorText.standing(bandOutlook(estimate, band: .possible, rival: eightyThree), names: names)
+        #expect(text == "Needs about 3 more ability points to match Smith at left back. "
+                + "Possible only if he grows again: his ability, 75, is below Smith's ability, 83.")
+        #expect(text?.contains("likely ceiling") == false && text?.contains("capped") == false)
+        // Smith's ability at or under his own: plain.
+        let level = Rival(player: PlayerID(key: "smith"), name: "Smith", age: 28, rating: 70, compared: 70, ability: 75,
+                          comparedAbility: 75, isAgeNamed: false)
+        #expect(AdvisorText.standing(bandOutlook(estimate, band: .possible, rival: level), names: names)?
+                    .hasSuffix("Possible.") == true)
+    }
+
+    @Test func noSecondChoiceIsExpectedToPassFirstAfterALimitedPossible() {
+        let names: (SlotID) -> String = { PositionText.plain($0.position) }
+        let jones = Rival(player: PlayerID(key: "jones"), name: "Jones", age: 17, rating: 60, compared: 90, ability: 70,
+                          comparedAbility: 140, isAgeNamed: false)
+        let stall = GrowthStall(capShare: 0.75, isAtCap: true, since: Day(iso: "2026-05-01")!)
+        let stalled = ceilingEstimate(current: 75, ceiling: 75, caps: [], score: nil, stall: stall)
+        let capped = ceilingEstimate(current: 80, potential: 100, ceiling: 81.6)
+        for estimate in [stalled, capped] {
+            let text = AdvisorText.standing(bandOutlook(estimate, band: .possible, rival: eightyThree, second: jones,
+                                                        level: .couldMakeSecond), names: names)
+            #expect(text?.contains("Possible only if") == true && text?.contains("expected to pass") == false)
+        }
+        // Where Possible is plain, the clause stays.
+        let free = ceilingEstimate(current: 80, potential: 100, ceiling: 95)
+        #expect(AdvisorText.standing(bandOutlook(free, band: .possible, rival: eightyThree, second: jones,
+                                                 level: .couldMakeSecond), names: names)?
+                    .hasSuffix("Jones is 17 and expected to pass Smith there first.") == true)
+    }
+
+    var eightyThree: Rival {
+        Rival(player: PlayerID(key: "smith"), name: "Smith", age: 28, rating: 70, compared: 70, ability: 83,
+              comparedAbility: 83, isAgeNamed: false)
+    }
+
+    /// An outlook behind `rival` at left back, needing 3 points, with `estimate` and `band`.
+    func bandOutlook(_ estimate: ReachEstimate, band: ReachBand, rival: Rival, second: Rival? = nil,
+                     level: ReachLevel = .couldPassFirst) -> Outlook {
+        let best = SlotOutlook(slot: .D_L, rating: 50, reachRating: 75, isFirstChoice: false, firstChoice: rival,
+                               secondChoice: second, band: band, pointsNeeded: 3, level: level)
+        return Outlook(player: PlayerID(key: "young"), estimate: estimate, slots: [best], best: best, level: level,
+                       average: nil)
     }
 
     /// An outlook behind Smith (ability 83) whose band is Possible, with the ceiling the estimate has.
@@ -122,7 +169,8 @@ extension AdvisorTextTests {
     }
 
     @Test func trainingFacilitiesWords() {
-        #expect(AdvisorText.trainingFacilitiesHelp.contains("1 to 20") && AdvisorText.trainingFacilitiesHelp.contains("FMRTE"))
+        #expect(AdvisorText.trainingFacilitiesHelp == "Read it in FMRTE's club view, from 1 to 20. It sets how far young "
+                + "players' ability is likely to grow, which this tool estimates; until it is typed, 10 is used.")
         #expect(AdvisorText.trainingFacilitiesRefused("21") == "Training facilities must be a whole number from 1 to 20, not 21.")
         #expect(AdvisorText.trainingFacilitiesRefused("good") == "Training facilities must be a whole number from 1 to 20, not good.")
     }

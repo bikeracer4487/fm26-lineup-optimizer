@@ -58,7 +58,12 @@ extension AdvisorText {
     /// Professionalism 15 this tool expects about 13 points a season now, fewer later: could reach his potential."
     /// "now, fewer later" is said only when his estimate's growth falls in a later season (`growthFallsLater`). An
     /// Ambition or Determination that slows his growth is named after the Professionalism, and a Professionalism that
-    /// holds him back is said to, as the estimate's flags say. Figures are whole numbers.
+    /// holds him back is said to, as the estimate's flags say. Figures are whole numbers. For a player with a score it
+    /// goes on to where his ceiling comes from: "Players with his personality most often stop at 85% or 95% of their
+    /// potential (85 or 95)." (left out when no cap has a chance), "This tool takes his ceiling as about 88 (its own
+    /// estimate; the score is carried over from FM24).", and when no facilities are typed, "Training facilities are not
+    /// set in Settings, so 10 of 20 is used." A player whose growth has stopped gets only his ability and potential and
+    /// `stallLine`.
     public static func reachWorking(_ estimate: ReachEstimate) -> String {
         let figures = "Ability \(estimate.current), potential \(estimate.potential)."
         // His growth has stopped: no growth is expected and no cap is likely, so the working says only what stopped it.
@@ -100,7 +105,7 @@ extension AdvisorText {
             let abilities = caps.map { "\(whole($0.ability))" }.joined(separator: " or ")
             sentences.append("Players with his personality most often stop at \(shares) of their potential (\(abilities)).")
         }
-        sentences.append("This tool takes about \(whole(estimate.ceiling)) (its own estimate; the score is carried over "
+        sentences.append("This tool takes his ceiling as about \(whole(estimate.ceiling)) (its own estimate; the score is carried over "
                          + "from FM24).")
         if let level = estimate.assumedFacilities {
             sentences.append("Training facilities are not set in Settings, so \(level) of 20 is used.")
@@ -121,8 +126,10 @@ extension AdvisorText {
     }
 
     /// Said beside the Training facilities field in Settings: where to read it.
-    public static let trainingFacilitiesHelp = "Read it in FMRTE's club view, from 1 to 20. It sets how far young players' "
-        + "ability is likely to grow; until it is typed, 10 is used."
+    public static var trainingFacilitiesHelp: String {
+        "Read it in FMRTE's club view, from 1 to 20. It sets how far young players' ability is likely to grow, which "
+            + "this tool estimates; until it is typed, \(EngineParameters.fm27.growthRules.value.neutralFacilities) is used."
+    }
 
     /// Said when what was typed in the Training facilities field is not a whole number from 1 to 20.
     public static func trainingFacilitiesRefused(_ typed: String) -> String {
@@ -137,7 +144,11 @@ extension AdvisorText {
     /// he would pass the first choice but a second choice who overtakes them both stays ahead of him, " Billie Tourle is
     /// 17 and expected to pass Matthew Lusty there first." Begins "First choice at striker." at a slot he is first choice
     /// at; when that slot's words are his best slot's (two defensive midfield slots), that is all it says. nil when he
-    /// is first choice nowhere and has no slot with a first choice to pass.
+    /// is first choice nowhere and has no slot with a first choice to pass. A stalled player's sentence leaves out "this tool
+    /// expects about N a season"; where the band is Possible but his ceiling (or, stalled, his ability) is below the first
+    /// choice's ability it says "Possible only if his growth is not capped: his likely ceiling, about 82, is below Smith's
+    /// ability, 83." ("Possible only if he grows again: his ability, 75, is below Smith's ability, 83." when stalled), in
+    /// place of "Possible." and of both the fall-short and the second-choice sentences.
     public static func standing(_ outlook: Outlook, names: (SlotID) -> String) -> String? {
         var parts: [String] = []
         let home = outlook.slots.first(where: \.isFirstChoice).map { names($0.slot) }
@@ -156,10 +167,12 @@ extension AdvisorText {
             } else if first.isAgeNamed {
                 sentence += " \(first.name) is \(first.age)."
             }
-            // The sentence for a capped Possible already says his figure is below the first choice's ability.
-            if !isCappedPossible(band, outlook.estimate, of: first), let short = fallsShortLine(outlook.estimate, of: first) {
+            // The sentence for a Possible that his ceiling or his stall limits already says his figure is below the first
+            // choice's ability, and no second choice "expected to pass him first" belongs after it.
+            let limited = isLimitedPossible(band, outlook.estimate, of: first)
+            if !limited, let short = fallsShortLine(outlook.estimate, of: first) {
                 sentence += " " + short
-            } else if let second = best.secondChoice, Development.overtakes(second, first),
+            } else if !limited, let second = best.secondChoice, Development.overtakes(second, first),
                       best.reachRating >= first.compared, best.level != .couldPassFirst {
                 // He would pass the first choice, but the second choice gets there first and stays ahead of him.
                 sentence += " \(second.name) is \(second.age) and expected to pass \(first.name) there first."
@@ -169,15 +182,20 @@ extension AdvisorText {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// The band as a sentence: its name, or for Possible where his likely ceiling is below the first choice's ability, that
-    /// it is possible only if his growth is not capped (`Development.band` counts his potential, not his ceiling).
+    /// The band as a sentence: its name, or for Possible where his ceiling is below the first choice's ability, that it
+    /// is possible only if his growth is not capped (`Development.band` counts his potential, not his ceiling), or, for a
+    /// player whose growth has stopped, only if he grows again.
     private static func bandSentence(_ band: ReachBand, _ estimate: ReachEstimate, of rival: Rival) -> String {
-        guard isCappedPossible(band, estimate, of: rival) else { return "\(name(band))." }
+        guard isLimitedPossible(band, estimate, of: rival) else { return "\(name(band))." }
+        // His ability today is his ceiling when he has stalled; the stall line above says why.
+        if estimate.stall != nil {
+            return "Possible only if he grows again: his ability, \(estimate.current), is below \(rivalAbility(rival))."
+        }
         return "Possible only if his growth is not capped: his likely ceiling, about \(whole(estimate.ceiling)), is below "
             + "\(rivalAbility(rival))."
     }
 
-    private static func isCappedPossible(_ band: ReachBand, _ estimate: ReachEstimate, of rival: Rival) -> Bool {
+    private static func isLimitedPossible(_ band: ReachBand, _ estimate: ReachEstimate, of rival: Rival) -> Bool {
         band == .possible && Development.fallsShort(estimate.ceiling, of: rival)
     }
 

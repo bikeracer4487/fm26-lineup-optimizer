@@ -16,11 +16,13 @@ extension AppModel {
 
     /// What the engine is handed about young players' growth: the training facilities typed in Settings (none when they
     /// are not typed, or a saved file holds a figure outside 1 to 20, which the engine would stop at) and a trend for
-    /// every player from the readings kept, as of today in the game. Worked out when the advice is, and never saved.
+    /// every player from the readings kept, as of the day the advice rests on (`planStartDay`, the latest import: ability
+    /// today is the import's own, so a later day would shrink the six months). Worked out when the advice is, and never
+    /// saved.
     var growthContext: GrowthContext {
         let facilities = settings.trainingFacilities.flatMap { AppSettings.trainingFacilitiesRange.contains($0) ? $0 : nil }
         return Growth.context(players: squad.book.allPlayers, readings: fitness.readings, trainingFacilities: facilities,
-                              asOf: settings.currentDate, parameters: planParameters)
+                              asOf: planStartDay ?? settings.currentDate, parameters: planParameters)
     }
 
     /// Takes a reading of every player of the squad as the book now holds him, on `day`, including the fixtures of the
