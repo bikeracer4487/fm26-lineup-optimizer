@@ -411,6 +411,7 @@ public enum FitnessModel {
         found += Offers.problems(in: parameters.offerRules.value)
         found += WageRange.problems(in: parameters.wageRangeRules.value)
         found += Renewal.problems(in: parameters.declineRules.value)
+        found += ResultsWorth.problems(in: parameters.resultsWorthRules.value)
         found += jadednessProblems(in: parameters)
         return found
     }

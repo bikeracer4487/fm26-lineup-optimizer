@@ -736,6 +736,8 @@ public struct EngineParameters: Sendable {
     public var wageRangeRules: Parameter<WageRangeRules>
     /// How many points of ability a player is expected to lose in a season, by the age he begins it.
     public var declineRules: Parameter<DeclineRules>
+    /// League points a season that one level of an attribute is worth in one player at a position, from Purity's tests.
+    public var resultsWorthRules: Parameter<ResultsWorthRules>
     /// Multiplies each day's condition recovery, by the player's jadedness (x is a jadedness).
     public var conditionRecoveryByJadedness: Parameter<[CurvePoint]>
     /// Jadedness does not rise above this.
@@ -1265,6 +1267,21 @@ public struct EngineParameters: Sendable {
                 source: "docs/Research/fm27-age-decline.md: decline from about 30, steep after 31 (an FM24 test of ten "
                     + "seasons and the FM26 notes, carried over); the sizes and the two seasons are this tool's "
                     + "estimate, with no test in any version behind them"),
+            resultsWorthRules: Parameter(
+                ResultsWorthRules(pointsPerLevel: [
+            .striker: [.acceleration: 0.48, .pace: 0.60, .jumpingReach: 0.49, .stamina: 0.25, .anticipation: 0.24, .concentration: 0.18, .balance: 0.17, .finishing: 0.22, .pressure: 0.10],
+            .attackingMidCentral: [.acceleration: 0.21, .pace: 0.29, .stamina: 0.13, .anticipation: 0.12, .strength: 0.18, .dribbling: 0.09, .balance: 0.08, .finishing: 0.08],
+            .wingBackLeft: [.acceleration: 0.24, .pace: 0.29, .jumpingReach: 0.09, .stamina: 0.19, .anticipation: 0.12, .strength: 0.11],
+            .wingBackRight: [.acceleration: 0.24, .pace: 0.29, .jumpingReach: 0.09, .stamina: 0.19, .anticipation: 0.12, .strength: 0.11],
+            .defenderCentral: [.acceleration: 0.24, .pace: 0.15, .jumpingReach: 0.25, .stamina: 0.10, .anticipation: 0.09, .determination: 0.04],
+            .defensiveMidfielder: [.acceleration: 0.17],
+            .goalkeeper: [.agility: 0.50, .reflexes: 0.45, .aerialReach: 0.19, .concentration: 0.13]
+                ]),
+                .fm27Measured,
+                source: "Purity's real-points table for the effects confirmed in his goals table "
+                    + "(docs/Research/fm27-attribute-value-by-position.md, section 2) and his goalkeeper campaign "
+                    + "(docs/Research/fm27-goalkeeper-attributes.md): one club, one tactic, so a guide to the size of an "
+                    + "effect and not a promise"),
             conditionRecoveryByJadedness: Parameter(
                 [CurvePoint(x: -500, factor: 1), CurvePoint(x: 0, factor: 1), CurvePoint(x: 500, factor: 0.832),
                  CurvePoint(x: 1_000, factor: 0.574)],

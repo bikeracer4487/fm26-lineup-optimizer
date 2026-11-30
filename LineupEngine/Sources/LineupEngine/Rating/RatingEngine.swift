@@ -66,10 +66,16 @@ public struct RatingEngine: Sendable {
     public func rating(for player: Player, in assignment: SlotAssignment) throws -> SlotRating {
         let ip = try phaseRating(player, position: assignment.ipPosition, role: assignment.ipRole)
         let oop = try phaseRating(player, position: assignment.oopPosition, role: assignment.oopRole)
-        let w = assignment.oopPosition.isDefensive ? parameters.defensivePhaseWeightIP.value : parameters.otherPhaseWeightIP.value
+        let w = Self.inPossessionWeight(for: assignment, parameters: parameters)
         let combined = 2 * (w * ip.value + (1 - w) * oop.value)
         return SlotRating(inPossession: ip, outOfPossession: oop, ipWeight: w,
                           value: configuration.roundsLikeThePythonReference ? roundedToOneDecimal(combined) : combined)
+    }
+
+    /// The share of a slot's rating that is its in-possession half: the slot's out-of-possession position decides which
+    /// weight applies. `ResultsWorth` blends by the same weight.
+    static func inPossessionWeight(for assignment: SlotAssignment, parameters: EngineParameters) -> Double {
+        assignment.oopPosition.isDefensive ? parameters.defensivePhaseWeightIP.value : parameters.otherPhaseWeightIP.value
     }
 
     private func phaseRating(_ player: Player, position: Position, role: Role) throws -> PhaseRating {
