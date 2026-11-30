@@ -49,6 +49,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Forum research (30 November 2026): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`
 - The four-tactic rating profile made the standard (30 November 2026, Part 1 of `specs/2026-11-30-fm27-forum-research-changes-design.md`): `docs/notes/history.md`
 - Changes from the forum research (planned, nothing built): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
+- One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read; study designed, nothing run): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`
 
 ## New code: `LineupEngine/`
 
