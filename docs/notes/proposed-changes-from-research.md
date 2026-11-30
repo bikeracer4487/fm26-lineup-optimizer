@@ -1,6 +1,27 @@
 # Proposed changes to the app from the forum research
 
-Started 30 November 2026, at the owner's request. The owner is sending FM-Arena threads (screenshots, and sometimes workbooks), each written up as a research document in `docs/Research/`. Each proposal that comes out of them is recorded here, so they can be gone through together once every thread is in. **Nothing here is built or decided.** Each proposal names its evidence, what it would change on the owner's screens, and what is still open. Every proposal is the owner's to accept, change or turn down.
+Started and finished on 30 November 2026, at the owner's request. The owner sent ten FM-Arena threads (screenshots, one with a workbook), each written up as a research document in `docs/Research/`. Every app change they suggest is recorded here, to be gone through together. **The research is complete. Nothing here is built or decided.** Each proposal names its evidence, what it would change on the owner's screens, and what is still open. Every proposal is the owner's to accept, change or turn down.
+
+## For the planning session
+
+- **Read first:** this list, then the research document behind each proposal taken up. The documents give the figures, checked against the images, and what each capture did not show.
+- **How the proposals group:**
+  - **The rating (P1, P2, and Q2 below).** One change to `Resources/rating_profile_fm27.json` and the code that reads it (`RatingProfile`, `RatingEngine`):
+    - new outfield base weights and five-band curves to 20 (source 7);
+    - position emphasis from Purity's table (source 10);
+    - Pressure and the weaker foot.
+    
+    It moves every outfield rating and so every advisor and the plan. Comparing the old and new profiles on the owner's squad before deciding is the natural first step; `lineup-cli select --profile both` already compares profiles.
+  - **Young players' growth (P3 and P5).**
+    - P3 caps `Reach.estimate` below potential.
+    - P5 adds ability and potential to the readings kept at each import (`FitnessReading`, `fitness.json`) and says when a young player has stalled at a cap.
+    
+    They touch Player Removal's young players, the planner's development favour, Scouting's later verdicts and Contracts' worth on reach.
+  - **Player Removal's points (P4).** Three values in `removalRules` (`EngineParameters`). Small in code, but it changes who is advised to leave.
+  - **Text only (P6 Contracts, P7 Offers, P8 Training, P9 Tactics).** Sentences in the engine's `AdvisorText`, shown by the app.
+  - **The fixture's venue (P10).** A new field on `Fixture`, read as not known in older files.
+- **Decide before building:** Q1 and Q2 below.
+- **Not proposed, with reasons:** the last section.
 
 Labels follow the research documents: FM27 measured, FM27 read from code or save files, carried over, or this tool's estimate.
 
@@ -155,10 +176,22 @@ Ordered by how much they would change the advice, largest first.
 
 ## Questions to settle before deciding
 
+- **Q2. Should a rating show that a position's attributes are worth more?** (source 10, from P1.) Purity's table shows a striker's attribute points worth two to three times a defensive midfielder's. The app normalises every position's weights to 1, so ratings at different slots share one scale. A player's best slot, Contracts' worth and a candidate's headline slot all compare across slots on that assumption. Keeping the normalisation (P1 as written) changes the order of attributes within a position, not the scale. Dropping it would change what a rating means everywhere. The owner's call.
 - **Q1. Does out-of-possession familiarity count in the match engine?** (source 9, #3: "The ME only cares about players IP role", no source given; source 8 records the question asked and not answered.)
   - The app rates a player at a slot from both phases. Depth, Training and Scouting count him as solid only at 15 or over in both.
   - If only the in-possession position counted, those rules would be stricter than the game and would hide usable cover, such as a winger who must play full-back out of possession.
   - Sports Interactive's FM27 example says the opposite. Needs a primary source (a code reading or a test) before any change.
+
+## What the captures did not show
+
+Each research document says what it could not read. The gaps a recapture could fill:
+
+- Source 1: the rest of post #11 (caiograco's FM27 save tables) and any later posts.
+- Source 3: a few lines of post #3, under the menu bar (opinion only).
+- Source 8: posts #14 to #20, #38 to #40 and #54 to #60 (each page's capture restarted from the top).
+- Source 10: everything after post #9, including page 2.
+- Sources 2 and 9: the training schedules and a spoiler with tactic instructions, which did not load or were folded.
+- Not supplied: Right Mate's Part 1, and the primary posts that source 9 cites (jamiebolden's training test, harvestgreen22's 50-schedule test).
 
 ## Considered and not proposed
 

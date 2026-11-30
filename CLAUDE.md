@@ -46,6 +46,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Who is worth renewing: `plans/2026-11-27-fm27-renewal-worth.md`, `specs/2026-11-27-fm27-renewal-worth-design.md`
 - The goalkeeper's rating (28 November 2026, no plan): `docs/notes/history.md`
 - Lists that froze while scrolling (29 November 2026, no plan): `docs/notes/history.md`
+- Forum research (30 November 2026, no plan, nothing built): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`, to be planned in a later session
 
 ## New code: `LineupEngine/`
 
