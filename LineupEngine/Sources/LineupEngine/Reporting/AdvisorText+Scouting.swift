@@ -263,8 +263,25 @@ extension AdvisorText {
 
     private static func lowerFirst(_ words: String) -> String { words.prefix(1).lowercased() + words.dropFirst() }
 
-    /// "Injury Proneness 16".
-    public static func caution(_ caution: CandidateCaution) -> String { "\(caution.attribute.rawValue) \(caution.value)" }
+    /// "Injury Proneness 16"; for Consistency and Important Matches the whole sentence of `cautionNote`.
+    public static func caution(_ caution: CandidateCaution) -> String {
+        switch caution.attribute {
+        case .consistency, .importantMatches: cautionNote(caution.attribute, value: caution.value)
+        default: "\(caution.attribute.rawValue) \(caution.value)"
+        }
+    }
+
+    /// A caution that earns no points, with when it shows: Consistency and Important Matches (FM27 tests found both
+    /// effects real and small). Any other attribute is its name and value.
+    public static func cautionNote(_ attribute: Attribute, value: Int) -> String {
+        switch attribute {
+        case .consistency:
+            "Consistency \(value): a caution, not counted. It shows most in cups and against weak sides (FM27 tests found its effect small)."
+        case .importantMatches:
+            "Important Matches \(value): a caution, not counted. It shows most in big league matches against strong sides (FM27 tests found its effect small)."
+        default: "\(attribute.rawValue) \(value)"
+        }
+    }
 
     /// "Free agent" for a player with no contract and no club; "Darlington, out of contract" for one out of contract
     /// who is still at a club (FMRTE's `4`); else his club; nil when the paste carried none. A grid with no club column

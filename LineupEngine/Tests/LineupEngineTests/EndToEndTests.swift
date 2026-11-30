@@ -381,14 +381,16 @@ import Testing
             #expect(!advice.reasons.isEmpty, "\(advice.name)")
             #expect(advice.score == advice.reasons.map(\.points).reduce(0, +), "\(advice.name)")
         }
-        // The first-choice goalkeeper, with nobody behind him, earns nothing for it: on the other rules (−40 + 10 + 15
-        // + 15 + 20 + 25 + 15 + 5 = 65) he is sold, and the advice says to sign a replacement in goal first.
+        // The first-choice goalkeeper, with nobody behind him, earns nothing for it, and his Consistency 8 and Important
+        // Matches 7 earn nothing now (a caution for the second): on the other rules (−40 + 10 + 15 + 25 + 15 + 5 = 30) he
+        // is kept, and no replacement is asked for. With them he was 65, sold, and advised to be replaced in goal first.
         let goalkeeper = try #require(elevens.tiers.first[.GK])
         let keeperAdvice = try #require(removal.advice.first { $0.player == goalkeeper })
         #expect(keeperAdvice.name == "Jonny Maxted")
-        #expect(keeperAdvice.score == 65 && keeperAdvice.level == .high && keeperAdvice.action == .sell)
-        #expect(removal.advisedToLeave.contains(goalkeeper))
-        #expect(keeperAdvice.replaceBeforeGoing == RemovalNeed(slot: .GK, kind: .firstChoiceWhereThin))
+        #expect(keeperAdvice.score == 30 && keeperAdvice.level == .medium)
+        #expect(keeperAdvice.reasons.contains { $0.points == 0 && $0.text.hasPrefix("Important Matches 7: a caution, not counted.") })
+        #expect(!removal.advisedToLeave.contains(goalkeeper))
+        #expect(keeperAdvice.replaceBeforeGoing == nil)
 
         // The importance suggestion: every fixture gets one, with reasons.
         let entries = try JSONDecoder().decode([FixtureEntry].self,
@@ -413,8 +415,8 @@ import Testing
     }
 
     @Test func theCapturedSquadsHaveScoutingNeeds() throws {
-        // Jonny Maxted (32), the only goalkeeper at the club, is advised to leave now that thin cover earns no points,
-        // so the squad that stays has nobody in goal: Brayden Daniel would fill in there out of position (an outfield
+        // Jonny Maxted (32), the only goalkeeper at the club, is kept as captured; given Controversy 20 he is advised to
+        // leave, so the squad that stays has nobody in goal: Brayden Daniel would fill in there out of position (an outfield
         // player in goal is rated on the goalkeeper's measured weights, Agility and Reflexes first, since 28 November 2026).
         let needs = try checkScoutingNeeds(keeperAbility: nil, keepingKeeper: false)
         let nobody = try #require(needs.betterPlayers.first)
@@ -435,7 +437,7 @@ import Testing
     }
 
     @Test func theCapturedSquadsHaveScoutingNeedsWithTheGoalkeeperKept() throws {
-        // Kept in the squad scouting judges, as he was while thin cover earned points.
+        // Kept in the squad scouting judges, as he is as captured.
         let needs = try checkScoutingNeeds(keeperAbility: nil, keepingKeeper: true)
         // Max Treml, a goalkeeper of 18 out on loan, has a potential of 53, below Jonny Maxted's ability of 63, so he
         // is no successor to Maxted (32), whatever the ratings say: the slot has an ageing need.
@@ -481,6 +483,10 @@ import Testing
         if let keeperAbility {
             let index = try #require(players.firstIndex { $0.name == "Jonny Maxted" })
             players[index].currentAbility = keeperAbility
+        }
+        if !keepingKeeper {
+            let index = try #require(players.firstIndex { $0.name == "Jonny Maxted" })
+            players[index].attributes[.controversy] = 20
         }
         let ownClub = book.ownClub(override: ownClubName)
         let tactic = try JSONDecoder().decode(Tactic.self, from: Fixtures.data("tactics/sample-4231.json"))

@@ -390,7 +390,11 @@ import Testing
     }
 
     @Test func otherSlotsCautionsAndTheRest() {
-        #expect(AdvisorText.caution(CandidateCaution(attribute: .consistency, value: 6)) == "Consistency 6")
+        #expect(AdvisorText.caution(CandidateCaution(attribute: .consistency, value: 6))
+                == "Consistency 6: a caution, not counted. It shows most in cups and against weak sides (FM27 tests found its effect small).")
+        #expect(AdvisorText.caution(CandidateCaution(attribute: .importantMatches, value: 5))
+                == "Important Matches 5: a caution, not counted. It shows most in big league matches against strong sides (FM27 tests found its effect small).")
+        #expect(AdvisorText.cautionNote(.injuryProneness, value: 16) == "Injury Proneness 16")
         #expect(AdvisorText.caution(CandidateCaution(attribute: .injuryProneness, value: 16)) == "Injury Proneness 16")
         #expect(AdvisorText.club(of: .fixture(name: "A", club: "Wrexham")) == "Wrexham")
         #expect(AdvisorText.club(of: .fixture(name: "A", club: nil)) == nil)

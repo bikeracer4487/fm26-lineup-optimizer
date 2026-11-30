@@ -422,8 +422,9 @@ import Testing
     }
 
     @Test func aPlayerAdvisedToGoWhoIsNeededIsStillAdvisedToGo() throws {
-        // The captured squad: Jonny Maxted is its only goalkeeper at the club, injured, with Max Treml out on loan. The
-        // points for thin cover kept him; without them he is judged on the other rules, and they say to move him on.
+        // The captured squad: Jonny Maxted is its only goalkeeper at the club, injured, with Max Treml out on loan. Thin
+        // cover earns no points, and neither do his low Consistency and Important Matches now, so as captured he is kept
+        // (30, medium). With Controversy 20 added (25 more) he is judged on the other rules, and they say to move him on.
         var book = SquadBook()
         book.apply(try Importer.importPlayers(clipboard: Fixtures.text("captures/first-team.tsv"),
                                               fmrteConfig: Fixtures.data("captures/first-team.grids.json"),
@@ -432,7 +433,10 @@ import Testing
                                               fmrteConfig: Fixtures.data("captures/u21.grids.json"), squad: .u21), to: .u21)
         let tactic = try JSONDecoder().decode(Tactic.self, from: Fixtures.data("tactics/sample-4231.json"))
         let history = try JSONDecoder().decode([ConfirmedLineup].self, from: Fixtures.data("plans/sample-history.json"))
-        let r = try Removal.report(tactic: tactic, players: book.allPlayers, ownClub: book.ownClub(override: "Oxford City"),
+        var players = book.allPlayers
+        let index = try #require(players.firstIndex { $0.name == "Jonny Maxted" })
+        players[index].attributes[.controversy] = 20
+        let r = try Removal.report(tactic: tactic, players: players, ownClub: book.ownClub(override: "Oxford City"),
                                    money: book.moneyStyle, history: StartHistory(history),
                                    asOf: try #require(Day(iso: "2026-11-13")), retraining: [], catalog: catalog,
                                    profile: profile, parameters: parameters)
@@ -476,8 +480,13 @@ import Testing
     }
 
     @Test func aLoanToEndEarlyWhoIsNeededAsksForAReplacement() throws {
-        // The same loanee, far below the squad's ability and with Consistency 1, Important Matches 1 and Injury
-        // Proneness 20: −30 + 25 + 20 + 15 + 25 = 55, so the loan is ended early, and left back needs someone first.
+        // The same loanee, far below the squad's ability and with Consistency 1, Important Matches 1 (cautions, no points)
+        // and Injury Proneness 20: −30 + 25 + 25 = 20. Nothing else here earns points, so the line for ending early is
+        // set at 20: the loan is ended early, and left back needs someone first.
+        var eager = parameters
+        var eagerRules = parameters.removalRules.value
+        eagerRules.loanReview.endEarlyFrom = 20
+        eager.removalRules = Parameter(eagerRules, parameters.removalRules.evidence, source: parameters.removalRules.source)
         let first = PlannerFixture.id(.D_L, "first"), second = PlannerFixture.id(.D_L, "second")
         let players = try PlannerFixture.squad().map { p -> Player in
             var p = p
@@ -488,9 +497,9 @@ import Testing
             if p.id == second { p.isInjured = true }
             return p
         }
-        let review = try #require(try report(players).loans.first { $0.player == first })
+        let review = try #require(try report(players, parameters: eager).loans.first { $0.player == first })
         try #require(review.reasons.first == reason("In the first eleven at left back", -30))
-        #expect(review.score == 55 && review.verdict == .endEarly)
+        #expect(review.score == 20 && review.verdict == .endEarly)
         #expect(review.neededAt == need(.D_L, .firstChoiceWhereThin))
         #expect(review.replaceBeforeGoing == need(.D_L, .firstChoiceWhereThin))
     }
@@ -741,13 +750,14 @@ import Testing
     }
 
     /// The first-choice left back, who meets the standard, with Consistency 1, Important Matches 1, Injury Proneness 20,
-    /// Controversy 20 and Temperament 1: −40 + 25 + 20 + 25 + 25 + 15 = 70, high, and sold.
+    /// Controversy 20, Temperament 1 and Professionalism 1 (Consistency and Important Matches are cautions, no points):
+    /// −40 + 25 + 25 + 15 + 25 = 50, high, and sold.
     func advisedToGoAtTheStandard(_ change: @escaping (inout Player) -> Void) throws -> (players: [Player], id: PlayerID) {
         let id = PlannerFixture.id(.D_L, "first")
         let players = try squad(changing: id) { p in
             p.age = 27
             p.attributes[.consistency] = 1; p.attributes[.importantMatches] = 1; p.attributes[.injuryProneness] = 20
-            p.attributes[.controversy] = 20; p.attributes[.temperament] = 1
+            p.attributes[.controversy] = 20; p.attributes[.temperament] = 1; p.attributes[.professionalism] = 1
             change(&p)
         }
         return (players, id)
@@ -822,14 +832,36 @@ import Testing
         reasons(try advice(target(attributes: [attribute: value])).reasons, attribute.rawValue)
     }
 
-    @Test func consistencyUnderEightOrAtEightAddsPoints() throws {
-        #expect(try attributeReasons(.consistency, 7) == [reason("Consistency 7", 25)])
-        #expect(try attributeReasons(.consistency, 8) == [reason("Consistency 8", 15)])
+    /// The player's advice with one attribute at `value` and with it at 12, everything else equal.
+    func lowAgainstFine(_ attribute: Attribute, _ value: Int) throws -> (low: RemovalAdvice, fine: RemovalAdvice) {
+        (try advice(target(attributes: [attribute: value])), try advice(target(attributes: [attribute: 12])))
+    }
+
+    @Test func lowConsistencyAddsNoPointsAndOneCaution() throws {
+        let (low, fine) = try lowAgainstFine(.consistency, 5)
+        #expect(low.score == fine.score && low.level == fine.level && low.action == fine.action)
+        #expect(reasons(low.reasons, "Consistency") == [reason(AdvisorText.cautionNote(.consistency, value: 5), 0)])
+        #expect(reasons(low.reasons, "Consistency").first?.text
+                == "Consistency 5: a caution, not counted. It shows most in cups and against weak sides (FM27 tests found its effect small).")
+        #expect(reasons(fine.reasons, "Consistency").isEmpty)
+        // The line is under 8: 7 is named, 9 is not.
+        #expect(try attributeReasons(.consistency, 7).map(\.points) == [0])
         #expect(try attributeReasons(.consistency, 9).isEmpty)
     }
 
-    @Test func importantMatchesUnderEightAddsTwenty() throws {
-        #expect(try attributeReasons(.importantMatches, 7) == [reason("Important Matches 7", 20)])
+    @Test func consistencyOfEightIsNoLongerNamed() throws {
+        #expect(try attributeReasons(.consistency, 8).isEmpty)
+        let a = try advice(target(attributes: [.consistency: 8]))
+        #expect(!a.reasons.contains { $0.text.contains("Consistency") })
+    }
+
+    @Test func lowImportantMatchesAddsNoPointsAndOneCaution() throws {
+        let (low, fine) = try lowAgainstFine(.importantMatches, 5)
+        #expect(low.score == fine.score && low.level == fine.level && low.action == fine.action)
+        #expect(reasons(low.reasons, "Important Matches") == [reason(AdvisorText.cautionNote(.importantMatches, value: 5), 0)])
+        #expect(reasons(low.reasons, "Important Matches").first?.text
+                == "Important Matches 5: a caution, not counted. It shows most in big league matches against strong sides (FM27 tests found its effect small).")
+        #expect(reasons(fine.reasons, "Important Matches").isEmpty)
         #expect(try attributeReasons(.importantMatches, 8).isEmpty)
     }
 
@@ -959,7 +991,7 @@ import Testing
             reason(weakest, 30),
             reason("Paid £900 a week, against a median of £500, and in neither eleven", 35),
             reason("Contract ends in 3 months", 25),
-            reason("Consistency 7", 25),
+            reason(AdvisorText.cautionNote(.consistency, value: 7), 0),
             reason("Temperament 7", 15),
             reason("Aged 33 with no room to grow", 10),
             reason("Aged 33", 5),
@@ -1728,7 +1760,7 @@ import Testing
         func faulty(_ p: inout Player) {
             p.monthsLeft = 24
             p.attributes[.consistency] = 1; p.attributes[.importantMatches] = 1; p.attributes[.injuryProneness] = 20
-            p.attributes[.controversy] = 20; p.attributes[.temperament] = 1
+            p.attributes[.controversy] = 20; p.attributes[.temperament] = 1; p.attributes[.professionalism] = 1
         }
         func advice(_ id: PlayerID, _ players: [Player], _ parameters: EngineParameters) throws -> RemovalAdvice {
             try #require(try report(players, parameters: parameters).advice.first { $0.player == id })
@@ -2039,13 +2071,40 @@ import Testing
         }
     }
 
-    @Test func theLoanReviewScoresConsistencyImportantMatchesAndInjuryProneness() throws {
+    @Test func theLoanReviewGivesNoPointsForEither() throws {
+        let plain = try review(loanee())
+        let low = try review(loanee(attributes: [.consistency: 3, .importantMatches: 3]))
+        #expect(low.score == plain.score && low.verdict == plain.verdict)
+        #expect(low.reasons.filter { $0.points == 0 }.map(\.text)
+                == [AdvisorText.cautionNote(.consistency, value: 3), AdvisorText.cautionNote(.importantMatches, value: 3)])
+        #expect(plain.reasons.allSatisfy { !$0.text.contains("Consistency") && !$0.text.contains("Important Matches") })
+    }
+
+    @Test func aPlayerOnceAdvisedToLeaveOnThesePointsAloneIsKept() throws {
+        // The first-choice left back with Consistency 1, Important Matches 1 and Injury Proneness 20: once −40 + 25 + 25
+        // + 20 = 30 plus 25 for Professionalism 1 made 55, high, and sold; now the two cautions earn nothing: 10, kept.
+        let id = PlannerFixture.id(.D_L, "first")
+        let players = try squad(changing: id) { p in
+            p.attributes[.consistency] = 1; p.attributes[.importantMatches] = 1; p.attributes[.injuryProneness] = 20
+            p.attributes[.professionalism] = 1
+        }
+        let a = try advice(id, in: players)
+        #expect(a.score == 10 && !Removal.advisesLeaving(a.level, a.action))
+        #expect(a.reasons.filter { $0.text.contains("a caution, not counted") }.count == 2)
+    }
+
+    @Test func injuryPronenessStillEarnsItsPoints() throws {
+        #expect(try attributeReasons(.injuryProneness, 15) == [reason("Injury Proneness 15", 25)])
+        #expect(try attributeReasons(.injuryProneness, 14).isEmpty)
+    }
+
+    @Test func theLoanReviewNamesTwoCautionsAndScoresInjuryProneness() throws {
         func found(_ attribute: Attribute, _ value: Int) throws -> [RemovalReason] {
             reasons(try review(loanee(attributes: [attribute: value])).reasons, attribute.rawValue)
         }
-        #expect(try found(.consistency, 7) == [reason("Consistency 7", 20)])
+        #expect(try found(.consistency, 7).map(\.points) == [0])
         #expect(try found(.consistency, 8).isEmpty)
-        #expect(try found(.importantMatches, 7) == [reason("Important Matches 7", 15)])
+        #expect(try found(.importantMatches, 7).map(\.points) == [0])
         #expect(try found(.importantMatches, 8).isEmpty)
         #expect(try found(.injuryProneness, 15) == [reason("Injury Proneness 15", 25)])
         #expect(try found(.injuryProneness, 14).isEmpty)
@@ -2147,7 +2206,7 @@ import Testing
     }
 
     @Test func loansAreOrderedByScore() throws {
-        let r = try report(try squad([loanee("Loan A"), loanee("Loan B", attributes: [.consistency: 7]), loanee("Loan C")]))
+        let r = try report(try squad([loanee("Loan A"), loanee("Loan B", attributes: [.injuryProneness: 15]), loanee("Loan C")]))
         #expect(r.loans.map(\.name) == ["Loan B", "Loan A", "Loan C"])
     }
 

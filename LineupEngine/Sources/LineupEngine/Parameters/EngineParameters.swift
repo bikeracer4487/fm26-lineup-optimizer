@@ -224,8 +224,6 @@ public struct LoanReviewRules: Sendable, Equatable {
     public var neitherElevenPoints: Int
     public var farBelowAveragePoints: Int
     public var belowAveragePoints: Int
-    public var consistencyLowPoints: Int
-    public var importantMatchesPoints: Int
     public var injuryPronenessPoints: Int
     /// At this score or over the loan should end early.
     public var endEarlyFrom: Int
@@ -233,13 +231,12 @@ public struct LoanReviewRules: Sendable, Equatable {
     public var doNotExtendFrom: Int
 
     public init(weakestPoints: Int, firstElevenPoints: Int, secondElevenPoints: Int, neitherElevenPoints: Int,
-                farBelowAveragePoints: Int, belowAveragePoints: Int, consistencyLowPoints: Int, importantMatchesPoints: Int,
+                farBelowAveragePoints: Int, belowAveragePoints: Int,
                 injuryPronenessPoints: Int, endEarlyFrom: Int, doNotExtendFrom: Int) {
         self.weakestPoints = weakestPoints
         self.firstElevenPoints = firstElevenPoints; self.secondElevenPoints = secondElevenPoints
         self.neitherElevenPoints = neitherElevenPoints
         self.farBelowAveragePoints = farBelowAveragePoints; self.belowAveragePoints = belowAveragePoints
-        self.consistencyLowPoints = consistencyLowPoints; self.importantMatchesPoints = importantMatchesPoints
         self.injuryPronenessPoints = injuryPronenessPoints
         self.endEarlyFrom = endEarlyFrom; self.doNotExtendFrom = doNotExtendFrom
     }
@@ -273,14 +270,11 @@ public struct RemovalRules: Sendable, Equatable {
     public var contractEndingSoonPoints: Int
     public var contractEndingUpTo: Int
     public var contractEndingPoints: Int
-    /// Consistency below `consistencyLowBelow` takes `consistencyLowPoints`; from there up to `consistencyFairUpTo`,
-    /// `consistencyFairPoints`.
+    /// Consistency under `consistencyLowBelow` and Important Matches under `importantMatchesBelow` are cautions at no
+    /// points (Player Removal, the loan review and Scouting): the lines are carried over from FM26, and that neither
+    /// earns points is FM27 measured.
     public var consistencyLowBelow: Int
-    public var consistencyLowPoints: Int
-    public var consistencyFairUpTo: Int
-    public var consistencyFairPoints: Int
     public var importantMatchesBelow: Int
-    public var importantMatchesPoints: Int
     public var injuryPronenessAbove: Int
     public var injuryPronenessPoints: Int
     /// Professionalism below `professionalismLowBelow` takes `professionalismLowPoints`; from there up to
@@ -330,8 +324,7 @@ public struct RemovalRules: Sendable, Equatable {
                 weakestShare: Double, weakestPoints: Int,
                 farBelowAverageShare: Double, farBelowAveragePoints: Int, belowAveragePoints: Int,
                 contractEndingSoonUpTo: Int, contractEndingSoonPoints: Int, contractEndingUpTo: Int, contractEndingPoints: Int,
-                consistencyLowBelow: Int, consistencyLowPoints: Int, consistencyFairUpTo: Int, consistencyFairPoints: Int,
-                importantMatchesBelow: Int, importantMatchesPoints: Int, injuryPronenessAbove: Int, injuryPronenessPoints: Int,
+                consistencyLowBelow: Int, importantMatchesBelow: Int, injuryPronenessAbove: Int, injuryPronenessPoints: Int,
                 professionalismLowBelow: Int, professionalismLowPoints: Int,
                 professionalismFairUpTo: Int, professionalismFairPoints: Int,
                 ambitionBelow: Int, ambitionPoints: Int, controversyAbove: Int, controversyPoints: Int,
@@ -351,9 +344,7 @@ public struct RemovalRules: Sendable, Equatable {
         self.belowAveragePoints = belowAveragePoints
         self.contractEndingSoonUpTo = contractEndingSoonUpTo; self.contractEndingSoonPoints = contractEndingSoonPoints
         self.contractEndingUpTo = contractEndingUpTo; self.contractEndingPoints = contractEndingPoints
-        self.consistencyLowBelow = consistencyLowBelow; self.consistencyLowPoints = consistencyLowPoints
-        self.consistencyFairUpTo = consistencyFairUpTo; self.consistencyFairPoints = consistencyFairPoints
-        self.importantMatchesBelow = importantMatchesBelow; self.importantMatchesPoints = importantMatchesPoints
+        self.consistencyLowBelow = consistencyLowBelow; self.importantMatchesBelow = importantMatchesBelow
         self.injuryPronenessAbove = injuryPronenessAbove; self.injuryPronenessPoints = injuryPronenessPoints
         self.professionalismLowBelow = professionalismLowBelow; self.professionalismLowPoints = professionalismLowPoints
         self.professionalismFairUpTo = professionalismFairUpTo; self.professionalismFairPoints = professionalismFairPoints
@@ -1042,8 +1033,7 @@ public struct EngineParameters: Sendable {
                     weakestShare: 0.30, weakestPoints: 30,
                     farBelowAverageShare: 0.85, farBelowAveragePoints: 25, belowAveragePoints: 10,
                     contractEndingSoonUpTo: 6, contractEndingSoonPoints: 25, contractEndingUpTo: 12, contractEndingPoints: 15,
-                    consistencyLowBelow: 8, consistencyLowPoints: 25, consistencyFairUpTo: 8, consistencyFairPoints: 15,
-                    importantMatchesBelow: 8, importantMatchesPoints: 20, injuryPronenessAbove: 14, injuryPronenessPoints: 25,
+                    consistencyLowBelow: 8, importantMatchesBelow: 8, injuryPronenessAbove: 14, injuryPronenessPoints: 25,
                     professionalismLowBelow: 8, professionalismLowPoints: 25,
                     professionalismFairUpTo: 9, professionalismFairPoints: 15,
                     ambitionBelow: 6, ambitionPoints: 25, controversyAbove: 16, controversyPoints: 25,
@@ -1057,12 +1047,15 @@ public struct EngineParameters: Sendable {
                     terminateWithinMonths: 12,
                     loanReview: LoanReviewRules(
                         weakestPoints: 30, firstElevenPoints: -30, secondElevenPoints: -15, neitherElevenPoints: 20,
-                        farBelowAveragePoints: 25, belowAveragePoints: 10, consistencyLowPoints: 20, importantMatchesPoints: 15,
+                        farBelowAveragePoints: 25, belowAveragePoints: 10,
                         injuryPronenessPoints: 25, endEarlyFrom: 50, doNotExtendFrom: 25)),
                 .carriedOverFM26,
                 source: "\(removalSource); a full-time contract with 0 months left is read as no contract, the owner's "
                     + "decision of 13 November 2026, to be double checked against the game; stalling from 24, not 23, and "
-                    + "no prospect points, from the young players' development design, 7.1"),
+                    + "no prospect points, from the young players' development design, 7.1; the lines for Consistency and "
+                    + "Important Matches (under 8) are carried over from FM26, but neither earns points: FM27 measured, both effects "
+                    + "real and small (docs/Research/fm27-attribute-levels-four-tactics.md, "
+                    + "fm27-learning-a-tactic-and-form-attributes.md, fm27-attribute-value-by-position.md)"),
             removalWageRules: Parameter(
                 RemovalWageRules(highMultiple: 1.5, highPoints: 35, abovePoints: 20),
                 .derived,

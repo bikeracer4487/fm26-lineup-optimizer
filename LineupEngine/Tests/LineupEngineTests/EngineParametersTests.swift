@@ -535,8 +535,7 @@ import Testing
         #expect(r.farBelowAverageShare == 0.85 && r.farBelowAveragePoints == 25 && r.belowAveragePoints == 10)
         #expect(r.contractEndingSoonUpTo == 6 && r.contractEndingSoonPoints == 25)
         #expect(r.contractEndingUpTo == 12 && r.contractEndingPoints == 15)
-        #expect(r.consistencyLowBelow == 8 && r.consistencyLowPoints == 25 && r.consistencyFairUpTo == 8 && r.consistencyFairPoints == 15)
-        #expect(r.importantMatchesBelow == 8 && r.importantMatchesPoints == 20)
+        #expect(r.consistencyLowBelow == 8 && r.importantMatchesBelow == 8)
         #expect(r.injuryPronenessAbove == 14 && r.injuryPronenessPoints == 25)
         #expect(r.professionalismLowBelow == 8 && r.professionalismLowPoints == 25)
         #expect(r.professionalismFairUpTo == 9 && r.professionalismFairPoints == 15)
@@ -555,7 +554,7 @@ import Testing
         #expect(l.weakestPoints == 30)
         #expect([l.firstElevenPoints, l.secondElevenPoints, l.neitherElevenPoints] == [-30, -15, 20])
         #expect(l.farBelowAveragePoints == 25 && l.belowAveragePoints == 10)
-        #expect(l.consistencyLowPoints == 20 && l.importantMatchesPoints == 15 && l.injuryPronenessPoints == 25)
+        #expect(l.injuryPronenessPoints == 25)
         #expect(l.endEarlyFrom == 50 && l.doNotExtendFrom == 25)
         let w = p.removalWageRules.value
         #expect(w.highMultiple == 1.5 && w.highPoints == 35 && w.abovePoints == 20)

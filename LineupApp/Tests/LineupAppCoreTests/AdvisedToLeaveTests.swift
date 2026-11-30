@@ -57,10 +57,24 @@ import Testing
         let favoured = try #require(picks(model).first(where: isFavoured))
         let young = favoured.player
         #expect(report(model)?.removal.advisedToLeave.contains(young) == false)
-        // No contract, Injury Proneness 20, Controversy 20, Important Matches 1, Temperament 1 and Consistency 1: Player
-        // Removal advises him to go, and nothing the plan reads about him changes. He meets the first eleven's
-        // standard, so his lack of a contract counts nothing against him; the rest does. Advised to go, he is not told
-        // to offer him one.
+        // No contract, Injury Proneness 20, Controversy 20, Temperament 1 (Important Matches 1 and Consistency 1 are
+        // cautions, no points): that is 25 with the first eleven's -40, too few to be advised to go, as he meets the
+        // first eleven's standard and his lack of a contract counts nothing against him. Every other player's attributes
+        // are raised by 4, which raises the standard he is measured by and nothing the plan reads about him: he stays
+        // favoured and kept, then, with his faults, no longer meets it, his lack of a contract counts 50 (and he is in
+        // the second eleven, -20), and Player Removal advises him to go.
+        for squad in Squad.allCases {
+            guard var players = model.squad.book.current[squad] else { continue }
+            for index in players.indices where players[index].id != young {
+                for (attribute, value) in players[index].attributes { players[index].attributes[attribute] = min(value + 4, 20) }
+            }
+            _ = model.squad.book.apply(ImportResult(grid: "test", players: players, warnings: [],
+                                                    money: model.squad.book.money ?? .weeklyPounds), to: squad)
+        }
+        model.replan()
+        // He is still favoured, and kept, with the squad raised.
+        try #require(picks(model).contains { $0.player == young && isFavoured($0) })
+        #expect(report(model)?.removal.advisedToLeave.contains(young) == false)
         edit(model, young) { player in
             player.monthsLeft = 0
             player.attributes[.injuryProneness] = 20
@@ -70,9 +84,8 @@ import Testing
             player.attributes[.consistency] = 1
         }
         let advice = try #require(report(model)?.removal.advice.first { $0.player == young })
-        #expect(advice.worth?.meetsStandard == true)
-        #expect(advice.reasons.contains(RemovalReason(
-            text: "No contract: not counted against him, as he meets the standard of your first eleven", points: 0)))
+        #expect(advice.worth?.meetsStandard == false)
+        #expect(advice.reasons.contains(RemovalReason(text: "No contract: 0 months left", points: 50)))
         #expect(!advice.reasons.contains { $0.text.contains("offer him one") })
         #expect(advice.level == .high || advice.level == .critical)
         #expect(report(model)?.removal.advisedToLeave.contains(young) == true)

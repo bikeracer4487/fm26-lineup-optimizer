@@ -290,7 +290,7 @@ private struct ScoutingCandidateRowView: View {
                 LabelledLines(label: ScoutingPresentation.laterLabel, lines: lines.later)
                 if !row.cautions.isEmpty {
                     Labelled(label: ScoutingPresentation.cautionsLabel) {
-                        FlowLayout(spacing: Theme.Scouting.cautionGap, lineSpacing: Theme.Spacing.xs) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             ForEach(Array(row.cautions.enumerated()), id: \.offset) { _, caution in
                                 CautionLine(caution)
                             }

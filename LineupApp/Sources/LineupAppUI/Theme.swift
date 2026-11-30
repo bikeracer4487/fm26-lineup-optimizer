@@ -739,8 +739,6 @@ public enum Theme {
         public static let labelColumn: CGFloat = 84
         /// The most lines a candidate's name wraps to.
         public static let nameLines = 2
-        /// Between a candidate's cautions on their row.
-        public static let cautionGap: CGFloat = 20
     }
 
     // MARK: Offers

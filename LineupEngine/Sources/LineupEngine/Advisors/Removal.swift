@@ -382,12 +382,10 @@ public enum Removal {
         if renewed, let worth { evidence.append(worth.basis) }
 
         if traits.consistency < rules.consistencyLowBelow {
-            reasons.add(rules.consistencyLowPoints, "Consistency \(traits.consistency)")
-        } else if traits.consistency <= rules.consistencyFairUpTo {
-            reasons.add(rules.consistencyFairPoints, "Consistency \(traits.consistency)")
+            reasons.add(0, AdvisorText.cautionNote(.consistency, value: traits.consistency))
         }
         if traits.importantMatches < rules.importantMatchesBelow {
-            reasons.add(rules.importantMatchesPoints, "Important Matches \(traits.importantMatches)")
+            reasons.add(0, AdvisorText.cautionNote(.importantMatches, value: traits.importantMatches))
         }
         if traits.injuryProneness > rules.injuryPronenessAbove {
             reasons.add(rules.injuryPronenessPoints, "Injury Proneness \(traits.injuryProneness)")
@@ -567,10 +565,10 @@ public enum Removal {
         reasons.addAbility(player, squad: squad, share: rules.farBelowAverageShare,
                            farBelow: loan.farBelowAveragePoints, below: loan.belowAveragePoints)
         if traits.consistency < rules.consistencyLowBelow {
-            reasons.add(loan.consistencyLowPoints, "Consistency \(traits.consistency)")
+            reasons.add(0, AdvisorText.cautionNote(.consistency, value: traits.consistency))
         }
         if traits.importantMatches < rules.importantMatchesBelow {
-            reasons.add(loan.importantMatchesPoints, "Important Matches \(traits.importantMatches)")
+            reasons.add(0, AdvisorText.cautionNote(.importantMatches, value: traits.importantMatches))
         }
         if traits.injuryProneness > rules.injuryPronenessAbove {
             reasons.add(loan.injuryPronenessPoints, "Injury Proneness \(traits.injuryProneness)")
