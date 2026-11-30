@@ -116,7 +116,13 @@ public struct RatingEngine: Sendable {
         let total = Self.inFixedOrder(weights).reduce(0) { $0 + $1.value }
         var sum = 0.0
         for (attribute, weight) in Self.inFixedOrder(weights) { sum += try scaled(player, attribute, at: position) * weight }
-        return 100 * sum / total
+        var weightTotal = total
+        if let footWeight = profile.weakerFootWeights[position], footWeight > 0 {
+            let weaker = min(try value(player, .leftFoot), try value(player, .rightFoot))
+            sum += footWeight * FitnessModel.evaluate(profile.weakerFootCurve, at: Double(weaker))
+            weightTotal += footWeight
+        }
+        return 100 * sum / weightTotal
     }
 
     /// Sums run in the role's own attribute order, which is fixed by the catalogue.

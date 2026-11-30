@@ -24,6 +24,11 @@ public struct RatingProfile: Sendable {
     public let goalkeeperPositionShare: Parameter<Double>
     public let goalkeeperRoleShare: Parameter<Double>
     public let roleScoreRule: Parameter<RoleScoreRule>
+    /// A position's share, in the position score's weighted sum, for the player's weaker foot (the lower of Left Foot
+    /// and Right Foot). Empty in a profile without one: both feet are then ignored.
+    public let weakerFootWeights: [Position: Double]
+    /// The weaker foot's level 1...20 to 0...1; empty in a profile without a weaker-foot weight.
+    public let weakerFootCurve: [CurvePoint]
     /// The evidence label and source of every table and number in the profile.
     public let evidence: [(name: String, evidence: Evidence, source: String)]
 
@@ -76,6 +81,7 @@ public struct RatingProfile: Sendable {
             id: "carried-over", name: "Carried over from FM26", tables: try RatingTables.bundled(), curves: [:],
             positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare,
             goalkeeperPositionShare: positionShare, goalkeeperRoleShare: roleShare, roleScoreRule: rule,
+            weakerFootWeights: [:], weakerFootCurve: [],
             evidence: tables + entries(positionShare, roleShare, consensusShare, rule))
     }
 
@@ -208,6 +214,7 @@ public struct RatingProfile: Sendable {
             tables: RatingTables(positionWeights: weights, consensusBonuses: [:], thresholds: [:]), curves: curves,
             positionShare: positionShare, roleShare: roleShare, consensusShare: consensusShare,
             goalkeeperPositionShare: goalkeeperPositionShare, goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: rule,
+            weakerFootWeights: [:], weakerFootCurve: [],
             evidence: tables + entries(positionShare, roleShare, consensusShare, rule))
     }
 

@@ -17,6 +17,46 @@ import Testing
         return try #require(found)
     }
 
+    // MARK: - The weaker foot
+
+    var footEngine: RatingEngine {
+        RatingEngine(profile: Self.carried.with(weakerFootWeight: 0.25, at: [dc]), parameters: .fm27, configuration: .fm27)
+    }
+
+    func positionScore(_ engine: RatingEngine, feet left: Int, _ right: Int) throws -> Double {
+        let player = Player.fixture(attributes: [.leftFoot: left, .rightFoot: right], familiarity: [dc: 20])
+        return try engine.rating(for: player, in: try slot(.D_CL)).inPossession.positionScore
+    }
+
+    @Test func weakerFootRaisesThePositionScoreByItsShare() throws {
+        let total = Self.carried.tables.positionWeights[dc]!.sorted { $0.key.rawValue < $1.key.rawValue }.reduce(0) { $0 + $1.value }
+        let strong = try positionScore(footEngine, feet: 20, 20), weak = try positionScore(footEngine, feet: 20, 1)
+        #expect(abs((strong - weak) - 100 * 0.25 / (total + 0.25)) < 1e-9)
+    }
+
+    @Test func strongerFootChangesNothing() throws {
+        #expect(try positionScore(footEngine, feet: 20, 8) == positionScore(footEngine, feet: 12, 8))
+    }
+
+    @Test func footWeightAtAnotherPositionChangesNothingHere() throws {
+        let elsewhere = RatingEngine(profile: Self.carried.with(weakerFootWeight: 0.25, at: [aml]), parameters: .fm27,
+                                     configuration: .fm27)
+        #expect(try positionScore(elsewhere, feet: 20, 20) == positionScore(elsewhere, feet: 1, 1))
+    }
+
+    @Test func profileWithoutAFootWeightIgnoresBothFeet() throws {
+        #expect(try positionScore(engine, feet: 20, 20) == positionScore(engine, feet: 1, 1))
+    }
+
+    @Test func missingFootIsAnErrorNamingThePlayerAndTheColumn() throws {
+        var player = Player.fixture(name: "Footless", familiarity: [dc: 20])
+        player.attributes[.leftFoot] = nil
+        #expect(throws: RatingError.missingAttribute(player: "Footless", attribute: .leftFoot)) {
+            try footEngine.rating(for: player, in: try slot(.D_CL))
+        }
+        #expect(throws: Never.self) { try engine.rating(for: player, in: try slot(.D_CL)) }
+    }
+
     @Test func allTensGivesAPositionScoreOfFortySevenPointFour() throws {
         // every attribute 10 gives n = 9/19; a natural centre-back in the sample tactic's D_CL slot
         let cb = Player.fixture(all: 10, familiarity: [dc: 20])

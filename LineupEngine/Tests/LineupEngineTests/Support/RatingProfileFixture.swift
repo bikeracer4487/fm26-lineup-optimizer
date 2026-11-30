@@ -6,14 +6,25 @@ extension RatingProfile {
     func with(tables: RatingTables) -> RatingProfile {
         RatingProfile(id: id, name: name, tables: tables, curves: curves, positionShare: positionShare, roleShare: roleShare,
                       consensusShare: consensusShare, goalkeeperPositionShare: goalkeeperPositionShare,
-                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule, evidence: evidence)
+                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule,
+                      weakerFootWeights: weakerFootWeights, weakerFootCurve: weakerFootCurve, evidence: evidence)
     }
 
     /// This profile with its curves replaced.
     func with(curves: [Attribute: [CurvePoint]]) -> RatingProfile {
         RatingProfile(id: id, name: name, tables: tables, curves: curves, positionShare: positionShare, roleShare: roleShare,
                       consensusShare: consensusShare, goalkeeperPositionShare: goalkeeperPositionShare,
-                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule, evidence: evidence)
+                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule,
+                      weakerFootWeights: weakerFootWeights, weakerFootCurve: weakerFootCurve, evidence: evidence)
+    }
+
+    /// This profile with a weaker-foot weight at `positions` and the straight-line curve from level 1 to 20.
+    func with(weakerFootWeight weight: Double, at positions: [Position]) -> RatingProfile {
+        RatingProfile(id: id, name: name, tables: tables, curves: curves, positionShare: positionShare, roleShare: roleShare,
+                      consensusShare: consensusShare, goalkeeperPositionShare: goalkeeperPositionShare,
+                      goalkeeperRoleShare: goalkeeperRoleShare, roleScoreRule: roleScoreRule,
+                      weakerFootWeights: Dictionary(uniqueKeysWithValues: positions.map { ($0, weight) }),
+                      weakerFootCurve: [CurvePoint(x: 1, factor: 0), CurvePoint(x: 20, factor: 1)], evidence: evidence)
     }
 
     /// The library's `rating_profile_fm27.json` as a JSON object, read from the source tree.
