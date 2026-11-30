@@ -15,7 +15,7 @@ enum Report {
 
     /// The import summary, then each profile's lineup under its name, then a comparison when there are two.
     static func render(_ header: Header, importance: Importance, results: [(profile: RatingProfile, lineup: Lineup)],
-                       parameters: EngineParameters) -> String {
+                       movers: [String]? = nil, parameters: EngineParameters) -> String {
         var out = ["Tactic: \(header.tactic.name)   Importance: \(importance.rawValue)", ""] + summary(header)
         for (profile, lineup) in results {
             out.append("")
@@ -25,6 +25,10 @@ enum Report {
         if results.count == 2 {
             out.append("")
             out += comparison(results[0], results[1], tactic: header.tactic)
+        }
+        if let movers {
+            out.append("")
+            out += movers
         }
         return out.joined(separator: "\n") + "\n"
     }
@@ -467,6 +471,47 @@ enum Report {
         if lineup.omissions.isEmpty { out.append("  none") }
         for omission in lineup.omissions {
             out.append("  \(pad(omission.name, 22)) (expected at \(omission.slot.rawValue)) \(omission.reason)")
+        }
+        return out
+    }
+
+    /// "Ratings that move most": for each of the club's own outfield players (on the squad's own books, not on loan, not
+    /// goalkeepers), his best full-fitness rating at a slot of `tactic` he can play (Depth's options: familiarity at or
+    /// over `depthCoverFamiliarity` in both phases) under each profile; the fifteen largest absolute changes, largest
+    /// first, ties by name then key. A goalkeeper is a player Depth lists at the tactic's goalkeeper slot.
+    static func ratingsThatMoveMost(from old: RatingProfile, to new: RatingProfile, tactic: Tactic, players: [Player],
+                                    ownClub: String?, catalog: RoleCatalog, parameters: EngineParameters) throws -> [String] {
+        func bests(_ profile: RatingProfile) throws -> [PlayerID: (slot: SlotID, rating: Double)] {
+            let depth = try Depth.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
+                                         profile: profile, parameters: parameters)
+            let goalkeepers = Set(depth.slots.filter { $0.ipPosition == .goalkeeper }.flatMap { $0.options.map(\.player) })
+            var best: [PlayerID: (slot: SlotID, rating: Double)] = [:]
+            for slot in depth.slots where slot.ipPosition != .goalkeeper {
+                for option in slot.options where !goalkeepers.contains(option.player) {
+                    // The first slot in the tactic's order wins a tie.
+                    if let seen = best[option.player], seen.rating >= option.rating { continue }
+                    best[option.player] = (slot.slot, option.rating)
+                }
+            }
+            return best
+        }
+        let before = try bests(old), after = try bests(new)
+        let own = players.filter { LoanStatus.of($0, ownClub: ownClub) == .own }
+        var rows: [(name: String, key: String, from: (slot: SlotID, rating: Double), to: (slot: SlotID, rating: Double))] = []
+        for player in own {
+            if let a = before[player.id], let b = after[player.id] { rows.append((player.name, player.id.key, a, b)) }
+        }
+        rows.sort { x, y in
+            let dx = abs(x.to.rating - x.from.rating), dy = abs(y.to.rating - y.from.rating)
+            if dx != dy { return dx > dy }
+            return x.name != y.name ? x.name < y.name : x.key < y.key
+        }
+        var out = ["Ratings that move most (\(old.name) → \(new.name))"]
+        let width = rows.prefix(15).map { $0.name.count }.max() ?? 0
+        for row in rows.prefix(15) {
+            let slot = row.from.slot == row.to.slot ? row.from.slot.rawValue : "\(row.from.slot.rawValue) → \(row.to.slot.rawValue)"
+            let change = row.to.rating - row.from.rating
+            out.append("  \(pad(row.name, width))  \(slot)  \(fixed(row.from.rating, 1)) → \(fixed(row.to.rating, 1))  (\(change >= 0 ? "+" : "")\(fixed(change, 1)))")
         }
         return out
     }

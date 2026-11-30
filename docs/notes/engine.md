@@ -14,7 +14,7 @@ Run one suite or test with `swift test --filter <name>`. Test output must be cle
 
 What each command prints, as CLAUDE.md gave it before it was slimmed:
 
-Try it on the captured squad (prints the lineup with reasons; add `--profile both` to compare rating profiles):
+Try it on the captured squad (prints the lineup with reasons; add `--profile both` to compare rating profiles; `--profile four-tactic` picks the FM27 four-tactic profile for any command; `--profile compare` (`select` only) prints the FM27 lineup and the four-tactic one, the slot-by-slot comparison, and "Ratings that move most": for each of the club's own outfield players (not on loan, not goalkeepers) his best full-fitness rating at a slot he can play, from `Depth`'s options, under each profile, the fifteen largest absolute changes, largest first, ties by name, as `name  slot  old → new  (+x.x)`, the slot shown as `A → B` where his best slot differs between profiles; 30 November 2026):
 
 Plan the next five fixtures for the same squad (prints each lineup with reasons, then who starts where; add `--saving 0` to turn off saving players for bigger fixtures, and `--development 0` to turn off the favour to young players; the default is 1):
 
