@@ -529,7 +529,7 @@ import Testing
         let estimate = ReachEstimate(age: age, current: 55, potential: 140, professionalism: 15, ambition: 10,
                                      determination: 10, seasonGrowth: 13.3, bySeason: [55, 68, 140],
                                      ceiling: Double(140), reachesCeiling: true, score: nil, likelyCaps: [],
-                      facilitiesAssumed: false, stall: nil, ambitionSlows: false, determinationSlows: false,
+                      assumedFacilities: nil, stall: nil, ambitionSlows: false, determinationSlows: false,
                                      professionalismHoldsBack: false, growthFallsLater: true)
         let best = slot.map { slot in
             SlotOutlook(slot: slot, rating: 50, reachRating: 75, isFirstChoice: false,
@@ -752,6 +752,26 @@ import Testing
                                                                    "Keep and play"]))
         let noted = Set(sheet.rows.filter { $0.markNote != nil }.map(\.name))
         #expect(noted == [SampleData.youngToDevelopName, SampleData.youngToReleaseName])
+    }
+
+    @Test func theSamplesStalledYoungPlayerHasTheStallLineAndNoLikelyCaps() throws {
+        let model = try SampleData.modelWithYoungPlayers(repositoryRoot: Captures.repositoryRoot)
+        guard case .ready(let report) = model.adviceState else {
+            Issue.record("expected advice, got \(model.adviceState)")
+            return
+        }
+        let moir = try #require(report.removal.advice.first { $0.name == SampleData.youngStalledName })
+        #expect(moir.outlook?.estimate.stall != nil && moir.outlook?.estimate.ceiling == 25)
+        let lines = try #require(model.removalSheet(report).young.first { $0.id == moir.player }).lines
+        #expect(lines.contains { $0.hasPrefix("Ability 25, potential 36. His growth seems to have stopped at 75% of his potential") })
+        #expect(!lines.contains { $0.contains("most often stop") || $0.contains("His reach") })
+        #expect(lines.contains("Needs about 55 more ability points to match Ludwig Francillette at centre-back. Not expected. "
+                               + "His ability, 25, is below Ludwig Francillette's ability, 68."))
+        // Another young player, not stalled, has the ceiling's working with the facilities typed in the sample.
+        let other = try #require(report.removal.advice.first { $0.name == SampleData.youngToLoanName })
+        let others = try #require(model.removalSheet(report).young.first { $0.id == other.player }).lines
+        #expect(others.contains { $0.contains("most often stop") })
+        #expect(!others.contains { $0.contains("Training facilities are not set") })
     }
 
     // MARK: Empty squad and words

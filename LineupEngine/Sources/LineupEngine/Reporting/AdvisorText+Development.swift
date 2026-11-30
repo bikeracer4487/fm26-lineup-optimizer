@@ -61,6 +61,14 @@ extension AdvisorText {
     /// holds him back is said to, as the estimate's flags say. Figures are whole numbers.
     public static func reachWorking(_ estimate: ReachEstimate) -> String {
         let figures = "Ability \(estimate.current), potential \(estimate.potential)."
+        // His growth has stopped: no growth is expected and no cap is likely, so the working says only what stopped it.
+        if let stall = estimate.stall { return "\(figures) \(stallLine(stall))" }
+        return ([growthWorking(estimate)] + ceilingSentences(estimate)).joined(separator: " ")
+    }
+
+    /// The working before the ceiling's: his ability and potential, the growth this tool expects and where it leads.
+    private static func growthWorking(_ estimate: ReachEstimate) -> String {
+        let figures = "Ability \(estimate.current), potential \(estimate.potential)."
         // Past the last growth step there are no seasons ahead.
         guard estimate.bySeason.count > 1 else { return "\(figures) At \(estimate.age) this tool expects no more growth." }
         var traits = ["Professionalism \(estimate.professionalism)"]
@@ -80,6 +88,47 @@ extension AdvisorText {
         return "\(reach) At his Professionalism this tool expects \(rate); mentoring could change that."
     }
 
+    /// Where the ceiling came from, for a player with a score: the caps players with his personality most often stop
+    /// at (none when none has a chance), the ceiling this tool takes, and, when the facilities were not typed, the level
+    /// used instead. Empty for a player with no score.
+    private static func ceilingSentences(_ estimate: ReachEstimate) -> [String] {
+        guard estimate.score != nil else { return [] }
+        var sentences: [String] = []
+        let caps = estimate.likelyCaps
+        if !caps.isEmpty {
+            let shares = caps.map { "\(whole($0.share * 100))%" }.joined(separator: " or ")
+            let abilities = caps.map { "\(whole($0.ability))" }.joined(separator: " or ")
+            sentences.append("Players with his personality most often stop at \(shares) of their potential (\(abilities)).")
+        }
+        sentences.append("This tool takes about \(whole(estimate.ceiling)) (its own estimate; the score is carried over "
+                         + "from FM24).")
+        if let level = estimate.assumedFacilities {
+            sentences.append("Training facilities are not set in Settings, so \(level) of 20 is used.")
+        }
+        return sentences
+    }
+
+    /// His growth has stopped, as his kept readings show: "His growth seems to have stopped at 85% of his potential (no
+    /// growth in his readings since 1 May 2026; the caps are FM27, read from save files)." at a cap, and between caps
+    /// "His growth seems to have stopped: he is above the 75% cap and has not grown since 1 May 2026."
+    public static func stallLine(_ stall: GrowthStall) -> String {
+        let cap = "\(whole(stall.capShare * 100))%", since = fullDay(stall.since)
+        if stall.isAtCap {
+            return "His growth seems to have stopped at \(cap) of his potential (no growth in his readings since \(since); "
+                + "the caps are FM27, read from save files)."
+        }
+        return "His growth seems to have stopped: he is above the \(cap) cap and has not grown since \(since)."
+    }
+
+    /// Said beside the Training facilities field in Settings: where to read it.
+    public static let trainingFacilitiesHelp = "Read it in FMRTE's club view, from 1 to 20. It sets how far young players' "
+        + "ability is likely to grow; until it is typed, 10 is used."
+
+    /// Said when what was typed in the Training facilities field is not a whole number from 1 to 20.
+    public static func trainingFacilitiesRefused(_ typed: String) -> String {
+        "Training facilities must be a whole number from 1 to 20, not \(typed)."
+    }
+
     /// Where he stands at his best slot: "Needs about 14 more ability points to match Smith at left back; this tool
     /// expects about 12 a season. On course.", with " Smith is 31." for a first choice the engine names with his age
     /// (`Rival.isAgeNamed`) and " Smith is 20 and
@@ -97,14 +146,18 @@ extension AdvisorText {
            let needed = best.pointsNeeded, let band = best.band {
             let need = needed == 0 ? "Needs no more ability points"
                 : "Needs about \(needed) more ability \(needed == 1 ? "point" : "points")"
-            var sentence = "\(need) to match \(first.name) at \(names(best.slot)); this tool expects about "
-                + "\(whole(outlook.estimate.seasonGrowth)) a season. \(name(band))."
+            // A stalled player is not expected to grow, so the sentence does not say how much.
+            let growth = outlook.estimate.stall == nil
+                ? "; this tool expects about \(whole(outlook.estimate.seasonGrowth)) a season" : ""
+            var sentence = "\(need) to match \(first.name) at \(names(best.slot))\(growth). "
+                + "\(bandSentence(band, outlook.estimate, of: first))"
             if first.compared > first.rating {
                 sentence += " \(first.name) is \(first.age) and still growing."
             } else if first.isAgeNamed {
                 sentence += " \(first.name) is \(first.age)."
             }
-            if let short = fallsShortLine(outlook.estimate, of: first) {
+            // The sentence for a capped Possible already says his figure is below the first choice's ability.
+            if !isCappedPossible(band, outlook.estimate, of: first), let short = fallsShortLine(outlook.estimate, of: first) {
                 sentence += " " + short
             } else if let second = best.secondChoice, Development.overtakes(second, first),
                       best.reachRating >= first.compared, best.level != .couldPassFirst {
@@ -116,18 +169,37 @@ extension AdvisorText {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// Why his reach cannot pass `rival` whatever the ratings say, when it cannot (`Development.fallsShort`): "His
-    /// potential, 72, is below Matthew Lusty's ability, 83.", with "His reach, about 68," when his reach stops short of
-    /// his potential, and "below the ability Smith could reach, about 95" for a rival who is developing too.
-    static func fallsShortLine(_ estimate: ReachEstimate, of rival: Rival) -> String? {
-        guard Development.fallsShort(estimate.reach, of: rival) else { return nil }
-        let his = Double(estimate.potential) <= estimate.reach
-            ? "His potential, \(estimate.potential),"
-            : "His reach, about \(whole(estimate.reach)),"
-        let theirs = rival.comparedAbility > Double(rival.ability)
+    /// The band as a sentence: its name, or for Possible where his likely ceiling is below the first choice's ability, that
+    /// it is possible only if his growth is not capped (`Development.band` counts his potential, not his ceiling).
+    private static func bandSentence(_ band: ReachBand, _ estimate: ReachEstimate, of rival: Rival) -> String {
+        guard isCappedPossible(band, estimate, of: rival) else { return "\(name(band))." }
+        return "Possible only if his growth is not capped: his likely ceiling, about \(whole(estimate.ceiling)), is below "
+            + "\(rivalAbility(rival))."
+    }
+
+    private static func isCappedPossible(_ band: ReachBand, _ estimate: ReachEstimate, of rival: Rival) -> Bool {
+        band == .possible && Development.fallsShort(estimate.ceiling, of: rival)
+    }
+
+    /// "Smith's ability, 83", or for a rival who is developing too "the ability Smith could reach, about 95".
+    private static func rivalAbility(_ rival: Rival) -> String {
+        rival.comparedAbility > Double(rival.ability)
             ? "the ability \(rival.name) could reach, about \(whole(rival.comparedAbility))"
             : "\(rival.name)'s ability, \(rival.ability)"
-        return "\(his) is below \(theirs)."
+    }
+
+    /// Why his reach cannot pass `rival` whatever the ratings say, when it cannot (`Development.fallsShort`): "His
+    /// potential, 72, is below Matthew Lusty's ability, 83.", with "His reach, about 68," when his reach stops short of
+    /// his potential, "His ability, 25," for a player whose growth has stopped, and "below the ability Smith could reach,
+    /// about 95" for a rival who is developing too.
+    static func fallsShortLine(_ estimate: ReachEstimate, of rival: Rival) -> String? {
+        guard Development.fallsShort(estimate.reach, of: rival) else { return nil }
+        // A stalled player's reach is his ability today, which is what is said.
+        let his = estimate.stall != nil ? "His ability, \(estimate.current),"
+            : Double(estimate.potential) <= estimate.reach
+            ? "His potential, \(estimate.potential),"
+            : "His reach, about \(whole(estimate.reach)),"
+        return "\(his) is below \(rivalAbility(rival))."
     }
 
     /// "He has started 1 of the last 9 matches here."; when they are not counted, or none is confirmed, that too few are.

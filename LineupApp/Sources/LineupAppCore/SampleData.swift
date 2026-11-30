@@ -1239,6 +1239,8 @@ public enum SampleData {
             case youngToLoanName:
                 player.monthsLeft = 24
                 player.potentialAbility = 95
+            case youngStalledName:
+                player.potentialAbility = 36
             default: break
             }
             // The first team as pasted with FMRTE's expiry-date column, each contract ending half a month past his
@@ -1247,8 +1249,37 @@ public enum SampleData {
                 player.contractEnds = today.adding(days: months * 30 + 15)
             }
         }
+        // One more young player whose growth has stopped, as his readings show: Caleb Moir (19, ability 25, potential
+        // lowered from 41 to 36) sits within 2 points of 70% of his potential, and a reading from six months and a week
+        // before the import shows the same. And the club's training facilities typed, so the others' ceilings are read
+        // at 14.
+        guard let id = model.players.first(where: { $0.name == youngStalledName })?.id else {
+            throw SampleDataError(description: "The sample has no \(youngStalledName).")
+        }
+        guard let current = model.players.first(where: { $0.id == id }),
+              var readings = model.fitness.readings[id], let last = readings.last, last.day == today else {
+            throw SampleDataError(description: "The sample has no reading of \(youngStalledName) from its import.")
+        }
+        // The import's reading holds the potential he had; both now hold the one he has.
+        let reading = { (day: Day) in
+            FitnessReading(day: day, jadedness: last.jadedness, condition: last.condition, sharpness: last.sharpness,
+                           isInjured: last.isInjured, includes: [], currentAbility: current.currentAbility,
+                           potentialAbility: current.potentialAbility)
+        }
+        readings = [reading(today.adding(days: -190)), reading(today)]
+        model.fitness.readings[id] = readings
+        model.save(.fitness)
+        model.setTrainingFacilities(String(youngTrainingFacilities))
+        guard case .stalled? = model.growthContext.trends[id] else {
+            throw SampleDataError(description: "The sample's readings do not show \(youngStalledName) stalled.")
+        }
         return model
     }
+
+    /// The sample young player whose readings show his growth stopped (`modelWithYoungPlayers`).
+    static let youngStalledName = "Caleb Moir"
+    /// The training facilities typed in that sample.
+    static let youngTrainingFacilities = 14
 
     /// The sample model with the first team's hierarchy entered, as the owner enters it: the three oldest first-team
     /// players of the club's own raised, the oldest to Team Leader, the next to Highly Influential and the third to

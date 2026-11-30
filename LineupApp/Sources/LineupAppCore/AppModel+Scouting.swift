@@ -203,7 +203,7 @@ extension AppModel {
         do {
             return .ready(try Scouting.needs(tactic: tactic, players: players, ownClub: club, going: going,
                                              retraining: retrainingForPlan, catalog: catalog, profile: profile,
-                                             parameters: planParameters))
+                                             parameters: planParameters, growth: growthContext))
         } catch {
             return .failed([ErrorDescriptions.describe(error)])
         }
@@ -216,7 +216,7 @@ extension AppModel {
             return .ready(try Scouting.candidates(pasted: paste.players, held: squad.book.allPlayers,
                                                   hidden: hidden, ownClub: ownClub, tactic: tactic,
                                                   needs: needs, catalog: catalog, profile: profile,
-                                                  parameters: planParameters))
+                                                  parameters: planParameters, growth: growthContext))
         } catch {
             return .failed([ErrorDescriptions.describe(error)])
         }

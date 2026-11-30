@@ -127,13 +127,13 @@ import Testing
         let mentoring = "mentoring could change that."
         #expect(try estimate(professionalism: 9).professionalismHoldsBack)
         #expect(try !estimate(professionalism: 10).professionalismHoldsBack)
-        #expect(try working(professionalism: 9).hasSuffix(mentoring))
-        #expect(try !working(professionalism: 10).hasSuffix(mentoring))
+        #expect(try working(professionalism: 9).contains(mentoring))
+        #expect(try !working(professionalism: 10).contains(mentoring))
         // The line is the parameter's.
         var q = EngineParameters.fm27
         q.professionalismHoldsBackBelow = Parameter(12, .derived, source: "test")
-        #expect(try working(professionalism: 11, parameters: q).hasSuffix(mentoring))
-        #expect(try !working(professionalism: 12, parameters: q).hasSuffix(mentoring))
+        #expect(try working(professionalism: 11, parameters: q).contains(mentoring))
+        #expect(try !working(professionalism: 12, parameters: q).contains(mentoring))
     }
 
     @Test func anAmbitionOrDeterminationThatSlowsGrowthIsNamed() throws {

@@ -130,4 +130,61 @@ import LineupEngine
         t.model.update(settings)
         #expect(t.model.ownClub == nil)
     }
+
+    // MARK: Training facilities
+
+    @MainActor @Test func typingFourteenStoresItAndTheAdviceIsWorkedOutAgain() throws {
+        let t = try TestModel()
+        try t.importFirstTeam()
+        t.model.addTactic(named: "4-2-3-1")
+        #expect(t.model.settings.trainingFacilities == nil && t.model.settings.trainingFacilitiesText == "")
+        _ = t.model.adviceState
+        let advised = t.model.timesAdvised
+        t.model.setTrainingFacilities(" 14 ")
+        #expect(t.model.settings.trainingFacilities == 14 && t.model.settings.trainingFacilitiesText == "14")
+        #expect(t.model.growthContext.trainingFacilities == 14)
+        _ = t.model.adviceState
+        #expect(t.model.timesAdvised == advised + 1)
+        #expect(t.model.notices.isEmpty)
+        // Saved with the settings.
+        #expect(t.reopened().settings.trainingFacilities == 14)
+        // Typing the same again changes nothing.
+        t.model.setTrainingFacilities("14")
+        _ = t.model.adviceState
+        #expect(t.model.timesAdvised == advised + 1)
+    }
+
+    @MainActor @Test func zeroTwentyOneAndTextAreRefusedAndTheOldValueKept() throws {
+        let t = try TestModel()
+        t.model.setTrainingFacilities("12")
+        for typed in ["0", "21", "good", "14.5"] {
+            t.model.setTrainingFacilities(typed)
+            #expect(t.model.settings.trainingFacilities == 12, "\(typed)")
+            #expect(t.model.notices.last?.text == AdvisorText.trainingFacilitiesRefused(typed))
+        }
+        #expect(t.model.notices.last?.text == "Training facilities must be a whole number from 1 to 20, not 14.5.")
+        // The edges are accepted.
+        t.model.setTrainingFacilities("1")
+        #expect(t.model.settings.trainingFacilities == 1)
+        t.model.setTrainingFacilities("20")
+        #expect(t.model.settings.trainingFacilities == 20)
+    }
+
+    @MainActor @Test func clearingTheFieldSetsItBackToNotSet() throws {
+        let t = try TestModel()
+        t.model.setTrainingFacilities("9")
+        t.model.setTrainingFacilities("")
+        #expect(t.model.settings.trainingFacilities == nil)
+        t.model.setTrainingFacilities("9")
+        t.model.setTrainingFacilities("   ")
+        #expect(t.model.settings.trainingFacilities == nil && t.model.notices.isEmpty)
+    }
+
+    @MainActor @Test func aSavedFigureOutsideOneToTwentyIsLeftOutOfTheContextNotHandedToTheEngine() throws {
+        let t = try TestModel()
+        var settings = t.model.settings
+        settings.trainingFacilities = 99
+        t.model.update(settings)
+        #expect(t.model.growthContext.trainingFacilities == nil)
+    }
 }

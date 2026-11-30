@@ -149,6 +149,9 @@ public struct AppSettings: Equatable, Codable, Sendable {
     public var fmrteConfigPath: String?
     /// Where the club stands in the league, as the owner says; nil in a file from before it was kept.
     public var leagueSituation: LeagueSituation?
+    /// The club's training facilities level, 1 to 20, as the owner typed it; nil until he does, and in a file from
+    /// before it was kept.
+    public var trainingFacilities: Int?
 
     /// The situation the suggestions use: the owner's, or in contention until he says.
     public var situation: LeagueSituation { leagueSituation ?? .inContention }
@@ -161,6 +164,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
         self.conditionFloor = nil
         self.fmrteConfigPath = nil
         self.leagueSituation = nil
+        self.trainingFacilities = nil
     }
 }
 

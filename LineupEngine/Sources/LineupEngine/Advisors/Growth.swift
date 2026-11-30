@@ -17,11 +17,15 @@ public enum GrowthTrend: Equatable, Sendable {
 /// What is known about growth beyond the paste. `.unknown` is the command line's and a pasted candidate's.
 public struct GrowthContext: Equatable, Sendable {
     /// 1...20; nil until the owner types it.
-    public var trainingFacilities: Int?
+    public let trainingFacilities: Int?
     public var trends: [PlayerID: GrowthTrend]
     public static let unknown = GrowthContext(trainingFacilities: nil, trends: [:])
 
+    /// A level outside 1 to 20 is a mistake in the caller, as an out-of-range factor is in `Adjustment` (Settings
+    /// refuses one before it gets here), so it stops the program rather than being read as something else.
     public init(trainingFacilities: Int?, trends: [PlayerID: GrowthTrend]) {
+        precondition(trainingFacilities.map { (1...20).contains($0) } ?? true,
+                     "Training facilities must be from 1 to 20, got \(trainingFacilities ?? 0)")
         self.trainingFacilities = trainingFacilities; self.trends = trends
     }
 }

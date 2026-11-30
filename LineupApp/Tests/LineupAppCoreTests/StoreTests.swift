@@ -576,6 +576,27 @@ import LineupEngine
         }
     }
 
+    @Test func settingsFileWithoutFacilitiesLoadsAsNotSet() throws {
+        try withStore { store, dir in
+            var typed = settings
+            typed.trainingFacilities = 14
+            try store.save(typed, to: .settings)
+            #expect(store.load(.settings, as: AppSettings.self, otherwise: AppSettings(currentDate: day)).value
+                .trainingFacilities == 14)
+            // A file from before it was kept: the same settings with no such key.
+            let path = dir.appendingPathComponent("settings.json")
+            var envelope = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: Any])
+            var value = try #require(envelope["value"] as? [String: Any])
+            #expect(value.removeValue(forKey: "trainingFacilities") != nil)
+            envelope["value"] = value
+            try JSONSerialization.data(withJSONObject: envelope).write(to: path)
+            let loaded = store.load(.settings, as: AppSettings.self, otherwise: AppSettings(currentDate: day))
+            #expect(loaded.notice == nil)
+            #expect(loaded.value.trainingFacilities == nil)
+            #expect(loaded.value.clubName == "Oxford City")
+        }
+    }
+
     @Test func aSecondUnreadableFileGetsTheNextNumber() throws {
         try withStore { store, dir in
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

@@ -15,10 +15,13 @@ public struct AdvisorsRequest: Sendable {
     public var rejected: Set<RetrainingChoice>
     /// What the readings kept at each import show, for Rest; `.none` when nothing is measured.
     public var trends: FitnessTrends
+    /// What is known about young players' growth beyond the paste, for Player Removal's outlooks; `.unknown` when
+    /// nothing is.
+    public var growth: GrowthContext
 
     public init(primary: Tactic, tactics: [Tactic], players: [Player], ownClub: String?, history: StartHistory,
                 asOf: Day, intensity: TrainingIntensity, accepted: [Retraining], rejected: Set<RetrainingChoice>,
-                trends: FitnessTrends = .none) {
+                trends: FitnessTrends = .none, growth: GrowthContext = .unknown) {
         self.primary = primary
         self.tactics = tactics
         self.players = players
@@ -29,6 +32,7 @@ public struct AdvisorsRequest: Sendable {
         self.accepted = accepted
         self.rejected = rejected
         self.trends = trends
+        self.growth = growth
     }
 }
 
@@ -73,7 +77,8 @@ public enum Advisors {
         let removal = try Removal.report(players: players, ownClub: ownClub, money: money, history: request.history,
                                          asOf: request.asOf, retraining: request.accepted,
                                          assignments: try request.primary.assignments(catalog: catalog),
-                                         elevens: primary.elevens, depth: primary.depth, parameters: parameters)
+                                         elevens: primary.elevens, depth: primary.depth, parameters: parameters,
+                                         growth: request.growth)
 
         var tactics = [request.primary]
         for tactic in request.tactics where !tactics.contains(tactic) { tactics.append(tactic) }

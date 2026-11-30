@@ -17,7 +17,8 @@ extension AppModel {
                 players: squad.book.allPlayers, ownClub: ownClub, marks: marks, removal: advice.removal,
                 elevens: advice.elevens, depth: advice.depth, tactic: primary.tactic,
                 dismissed: Set(contracts.dismissed.keys), wanted: Set(contracts.wanted.keys),
-                today: settings.currentDate, catalog: catalog, profile: profile, parameters: planParameters)
+                today: settings.currentDate, catalog: catalog, profile: profile, parameters: planParameters,
+                growth: growthContext)
         })
     }
 

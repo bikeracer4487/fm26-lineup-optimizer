@@ -349,4 +349,40 @@ import LineupEngine
         #expect(plans(model).count == 2)
         guard case .ready = model.adviceState else { Issue.record("expected ready advice, got \(model.adviceState)"); return }
     }
+
+    // MARK: Growth
+
+    @Test func theContextHandedToTheEngineHoldsTheFacilitiesAndEveryTrend() throws {
+        let t = try TestModel()
+        let model = try firstTeam(fixturesAfter: [1], t)
+        let young = try #require(model.players.first { $0.age <= 22 && $0.potentialAbility > $0.currentAbility })
+        // 85% of his potential, as the sample's stalled player sits at 75%.
+        var edited = young
+        edited.potentialAbility = 100
+        edited.currentAbility = 85
+        _ = model.squad.book.apply(ImportResult(grid: "test", players: [edited], warnings: [],
+                                                money: model.squad.book.money ?? .weeklyPounds), to: edited.squad)
+        func reading(_ day: Day) -> FitnessReading {
+            FitnessReading(day: day, jadedness: 0, condition: 1, sharpness: 1, isInjured: false, includes: [],
+                           currentAbility: 85, potentialAbility: 100)
+        }
+        var state = FitnessState()
+        state.readings = [young.id: [reading(today.adding(days: -200)), reading(today)]]
+        model.fitness = state
+        model.setTrainingFacilities("16")
+
+        let context = model.growthContext
+        #expect(context.trainingFacilities == 16)
+        #expect(Set(context.trends.keys) == Set(model.squad.book.allPlayers.map(\.id)))
+        guard case .stalled(let stall)? = context.trends[young.id] else {
+            Issue.record("expected \(young.name) to be stalled, got \(String(describing: context.trends[young.id]))")
+            return
+        }
+        #expect(stall.capShare == 0.85 && stall.isAtCap && stall.since == today.adding(days: -200))
+        // Everyone else has no reading with abilities to tell by.
+        #expect(context.trends.filter { $0.key != young.id }.values.allSatisfy { $0 == .unknown })
+        // It is worked out, not kept: today's date moves it.
+        moveDate(model, to: today.adding(days: -100))
+        #expect(model.growthContext.trends[young.id] != context.trends[young.id])
+    }
 }

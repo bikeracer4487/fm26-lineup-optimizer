@@ -61,10 +61,10 @@ import Testing
 
     func request(_ players: [Player], tactics: [Tactic]? = nil, history: [ConfirmedLineup] = [],
                  accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
-                 trends: FitnessTrends = .none) -> AdvisorsRequest {
+                 trends: FitnessTrends = .none, growth: GrowthContext = .unknown) -> AdvisorsRequest {
         AdvisorsRequest(primary: tactic, tactics: tactics ?? [tactic], players: players, ownClub: ownClub,
                         history: StartHistory(history), asOf: asOf, intensity: .medium, accepted: accepted,
-                        rejected: rejected, trends: trends)
+                        rejected: rejected, trends: trends, growth: growth)
     }
 
     func report(_ request: AdvisorsRequest, money: MoneyStyle = .weeklyPounds,
@@ -161,6 +161,22 @@ import Testing
         let without = try advice(request(players))
         #expect(without.outlook?.slots.map(\.slot).contains(.D_L) == false)
         #expect(without.matchesHere?.isCounted == false && without.matchesHere?.matches == 0)
+    }
+
+    @Test func aStalledPlayersContextArrivesInPlayerRemovalsOutlook() throws {
+        let back = rightBack()
+        let players = try thinAtLeftBack([back])
+        let stall = GrowthStall(capShare: 0.75, isAtCap: false, since: Day(iso: "2026-05-01")!)
+        func estimate(_ growth: GrowthContext) throws -> ReachEstimate {
+            let advice = try #require(try report(request(players, growth: growth)).removal.advice.first { $0.player == back.id })
+            return try #require(advice.outlook).estimate
+        }
+        let stalled = try estimate(GrowthContext(trainingFacilities: 12, trends: [back.id: .stalled(stall)]))
+        #expect(stalled.stall == stall && stalled.ceiling == Double(back.currentAbility))
+        // Without it he is still taken to be growing, on facilities of 12.
+        let growing = try estimate(GrowthContext(trainingFacilities: 12, trends: [:]))
+        #expect(growing.stall == nil && growing.ceiling > Double(back.currentAbility) && !growing.facilitiesAssumed)
+        #expect(try estimate(.unknown).facilitiesAssumed)
     }
 
     @Test func trainingNeverRecommendsAPlayerRemovalWouldMoveOn() throws {

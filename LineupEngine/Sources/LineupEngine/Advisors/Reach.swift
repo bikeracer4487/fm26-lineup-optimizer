@@ -29,8 +29,10 @@ public struct ReachEstimate: Equatable, Sendable {
     /// The two likeliest caps the row of his score counts that have a chance, likeliest first (`share` of his potential, and the ability
     /// that is); empty when he has stalled or is at or past his potential.
     public let likelyCaps: [(share: Double, ability: Double)]
-    /// The context had no training facilities, so `neutralFacilities` was used for the score.
-    public let facilitiesAssumed: Bool
+    /// The context had no training facilities, so this level (`neutralFacilities`) was used for the score; nil when
+    /// they were typed, or there is no score.
+    public let assumedFacilities: Int?
+    public var facilitiesAssumed: Bool { assumedFacilities != nil }
     /// His growth has stopped, as his kept readings show; his ceiling is then his ability.
     public let stall: GrowthStall?
     /// His Ambition is under `growthPersonalityFullFrom`, so it slows his growth.
@@ -49,7 +51,7 @@ public struct ReachEstimate: Equatable, Sendable {
             && a.ceiling == b.ceiling && a.reachesCeiling == b.reachesCeiling && a.score == b.score
             && a.likelyCaps.count == b.likelyCaps.count
             && zip(a.likelyCaps, b.likelyCaps).allSatisfy { $0.share == $1.share && $0.ability == $1.ability }
-            && a.facilitiesAssumed == b.facilitiesAssumed && a.stall == b.stall
+            && a.assumedFacilities == b.assumedFacilities && a.stall == b.stall
             && a.ambitionSlows == b.ambitionSlows && a.determinationSlows == b.determinationSlows
             && a.professionalismHoldsBack == b.professionalismHoldsBack && a.growthFallsLater == b.growthFallsLater
     }
@@ -102,7 +104,7 @@ public enum Reach {
             professionalism: professionalism, ambition: ambition, determination: determination,
             seasonGrowth: thisSeason, bySeason: bySeason, ceiling: ceiling,
             reachesCeiling: ceiling > current && bySeason.last! == ceiling,
-            score: limit.score, likelyCaps: limit.likelyCaps, facilitiesAssumed: limit.facilitiesAssumed,
+            score: limit.score, likelyCaps: limit.likelyCaps, assumedFacilities: limit.assumedFacilities,
             stall: limit.stall,
             ambitionSlows: ambition < parameters.growthPersonalityFullFrom.value,
             determinationSlows: determination < parameters.growthPersonalityFullFrom.value,
@@ -114,7 +116,7 @@ public enum Reach {
         var ceiling: Double
         var score: Double?
         var likelyCaps: [(share: Double, ability: Double)]
-        var facilitiesAssumed: Bool
+        var assumedFacilities: Int?
         var stall: GrowthStall?
     }
 
@@ -128,13 +130,13 @@ public enum Reach {
                                 parameters: EngineParameters) -> Limit {
         let current = Double(player.currentAbility), potential = Double(player.potentialAbility)
         if case .stalled(let stall)? = context.trends[player.id] {
-            return Limit(ceiling: current, score: nil, likelyCaps: [], facilitiesAssumed: false, stall: stall)
+            return Limit(ceiling: current, score: nil, likelyCaps: [], assumedFacilities: nil, stall: stall)
         }
         let rules = parameters.growthRules.value
-        let assumed = context.trainingFacilities == nil
         guard potential > current else {
-            return Limit(ceiling: current, score: nil, likelyCaps: [], facilitiesAssumed: false, stall: nil)
+            return Limit(ceiling: current, score: nil, likelyCaps: [], assumedFacilities: nil, stall: nil)
         }
+        let assumed = context.trainingFacilities == nil ? rules.neutralFacilities : nil
         let facilities = Double(context.trainingFacilities ?? rules.neutralFacilities)
         let mean = Double(personality.0 + personality.1 + personality.2) / 3
         let score = min(20, max(1, mean - 4 + facilities / 4))
@@ -164,7 +166,7 @@ public enum Reach {
             .prefix(2)
             .map { (share: $0.element.cap, ability: $0.element.cap * potential) }
         return Limit(ceiling: max(current, expected * potential), score: score, likelyCaps: Array(likeliest),
-                     facilitiesAssumed: assumed, stall: nil)
+                     assumedFacilities: assumed, stall: nil)
     }
 
     /// His rate of growth over the rate at Professionalism 20, read off straight lines between the anchors.

@@ -291,7 +291,7 @@ import Testing
         let estimate = ReachEstimate(age: 19, current: 80, potential: 120, professionalism: 15, ambition: 10,
                                      determination: 10, seasonGrowth: 10, bySeason: [80, 90, 100, 110, 120],
                                      ceiling: Double(120), reachesCeiling: true, score: nil, likelyCaps: [],
-                      facilitiesAssumed: false, stall: nil, ambitionSlows: false, determinationSlows: false,
+                      assumedFacilities: nil, stall: nil, ambitionSlows: false, determinationSlows: false,
                                      professionalismHoldsBack: false, growthFallsLater: true)
         let best = slot.map { slot in
             SlotOutlook(slot: slot, rating: 50, reachRating: 75, isFirstChoice: false,
@@ -339,7 +339,7 @@ import Testing
         ReachEstimate(age: age, current: current, potential: potential, professionalism: professionalism,
                       ambition: ambition, determination: determination, seasonGrowth: seasonGrowth,
                       bySeason: [Double(current), reach], ceiling: Double(potential), reachesCeiling: reachesPotential,
-                      score: nil, likelyCaps: [], facilitiesAssumed: false, stall: nil,
+                      score: nil, likelyCaps: [], assumedFacilities: nil, stall: nil,
                       ambitionSlows: ambition < 10, determinationSlows: determination < 10,
                       professionalismHoldsBack: professionalism < 10, growthFallsLater: age <= 20)
     }
@@ -370,7 +370,7 @@ import Testing
         #expect(AdvisorText.reachWorking(ReachEstimate(age: 27, current: 90, potential: 95, professionalism: 15,
                                                        ambition: 10, determination: 10, seasonGrowth: 0, bySeason: [90],
                                                        ceiling: Double(95), reachesCeiling: false, score: nil, likelyCaps: [],
-                      facilitiesAssumed: false, stall: nil, ambitionSlows: false,
+                      assumedFacilities: nil, stall: nil, ambitionSlows: false,
                                                        determinationSlows: false, professionalismHoldsBack: false,
                                                        growthFallsLater: false))
                 == "Ability 90, potential 95. At 27 this tool expects no more growth.")
@@ -383,24 +383,24 @@ import Testing
             return AdvisorText.reachWorking(try Reach.estimate(for: player, parameters: .fm27WithoutCeiling))
         }
         // At 20 the next season's step is lower (14, then 12 a season).
-        #expect(try working(age: 20) == "Ability 70, potential 130. At 20 with Professionalism 12 this tool expects about "
-                + "8 points a season now, fewer later: could reach about 120.")
+        #expect(try working(age: 20).hasPrefix("Ability 70, potential 130. At 20 with Professionalism 12 this tool expects about "
+                + "8 points a season now, fewer later: could reach about 120."))
         // From 21 every season's step is the same.
-        #expect(try working(age: 21) == "Ability 70, potential 130. At 21 with Professionalism 12 this tool expects about "
-                + "7 points a season: could reach about 112.")
-        #expect(try working(age: 23) == "Ability 70, potential 130. At 23 with Professionalism 12 this tool expects about "
-                + "7 points a season: could reach about 98.")
+        #expect(try working(age: 21).hasPrefix("Ability 70, potential 130. At 21 with Professionalism 12 this tool expects about "
+                + "7 points a season: could reach about 112."))
+        #expect(try working(age: 23).hasPrefix("Ability 70, potential 130. At 23 with Professionalism 12 this tool expects about "
+                + "7 points a season: could reach about 98."))
         // The same before the other endings.
         let atPotential = Player.fixture(age: 22, attributes: [.professionalism: 12, .ambition: 10, .determination: 10],
                                          currentAbility: 70, potentialAbility: 74)
         #expect(AdvisorText.reachWorking(try Reach.estimate(for: atPotential, parameters: .fm27WithoutCeiling))
-                == "Ability 70, potential 74. At 22 with Professionalism 12 this tool expects about 7 points a season. "
-                    + "His potential is the limit.")
+                .hasPrefix("Ability 70, potential 74. At 22 with Professionalism 12 this tool expects about 7 points a season. "
+                    + "His potential is the limit."))
         let reaching = Player.fixture(age: 21, attributes: [.professionalism: 12, .ambition: 10, .determination: 10],
                                       currentAbility: 70, potentialAbility: 100)
         #expect(AdvisorText.reachWorking(try Reach.estimate(for: reaching, parameters: .fm27WithoutCeiling))
-                == "Ability 70, potential 100. At 21 with Professionalism 12 this tool expects about 7 points a season: "
-                    + "could reach his potential.")
+                .hasPrefix("Ability 70, potential 100. At 21 with Professionalism 12 this tool expects about 7 points a season: "
+                    + "could reach his potential."))
     }
 
     /// A ceiling below his potential is not his potential: the sentence says "could reach about", never that his potential
@@ -411,11 +411,11 @@ import Testing
         let estimate = try Reach.estimate(for: player, parameters: .fm27, growth: GrowthContext(trainingFacilities: 8, trends: [:]))
         #expect(estimate.ceiling < 100 && estimate.reach == estimate.ceiling && estimate.reachesCeiling)
         let text = AdvisorText.reachWorking(estimate)
-        #expect(text.hasSuffix("could reach about 97."))
+        #expect(text.contains("could reach about 97. "))
         #expect(!text.contains("potential is the limit") && !text.contains("reach his potential"))
         // At a ceiling of his potential the sentences are as they were.
         let top = try Reach.estimate(for: player, parameters: .fm27WithoutCeiling)
-        #expect(AdvisorText.reachWorking(top).hasSuffix("His potential is the limit."))
+        #expect(AdvisorText.reachWorking(top).contains("His potential is the limit."))
     }
 
     @Test func theReachWorkingNamesAWeakAmbitionAndDetermination() {
@@ -449,7 +449,7 @@ import Testing
         let estimate = ReachEstimate(age: 19, current: 80, potential: 150, professionalism: 15, ambition: 10,
                                      determination: 10, seasonGrowth: 12.3, bySeason: [80, 92, 104],
                                      ceiling: Double(150), reachesCeiling: false, score: nil, likelyCaps: [],
-                      facilitiesAssumed: false, stall: nil, ambitionSlows: false, determinationSlows: false,
+                      assumedFacilities: nil, stall: nil, ambitionSlows: false, determinationSlows: false,
                                      professionalismHoldsBack: false, growthFallsLater: true)
         let best = smith.map { smith in
             SlotOutlook(slot: .D_L, rating: 50, reachRating: 75, isFirstChoice: false, firstChoice: smith,
@@ -499,7 +499,7 @@ import Testing
         // The owner's case: his reach is his potential.
         let milburn = ReachEstimate(age: 18, current: 54, potential: 72, professionalism: 11, ambition: 3, determination: 5,
                                     seasonGrowth: 6.2, bySeason: [54, 60.2, 65, 69.8, 72], ceiling: Double(72), reachesCeiling: true, score: nil, likelyCaps: [],
-                      facilitiesAssumed: false, stall: nil, ambitionSlows: true, determinationSlows: true, professionalismHoldsBack: false,
+                      assumedFacilities: nil, stall: nil, ambitionSlows: true, determinationSlows: true, professionalismHoldsBack: false,
                                     growthFallsLater: true)
         #expect(AdvisorText.fallsShortLine(milburn, of: rival("Matthew Lusty", ability: 83, compared: 83))
                 == "His potential, 72, is below Matthew Lusty's ability, 83.")

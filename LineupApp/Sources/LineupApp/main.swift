@@ -457,6 +457,10 @@ let narrowWindow = CGSize(width: 800, height: 700)
     // screens narrow, so the pills wrap.
     try ScreenPictures.write(model: sampleModel(root, .afterImport), to: directory, size: narrowWindow, variant: "narrow",
                              screens: [.squad, .settings] + advisorScreens)
+    // Settings tall enough for every row, with the training facilities typed ("settings-tall-…").
+    try ScreenPictures.write(model: sampleModel(root, .youngPlayers), to: directory,
+                             size: CGSize(width: size.width, height: size.height * 1.6), variant: "tall",
+                             screens: [.settings])
     try ScreenPictures.write(model: plain, to: directory, size: Theme.Layout.minimumWindow, variant: "small",
                              screens: advisorScreens)
     for (variant, small) in [("narrow", narrowWindow), ("small", Theme.Layout.minimumWindow)] {

@@ -82,7 +82,9 @@ extension AppModel {
             adviceCache?.scoutingNeeds = [:]
             adviceCache?.candidates = [:]
         }
+        // Where a young player's growth stops depends on the facilities.
         if before.plan != settings.plan || before.conditionFloor != settings.conditionFloor
+            || before.trainingFacilities != settings.trainingFacilities
             || before.clubOverride != settings.clubOverride || before.primaryTacticID != settings.primaryTacticID {
             replan()
         }

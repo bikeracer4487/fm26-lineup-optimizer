@@ -117,4 +117,17 @@ import Testing
         #expect(context.trends[nothing.id] == .unknown)
         #expect(GrowthContext.unknown.trends.isEmpty && GrowthContext.unknown.trainingFacilities == nil)
     }
+
+    @Test func facilitiesOfZeroStopTheProgram() async {
+        await #expect(processExitsWith: .failure) { _ = GrowthContext(trainingFacilities: 0, trends: [:]) }
+    }
+
+    @Test func facilitiesOfTwentyOneStopTheProgram() async {
+        await #expect(processExitsWith: .failure) { _ = GrowthContext(trainingFacilities: 21, trends: [:]) }
+    }
+
+    @Test func facilitiesFromOneToTwentyOrNoneAreAccepted() {
+        for level in [1, 10, 20] { #expect(GrowthContext(trainingFacilities: level, trends: [:]).trainingFacilities == level) }
+        #expect(GrowthContext(trainingFacilities: nil, trends: [:]).trainingFacilities == nil)
+    }
 }

@@ -40,6 +40,31 @@ extension AppSettings {
         }
     }
 
+    /// The levels the club's training facilities can be.
+    public static let trainingFacilitiesRange = 1...20
+
+    /// The level as the field shows it: empty until typed.
+    public var trainingFacilitiesText: String {
+        trainingFacilities.map(String.init) ?? ""
+    }
+
+    /// The level a typed text means: nil when it is empty or only spaces, so the field is cleared; the level when it is
+    /// a whole number from 1 to 20; and `.refused` for anything else, which keeps the earlier level.
+    public enum TypedFacilities: Equatable {
+        case level(Int?)
+        case refused
+    }
+
+    /// Reads the text typed in the training facilities field. Unlike an amount (`TypedNumber`), the text is not
+    /// cleaned of letters and signs: "14.5" and "good" are refused, not read as 145.
+    public static func readTrainingFacilities(_ typed: String) -> TypedFacilities {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return .level(nil) }
+        guard text.allSatisfy({ $0.isASCII && $0.isNumber }), let level = Int(text), trainingFacilitiesRange.contains(level)
+        else { return .refused }
+        return .level(level)
+    }
+
     /// The saving-players weight, kept to tenths so a slider's steps save as the figures they show.
     public var savingPlayers: Double {
         get { plan.savingPlayers }

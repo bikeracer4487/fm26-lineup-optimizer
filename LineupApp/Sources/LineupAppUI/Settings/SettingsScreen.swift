@@ -25,6 +25,7 @@ public struct SettingsScreen: View {
                     horizon
                     conditionFloor
                     heading("Squad and FMRTE")
+                    trainingFacilities
                     clubName
                     fmrteConfigPath
                 }
@@ -114,6 +115,16 @@ public struct SettingsScreen: View {
                     .font(Theme.Typeface.text())
                     .padding(.leading, Theme.Spacing.m)
             }
+        }
+    }
+
+    private var trainingFacilities: some View {
+        SettingRow("Training facilities", AdvisorText.trainingFacilitiesHelp) {
+            CommittingTextField(label: "Training facilities",
+                                text: Binding(get: { model.settings.trainingFacilitiesText },
+                                              set: { model.setTrainingFacilities($0) }),
+                                prompt: "Not set")
+                .frame(maxWidth: Theme.Layout.settingControlWidth)
         }
     }
 
