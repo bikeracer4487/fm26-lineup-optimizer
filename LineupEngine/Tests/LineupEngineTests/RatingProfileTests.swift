@@ -11,8 +11,13 @@ import Testing
         #expect(standard.id == "fm27-engine-tests")
         #expect(standard.tables.positionWeights == fm27.tables.positionWeights)
         let all = try RatingProfile.all()
-        #expect(all.map(\.id) == ["fm27-engine-tests", "carried-over"])
-        #expect(all.map(\.name) == ["FM27 engine tests", "Carried over from FM26"])
+        #expect(all.map(\.id) == ["fm27-engine-tests", "fm27-four-tactic-tests", "carried-over"])
+        #expect(all.map(\.name) == ["FM27 engine tests", "FM27 four-tactic tests", "Carried over from FM26"])
+    }
+
+    @Test func allListsThreeProfilesStandardFirst() throws {
+        #expect(try RatingProfile.all().map(\.id) == ["fm27-engine-tests", "fm27-four-tactic-tests", "carried-over"])
+        #expect(try RatingProfile.standard().id == "fm27-engine-tests")
     }
 
     @Test func fm27PositionWeightsSumToOneForAllFourteenPositions() {
@@ -347,6 +352,263 @@ import Testing
             #expect(text == "The role or rating data is damaged: the FM27 rating profile cannot be read: missing the field 'curveBands'")
             #expect(text.contains("curveBands"))
             #expect(!text.contains("keyNotFound("))
+        }
+    }
+
+    // MARK: - The four-tactic profile
+
+    let four = try! RatingProfile.fm27FourTacticTests()
+    func w(_ position: Position, _ attribute: Attribute) -> Double { four.tables.positionWeights[position]![attribute]! }
+    func ratio(_ position: Position, _ a: Attribute, _ b: Attribute) -> Double { w(position, a) / w(position, b) }
+
+    /// The resource's own figures: base weights, and Purity's multiplier = value / (team value × level) for a cell.
+    struct Figures {
+        let base: [String: Double], team: [String: Double], positions: [String: [String: Any]]
+        init() throws {
+            let object = try RatingProfile.fourTacticResourceObject()
+            base = try #require(object["outfieldBaseWeights"] as? [String: Double])
+            let measured = try #require(object["measuredEmphasis"] as? [String: Any])
+            team = try #require(measured["team"] as? [String: Double])
+            positions = try #require(measured["positions"] as? [String: [String: Any]])
+        }
+        func multiplier(_ position: Position, _ attribute: String) -> Double {
+            let values = positions[position.rawValue]!["values"] as! [String: Double]
+            let level = values.values.reduce(0, +) / team.values.reduce(0, +)
+            return values[attribute]! / (team[attribute]! * level)
+        }
+        /// An attribute's weight at `position`, as a ratio to `reference`, before normalising.
+        func expected(_ position: Position, _ attribute: String, over reference: String, _ referenceMultiplier: Double = 1) -> Double {
+            base[attribute]! * multiplier(position, attribute) / (base[reference]! * referenceMultiplier)
+        }
+    }
+
+    @Test func everyOutfieldPositionSumsToOneWithItsFoot() {
+        for position in Position.allCases where position != .goalkeeper {
+            let table = four.tables.positionWeights[position]?.values.reduce(0, +) ?? 0
+            let foot = four.weakerFootWeights[position] ?? 0
+            #expect(foot > 0, "\(position.rawValue)")
+            #expect(abs(table + foot - 1) < 1e-9, "\(position.rawValue)")
+        }
+    }
+
+    @Test func strikerEmphasisIsPuritysWhereItClearsTheMargin() throws {
+        let f = try Figures()
+        for (attribute, name) in [(Attribute.finishing, "Finishing"), (.jumpingReach, "Jumping Reach"), (.acceleration, "Acceleration"),
+                                  (.stamina, "Stamina"), (.strength, "Strength")] {
+            #expect(abs(ratio(.striker, attribute, .pace) - f.expected(.striker, name, over: "Pace")) < 1e-9, "\(name)")
+        }
+        // The rounded figures of the research, to three decimals.
+        #expect(abs(f.multiplier(.striker, "Finishing") - 1.589) < 0.001)
+        #expect(abs(f.multiplier(.striker, "Jumping Reach") - 1.367) < 0.001)
+        #expect(abs(f.multiplier(.striker, "Acceleration") - 0.848) < 0.001)
+        #expect(abs(f.multiplier(.striker, "Stamina") - 0.737) < 0.001)
+        #expect(abs(f.multiplier(.striker, "Strength") - 0.618) < 0.001)
+    }
+
+    @Test func aCellInsideItsMarginChangesNothing() throws {
+        let f = try Figures()
+        // Striker Pace and Anticipation are within 0.09 of the team's value times the level.
+        #expect(abs(ratio(.striker, .pace, .workRate) - f.base["Pace"]! / f.base["Work Rate"]!) < 1e-9)
+        #expect(abs(ratio(.striker, .anticipation, .workRate) - f.base["Anticipation"]! / f.base["Work Rate"]!) < 1e-9)
+        // At DM only Acceleration clears 0.06.
+        for name in ["Pace", "Jumping Reach", "Stamina", "Anticipation", "Strength", "Finishing"] {
+            let attribute = try #require(Attribute(catalogName: name))
+            #expect(abs(ratio(.defensiveMidfielder, attribute, .workRate) - f.base[name]! / f.base["Work Rate"]!) < 1e-9, "\(name)")
+        }
+    }
+
+    @Test func defensiveMidfielderOnlyAccelerationMoves() throws {
+        let f = try Figures()
+        #expect(abs(f.multiplier(.defensiveMidfielder, "Acceleration") - 1.486) < 0.001)
+        #expect(abs(ratio(.defensiveMidfielder, .acceleration, .workRate) - f.expected(.defensiveMidfielder, "Acceleration", over: "Work Rate")) < 1e-9)
+    }
+
+    @Test func centreBackHasNoFinishingWeight() {
+        #expect(four.tables.positionWeights[.defenderCentral]?[.finishing] == nil)
+        #expect(four.tables.positionWeights[.defenderCentral]?[.jumpingReach] != nil)
+    }
+
+    @Test func attackingMidfielderAndWingBack() throws {
+        let f = try Figures()
+        for (name, expected) in [("Strength", 1.807), ("Finishing", 1.946), ("Jumping Reach", 0.221)] {
+            #expect(abs(f.multiplier(.attackingMidCentral, name) - expected) < 0.001, "\(name)")
+        }
+        // Pace is inside AM (C)'s margin: its multiplier is 1, so each ratio to Pace is exact.
+        #expect(abs(ratio(.attackingMidCentral, .strength, .pace) - f.expected(.attackingMidCentral, "Strength", over: "Pace")) < 1e-9)
+        for position in [Position.wingBackLeft, .wingBackRight] {
+            #expect(abs(f.multiplier(position, "Stamina") - 1.454) < 0.001)
+            #expect(abs(f.multiplier(position, "Jumping Reach") - 0.448) < 0.001)
+            #expect(abs(ratio(position, .stamina, .workRate) - f.expected(position, "Stamina", over: "Work Rate")) < 1e-9)
+            #expect(abs(ratio(position, .jumpingReach, .workRate) - f.expected(position, "Jumping Reach", over: "Work Rate")) < 1e-9)
+        }
+    }
+
+    @Test func theOtherSevenPositionsUseTheFM26Emphasis() throws {
+        let f = try Figures()
+        let fm26 = carried.tables.positionWeights
+        let outfield = Position.allCases.filter { $0 != .goalkeeper }.sorted { $0.rawValue < $1.rawValue }
+        func m26(_ attribute: Attribute, _ position: Position) -> Double {
+            let mean = outfield.reduce(0) { $0 + (fm26[$1]?[attribute] ?? 0) } / 13
+            let r = mean == 0 ? 1 : (fm26[position]?[attribute] ?? 0) / mean
+            return 0.5 + 0.5 * min(r, 2)
+        }
+        let measured = Set(f.positions.keys)
+        let others = outfield.filter { !measured.contains($0.rawValue) }
+        #expect(others.count == 7)
+        for position in others {
+            for (a, b) in [(Attribute.pace, Attribute.workRate), (.jumpingReach, .stamina), (.finishing, .anticipation)] {
+                let expected = f.base[a.rawValue]! * m26(a, position) / (f.base[b.rawValue]! * m26(b, position))
+                let actual = w(position, a) / w(position, b)
+                #expect(abs(actual - expected) < 1e-9, "\(position.rawValue) \(a.rawValue)/\(b.rawValue)")
+            }
+        }
+    }
+
+    @Test func untestedAndUnweightedAttributesHaveNoWeight() {
+        for position in Position.allCases where position != .goalkeeper {
+            for attribute in [Attribute.naturalFitness, .heading, .consistency, .importantMatches, .passing] {
+                #expect(four.tables.positionWeights[position]?[attribute] == nil, "\(position.rawValue) \(attribute.rawValue)")
+            }
+        }
+    }
+
+    @Test func pressureIsWeighted() {
+        #expect(w(.midfielderCentral, .pressure) > 0)
+    }
+
+    @Test func curvesRunToTwenty() {
+        #expect(four.scaled(20, for: .pace) == 1)
+        #expect(abs(four.scaled(18, for: .pace) - 0.918) < 0.001)
+        #expect(abs(four.scaled(12, for: .workRate) - 0.993) < 0.001)
+        #expect(four.scaled(4, for: .jumpingReach) == 0)
+    }
+
+    @Test func weakerFootCurveAndShare() {
+        #expect(four.weakerFootCurve.last == CurvePoint(x: 20, factor: 1))
+        #expect(FitnessModel.evaluate(four.weakerFootCurve, at: 20) == 1)
+        #expect(FitnessModel.evaluate(four.weakerFootCurve, at: 4) == 0)
+        #expect(FitnessModel.evaluate(four.weakerFootCurve, at: 1) == 0)
+        #expect((four.weakerFootWeights[.striker] ?? 0) > 0)
+        // The engine-tests profile has no weaker foot.
+        #expect(fm27.weakerFootWeights.isEmpty && fm27.weakerFootCurve.isEmpty)
+    }
+
+    @Test func goalkeeperIsAsInTheEngineTestsProfile() {
+        #expect(four.tables.positionWeights[.goalkeeper] == fm27.tables.positionWeights[.goalkeeper])
+        #expect(four.weakerFootWeights[.goalkeeper] == nil)
+        #expect(four.goalkeeperRoleShare.value == 0)
+    }
+
+    @Test func everyTableCarriesAnEvidenceLabel() {
+        func entry(_ name: String) -> Evidence? { four.evidence.first { $0.name == name }?.evidence }
+        for name in ["outfieldBaseWeights", "weakerFoot", "curveSlopes", "measuredEmphasis"] { #expect(entry(name) == .fm27Measured, "\(name)") }
+        #expect(entry("fm26Emphasis") == .carriedOverFM26)
+        #expect(four.evidence.allSatisfy { !$0.source.isEmpty })
+        #expect(Set(four.evidence.map(\.name)).count == four.evidence.count)
+        for name in ["positionShare", "roleShare", "consensusShare", "roleScoreRule", "goalkeeperWeights"] {
+            #expect(entry(name) != nil, "\(name)")
+        }
+    }
+
+    // MARK: - A damaged four-tactic resource fails to load and says why
+
+    private func loadFour(_ change: (inout [String: Any]) throws -> Void) throws -> RatingProfile {
+        var object = try RatingProfile.fourTacticResourceObject()
+        try change(&object)
+        return try RatingProfile.fourTactics(from: object)
+    }
+
+    private func editMeasured(_ object: inout [String: Any], _ change: (inout [String: Any]) -> Void) throws {
+        var measured = try #require(object["measuredEmphasis"] as? [String: Any])
+        change(&measured)
+        object["measuredEmphasis"] = measured
+    }
+
+    private func expectMalformed(_ section: String, _ build: () throws -> RatingProfile) {
+        do {
+            _ = try build()
+            Issue.record("expected a load failure naming \(section)")
+        } catch let error as CatalogError {
+            let text = ErrorDescriptions.describe(error)
+            #expect(text.contains("rating_profile_fm27_four_tactics.json"), "\(text)")
+            #expect(text.contains(section), "\(text)")
+        } catch { Issue.record("unexpected error \(error)") }
+    }
+
+    @Test func theBundledFourTacticResourceLoadsThroughTheSamePath() throws {
+        let loaded = try loadFour { _ in }
+        #expect(loaded.tables.positionWeights == four.tables.positionWeights)
+        #expect(loaded.weakerFootWeights == four.weakerFootWeights)
+    }
+
+    @Test func aPositionNotInPositionFailsToLoad() {
+        expectMalformed("measuredEmphasis") {
+            try loadFour { object in
+                try editMeasured(&object) { measured in
+                    var positions = measured["positions"] as! [String: Any]
+                    positions["CF"] = positions["DM"]
+                    measured["positions"] = positions
+                }
+            }
+        }
+    }
+
+    @Test func anAttributeInValuesMissingFromTeamFailsToLoad() {
+        expectMalformed("measuredEmphasis") {
+            try loadFour { object in
+                try editMeasured(&object) { measured in
+                    var team = measured["team"] as! [String: Double]
+                    team["Finishing"] = nil
+                    measured["team"] = team
+                }
+            }
+        }
+    }
+
+    @Test func aMarginAtOrBelowZeroFailsToLoad() {
+        for margin in [0.0, -0.05] {
+            expectMalformed("measuredEmphasis") {
+                try loadFour { object in
+                    try editMeasured(&object) { measured in
+                        var positions = measured["positions"] as! [String: [String: Any]]
+                        positions["DM"]!["margin"] = margin
+                        measured["positions"] = positions
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func fiveBandsWithFourSlopesFailToLoad() {
+        expectMalformed("Pace") {
+            try loadFour { object in
+                var slopes = object["curveSlopesPerPoint"] as! [String: [Double]]
+                slopes["Pace"] = [2.55, 3.07, 3.26, 2.18]
+                object["curveSlopesPerPoint"] = slopes
+            }
+        }
+    }
+
+    @Test(arguments: [0.0, -1.0])
+    func aWeakerFootWeightNotAboveZeroFailsToLoad(_ weight: Double) {
+        expectMalformed("weakerFoot") {
+            try loadFour { object in
+                var foot = object["weakerFoot"] as! [String: Any]
+                foot["weight"] = weight
+                object["weakerFoot"] = foot
+            }
+        }
+    }
+
+    @Test func aWeakerFootWithNoRiseFailsToLoad() {
+        for slopes in [[0.0, 0, 0, 0, 0], [0.0, 0, 0, 0]] {
+            expectMalformed("weakerFoot") {
+                try loadFour { object in
+                    var foot = object["weakerFoot"] as! [String: Any]
+                    foot["slopesPerPoint"] = slopes
+                    object["weakerFoot"] = foot
+                }
+            }
         }
     }
 }

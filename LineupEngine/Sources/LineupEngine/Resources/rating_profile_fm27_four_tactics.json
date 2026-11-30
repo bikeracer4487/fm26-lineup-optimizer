@@ -1,0 +1,43 @@
+{
+  "version": "FM27-v3: harvestgreen22's four-tactic test (27.1.x, about 1.05 million matches), docs/Research/fm27-attribute-levels-four-tactics.md section 2; position emphasis from Purity's outfield campaign, docs/Research/fm27-attribute-value-by-position.md section 2, and from the FM26 tables where Purity had no player; negative band slopes written as 0; design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md",
+  "outfieldBaseWeights": {
+    "Pace": 49.8, "Acceleration": 44.4, "Stamina": 31.5, "Jumping Reach": 25.9, "Anticipation": 20.4,
+    "Pressure": 20.1, "Strength": 15.5, "Concentration": 15.3, "Balance": 13.0, "Work Rate": 11.3,
+    "Dribbling": 9.2, "Finishing": 8.8, "Determination": 7.1, "Long Shots": 6.4, "Agility": 6.1,
+    "Composure": 4.6, "Decisions": 4.3, "Vision": 3.7, "First Touch": 2.2
+  },
+  "weakerFoot": {"weight": 5.3, "slopesPerPoint": [0, 0.55, 0.25, 0.20, 0.45]},
+  "curveBands": [[1, 4], [4, 8], [8, 12], [12, 16], [16, 20]],
+  "curveSlopesPerPoint": {
+    "Pace": [2.55, 3.07, 3.26, 2.18, 2.03], "Acceleration": [2.43, 2.56, 2.63, 2.19, 1.89],
+    "Stamina": [2.10, 1.83, 1.75, 1.53, 1.19], "Jumping Reach": [0, 1.67, 1.45, 1.36, 2.13],
+    "Anticipation": [1.00, 1.83, 0.79, 1.10, 0.64], "Pressure": [3.30, 1.09, 0.72, 0.78, 0],
+    "Strength": [0.96, 1.19, 1.26, 0.53, 0.18], "Concentration": [0.87, 0.99, 0.90, 0.98, 0.30],
+    "Balance": [0.74, 1.11, 0.52, 0.51, 0.55], "Work Rate": [2.60, 0.47, 0.57, 0, 0.02],
+    "Dribbling": [0.63, 0.25, 0.80, 0.55, 0.22], "Finishing": [0.03, 0.70, 0.42, 0.17, 0.88],
+    "Determination": [1.00, 0.15, 0.42, 0.05, 0.42], "Long Shots": [0.30, 0.30, 0.68, 0.12, 0.28],
+    "Agility": [0.47, 0.67, 0.47, 0.28, 0], "Composure": [0.33, 0.72, 0.12, 0.03, 0.03],
+    "Decisions": [0.20, 0.40, 0.05, 0, 0.47], "Vision": [0.60, 0, 0.50, 0, 0.17],
+    "First Touch": [0.23, 0, 0.50, 0.38, 0]
+  },
+  "fm26Emphasis": {"share": 0.5, "cap": 2.0},
+  "measuredEmphasis": {
+    "share": 1.0, "cap": 2.0,
+    "team": {"Acceleration": 0.34, "Pace": 0.34, "Jumping Reach": 0.22, "Stamina": 0.19, "Anticipation": 0.15, "Strength": 0.14, "Finishing": 0.07},
+    "positions": {
+      "ST (C)": {"margin": 0.09, "values": {"Acceleration": 0.70, "Pace": 0.90, "Jumping Reach": 0.73, "Stamina": 0.34, "Anticipation": 0.37, "Strength": 0.21, "Finishing": 0.27}},
+      "AM (C)": {"margin": 0.06, "values": {"Acceleration": 0.30, "Pace": 0.39, "Jumping Reach": 0.05, "Stamina": 0.20, "Anticipation": 0.15, "Strength": 0.26, "Finishing": 0.14}},
+      "WB (L)": {"margin": 0.06, "values": {"Acceleration": 0.33, "Pace": 0.40, "Jumping Reach": 0.10, "Stamina": 0.28, "Anticipation": 0.15, "Strength": 0.15, "Finishing": 0.06}},
+      "WB (R)": {"margin": 0.06, "values": {"Acceleration": 0.33, "Pace": 0.40, "Jumping Reach": 0.10, "Stamina": 0.28, "Anticipation": 0.15, "Strength": 0.15, "Finishing": 0.06}},
+      "D (C)":  {"margin": 0.05, "values": {"Acceleration": 0.34, "Pace": 0.23, "Jumping Reach": 0.35, "Stamina": 0.14, "Anticipation": 0.14, "Strength": 0.07, "Finishing": 0}},
+      "DM":     {"margin": 0.06, "values": {"Acceleration": 0.23, "Pace": 0.11, "Jumping Reach": 0.09, "Stamina": 0.09, "Anticipation": 0.02, "Strength": 0.08, "Finishing": 0.04}}
+    }
+  },
+  "goalkeeper": {
+    "pointsPerSeasonPerAttributePoint": {
+      "Agility": 0.50, "Reflexes": 0.45, "Aerial Reach": 0.19, "Concentration": 0.13,
+      "Acceleration": 0.07, "Command Of Area": 0.07, "Handling": 0.07, "Anticipation": 0.06
+    },
+    "roleShare": 0
+  }
+}

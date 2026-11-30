@@ -357,6 +357,17 @@ import Testing
         }
     }
 
+    @Test func aPlayerWithoutPressureIsAnErrorNamingHimAndTheColumn() throws {
+        var p = Player.fixture(name: "Calm Man", familiarity: [dc: 20])
+        p.attributes[.pressure] = nil
+        let four = RatingEngine(profile: try RatingProfile.fm27FourTacticTests(), parameters: .fm27, configuration: .fm27)
+        #expect(throws: RatingError.missingAttribute(player: "Calm Man", attribute: .pressure)) {
+            try four.rating(for: p, in: try slot(.D_CL))
+        }
+        // The engine-tests profile gives Pressure no weight, so the same player rates.
+        #expect(throws: Never.self) { try fm27Engine.rating(for: p, in: try slot(.D_CL)) }
+    }
+
     @Test func aMissingFamiliarityThrowsNamingPlayerAndPosition() throws {
         var p = Player.fixture(name: "Gap Man", familiarity: [dc: 20])
         p.familiarity[dc] = nil

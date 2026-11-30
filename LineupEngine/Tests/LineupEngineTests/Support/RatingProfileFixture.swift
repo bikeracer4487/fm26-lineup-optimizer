@@ -29,10 +29,24 @@ extension RatingProfile {
 
     /// The library's `rating_profile_fm27.json` as a JSON object, read from the source tree.
     static func fm27ResourceObject() throws -> [String: Any] {
+        try resourceObject(named: "rating_profile_fm27")
+    }
+
+    /// The library's `rating_profile_fm27_four_tactics.json` as a JSON object, read from the source tree.
+    static func fourTacticResourceObject() throws -> [String: Any] {
+        try resourceObject(named: "rating_profile_fm27_four_tactics")
+    }
+
+    private static func resourceObject(named name: String) throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/LineupEngine/Resources/rating_profile_fm27.json")
+            .appendingPathComponent("Sources/LineupEngine/Resources/\(name).json")
         return try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+    }
+
+    /// The four-tactic profile built from `object` through the same loader as the bundled resource.
+    static func fourTactics(from object: [String: Any]) throws -> RatingProfile {
+        try fm27FourTacticTests(json: JSONSerialization.data(withJSONObject: object), carriedOver: carriedOver())
     }
 
     /// The FM27 profile built from `object` through the same loader as the bundled resource.
