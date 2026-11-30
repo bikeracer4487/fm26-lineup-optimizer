@@ -140,3 +140,6 @@ NUL
 .DS_Store
 LineupEngine/.build/
 LineupApp/.build/
+
+# Claude Code settings for this Mac only
+.claude/settings.local.json
