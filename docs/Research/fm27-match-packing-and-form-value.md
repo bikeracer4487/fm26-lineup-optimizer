@@ -4,6 +4,8 @@ Date: 30 November 2026. The owner supplied a screenshot of an FM-Arena thread, t
 
 **Update, 30 November 2026:** Part 3 is in `fm27-form-value-weight-by-match.md`. It finds that the split between Consistency and Important Matches is set match by match: Consistency dominates in cups and against weak sides, Important Matches in the league and against strong ones. It still does not measure how much either attribute is worth.
 
+**Update, 30 November 2026 (Part 4):** `fm27-learning-a-tactic-and-form-attributes.md` raised and lowered both attributes by 4 for every matchday player, in league and cup, over 8,000 matches per version, and found no clear difference. Any effect on results is small.
+
 ## Answer in short
 
 - **Before kick-off, each player draws a hidden form value for the match.** It is built from his Consistency and Important Matches, blended with a weight that depends on the match, plus random draws, and stored as a number from 1 to 57. It moves all his match attributes together: roughly ×0.92 to ×1.11 in the pair of packs studied. The higher the number, the worse he plays. [FM27-T]

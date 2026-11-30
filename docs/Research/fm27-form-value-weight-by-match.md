@@ -2,6 +2,8 @@
 
 Date: 30 November 2026. The owner supplied a screenshot of Part 3 of Right Mate's FM27 match-engine study, the fifth thread for research documents. It continues `fm27-match-packing-and-form-value.md` (Part 2), which found a hidden per-player form value drawn when a match is packed. Part 3 asks how much of that value comes from each of the two attributes behind it.
 
+**Update, 30 November 2026 (Part 4):** `fm27-learning-a-tactic-and-form-attributes.md` raised and lowered both attributes by 4 for every matchday player, in league and cup, over 8,000 matches per version, and found no clear difference. Any effect on results is small.
+
 ## Answer in short
 
 - **The split is not fixed.** For every player in every match the game works out a weight out of 20. At 20 the form value is built entirely from Important Matches; at 0, entirely from Consistency. A weight of 5 is three parts Consistency to one part Important Matches. [FM27-T]
