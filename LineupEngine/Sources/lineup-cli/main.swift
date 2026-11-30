@@ -68,7 +68,8 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        {"fixture", "date", "starters": {"<slot>": "<player key>"}}. Dates are YYYY-MM-DD. A player's key is "fmrte:<Id>"
        when the paste has FMRTE's Id column, otherwise his name in lower case.
        --fitness-readings is a JSON object from a player's key to an array of his readings, each {"day", "jadedness",
-       "condition", "sharpness", "isInjured", "includes": [<fixture id>]} (includes is required, [] for none). With it, plan
+       "condition", "sharpness", "isInjured", "includes": [<fixture id>], "currentAbility", "potentialAbility"} (includes is
+       required, [] for none; the two abilities are optional and read as not known when left out). With it, plan
        and advise measure each player's jadedness trend from the readings and --history's lineups, as of --as-of, and use
        it; advise prints the trend in its Rest part. Without it the fixed figures are used and no trend is printed.
        Unless given, training intensity is medium, stability 0.5, saving players 1 (0 turns it off), horizon 5 and

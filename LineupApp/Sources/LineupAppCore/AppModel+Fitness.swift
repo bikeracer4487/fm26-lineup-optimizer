@@ -46,7 +46,8 @@ extension AppModel {
     private func record(_ squad: Squad, on day: Day, including fixtures: [FixtureID]) {
         let players = self.squad.book.current[squad] ?? []
         fitness.record(players, on: day, including: fixtures,
-                       keptDays: planParameters.jadednessTrendRules.value.keptDays)
+                       keptDays: planParameters.jadednessTrendRules.value.keptDays,
+                       abilityKeptDays: planParameters.growthRules.value.abilityKeptDays)
         save(.fitness)
     }
 }

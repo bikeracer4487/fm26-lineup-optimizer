@@ -13,11 +13,14 @@ public struct FitnessState: Equatable, Codable, Sendable {
         readings = [:]; measureFrom = nil
     }
 
-    /// Takes a reading of each player on `day`, which replaces one of the same day and keeps its fixtures; then drops,
-    /// for every player, readings more than `keptDays` before `day`, and players left with none. A player recorded
-    /// loses his readings dated after `day` first: the date was moved back, and they are from a timeline the game no
-    /// longer has. Other players' readings are untouched.
-    mutating func record(_ players: [Player], on day: Day, including fixtures: [FixtureID], keptDays: Int) {
+    /// Takes a reading of each player on `day`, which replaces one of the same day and keeps its fixtures; then thins,
+    /// for every player, the readings more than `keptDays` before `day`: of those, only readings that hold an ability,
+    /// are within `abilityKeptDays` and are the earliest of their calendar month stay. Readings within `keptDays` are
+    /// all kept, and players left with none are dropped. A player recorded loses his readings dated after `day` first:
+    /// the date was moved back, and they are from a timeline the game no longer has. Other players' readings are
+    /// untouched.
+    mutating func record(_ players: [Player], on day: Day, including fixtures: [FixtureID], keptDays: Int,
+                         abilityKeptDays: Int) {
         for player in players {
             let reading = FitnessReading(day: day, player: player, includes: fixtures)
             var list = readings[player.id, default: []].filter { $0.day <= day }
@@ -29,9 +32,16 @@ public struct FitnessState: Equatable, Codable, Sendable {
             }
             readings[player.id] = list
         }
-        let oldest = day.adding(days: -keptDays)
+        let windowStart = day.adding(days: -keptDays)
+        let longest = day.adding(days: -abilityKeptDays)
         for player in Array(readings.keys) {
-            let kept = (readings[player] ?? []).filter { $0.day >= oldest }
+            var monthsKept: Set<String> = []
+            // In day order, so the first reading of a month met is its earliest.
+            let kept = (readings[player] ?? []).filter { reading in
+                if reading.day >= windowStart { return true }
+                guard reading.currentAbility != nil, reading.day >= longest else { return false }
+                return monthsKept.insert(String(reading.day.iso.prefix(7))).inserted
+            }
             readings[player] = kept.isEmpty ? nil : kept
         }
     }

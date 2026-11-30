@@ -730,6 +730,9 @@ public struct EngineParameters: Sendable {
     public var leagueStandingRules: Parameter<LeagueStandingRules>
     /// The numbers behind measuring each player's jadedness trend from the imports.
     public var jadednessTrendRules: Parameter<JadednessTrendRules>
+    /// The numbers behind how far a young player is expected to grow, when his growth has stalled and how long the
+    /// readings that show it are kept.
+    public var growthRules: Parameter<GrowthRules>
     /// The numbers behind the terms suggested for a sale or a loan out.
     public var offerRules: Parameter<OfferRules>
     /// The numbers behind the wage range shown for a player's contract.
@@ -1236,6 +1239,15 @@ public struct EngineParameters: Sendable {
                     + "fewestOwnIntervals (for a rate of his own), fewestSharedIntervals and fewestSharedDays (for a "
                     + "squad's rate to speak for him), onCourseDays (the weeks shown), steadyPerWeek (the drift counted "
                     + "as steady), keptDays (how long readings are kept) and passDateWithinDays (how far ahead a date is given)"),
+            growthRules: Parameter(
+                GrowthRules(caps: [0.70, 0.75, 0.85, 0.95, 1.00], tierChances: GrowthRules.tierTable,
+                            neutralFacilities: 10, stallDays: 183, stallWithinPoints: 2, stallUpToAge: 24,
+                            abilityKeptDays: 400),
+                .derived,
+                source: "the caps are FM27, read from save files by caiograco; the tier table and the score it is rolled "
+                    + "on are carried over from FM24 and a video (docs/Research/fm27-progression-tier-ca-cap.md, "
+                    + "section 2); the stall's six months (183 days), two points and age of 24, the neutral level of "
+                    + "facilities and the 400 days a reading is kept are this tool's estimate, with no test behind them"),
             offerRules: Parameter(
                 OfferRules(saleLine: 1.0, loanLinePerWeek: 1.0 / 192, counterStep: 1.2, nextFeePercent: 20,
                            appearancesForLater: 50, laterInInstalments: 0.44, instalmentMonths: 12, wageStepPercent: 10,

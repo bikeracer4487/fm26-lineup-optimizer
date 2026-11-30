@@ -63,4 +63,61 @@ import Testing
         let passes = try #require(tetek.trend.passesOn)
         #expect(asOf.days(to: passes) <= 42)
     }
+    // MARK: ability in a reading
+
+    private func todaysShape() -> Data {
+        Data(#"{"day": "2026-11-13", "jadedness": 120, "condition": 0.9, "sharpness": 0.8, "isInjured": false, "includes": ["a"]}"#.utf8)
+    }
+
+    @Test func aReadingWithoutAbilityDecodesAsNotKnown() throws {
+        let reading = try JSONDecoder().decode(FitnessReading.self, from: todaysShape())
+        #expect(reading.currentAbility == nil)
+        #expect(reading.potentialAbility == nil)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let text = String(decoding: try encoder.encode(reading), as: UTF8.self)
+        #expect(!text.contains("currentAbility"))
+        #expect(!text.contains("potentialAbility"))
+        #expect(try JSONDecoder().decode(FitnessReading.self, from: encoder.encode(reading)) == reading)
+    }
+
+    @Test func aReadingKeepsAbilityThroughCoding() throws {
+        let day = Day(iso: "2026-11-13")!
+        let reading = FitnessReading(day: day, jadedness: 5, condition: 0.9, sharpness: 0.8, isInjured: false,
+                                     includes: [], currentAbility: 101, potentialAbility: 140)
+        let back = try JSONDecoder().decode(FitnessReading.self, from: JSONEncoder().encode(reading))
+        #expect(back == reading)
+        #expect(back.currentAbility == 101)
+        #expect(back.potentialAbility == 140)
+        // The later reading of a day keeps its own ability, not the earlier one's.
+        let earlier = FitnessReading(day: day, jadedness: 1, condition: 1, sharpness: 1, isInjured: false,
+                                     includes: [FixtureID("x")], currentAbility: 90, potentialAbility: 120)
+        #expect(reading.replacing(earlier).currentAbility == 101)
+        #expect(reading.replacing(earlier).includes == [FixtureID("x")])
+    }
+
+    @Test func aMissingRequiredKeyIsStillAnError() {
+        let json = #"{"day": "2026-11-13", "jadedness": 120, "condition": 0.9, "sharpness": 0.8, "isInjured": false}"#
+        #expect(throws: (any Error).self) { try JSONDecoder().decode(FitnessReading.self, from: Data(json.utf8)) }
+    }
+
+    @Test func growthRulesRowsEachSumToOneHundred() {
+        let rules = EngineParameters.fm27.growthRules.value
+        #expect(rules.tierChances.count == 20)
+        for row in rules.tierChances { #expect(row.count == 5 && row.reduce(0, +) == 100) }
+        #expect(rules.tierChances[12] == [2, 5, 55, 30, 8])
+        #expect(rules.caps == [0.70, 0.75, 0.85, 0.95, 1.00])
+        #expect(FitnessModel.problems(in: .fm27).isEmpty)
+    }
+
+    @Test func growthRulesThatCannotBeUsedAreReported() {
+        var parameters = EngineParameters.fm27
+        var rules = parameters.growthRules.value
+        rules.tierChances[0] = [30, 60, 5, 5, 1]
+        rules.caps = [0.9, 0.8, 0.85, 0.95, 1.0]
+        rules.abilityKeptDays = 0
+        parameters.growthRules = Parameter(rules, .derived, source: "a test")
+        let problems = FitnessModel.problems(in: parameters).filter { $0.contains("growthRules") }
+        #expect(problems.count == 3)
+    }
 }
