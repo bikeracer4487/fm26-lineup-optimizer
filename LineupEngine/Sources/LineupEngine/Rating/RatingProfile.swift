@@ -46,15 +46,16 @@ public struct RatingProfile: Sendable {
         position == .goalkeeper ? (Double(value) - 1) / 19 : scaled(value, for: attribute)
     }
 
-    /// The owner's default (13 November 2026): the FM27 engine-tests profile.
+    /// The owner's default: the FM27 four-tactic tests profile (30 November 2026, after the comparison with the
+    /// engine-tests profile, which was the default from 13 November 2026 and stays for comparison).
     public static func standard() throws -> RatingProfile {
-        try fm27EngineTests()
+        try fm27FourTacticTests()
     }
 
     /// Every profile, the standard profile first.
     public static func all() throws -> [RatingProfile] {
         let carried = try carriedOver()
-        return [try fm27EngineTests(carriedOver: carried), try fm27FourTacticTests(carriedOver: carried), carried]
+        return [try fm27FourTacticTests(carriedOver: carried), try fm27EngineTests(carriedOver: carried), carried]
     }
 
     // MARK: - Carried over from FM26
@@ -222,7 +223,8 @@ public struct RatingProfile: Sendable {
         guard foot.weight > 0 else {
             throw CatalogError.malformed(reason: "\(r.file) gives the weaker foot a weight of \(foot.weight) in weakerFoot; it must be above 0")
         }
-        guard let footCurve = try cumulativeCurve(perPoint: foot.slopesPerPoint, bands: file.curveBands, for: "weakerFoot", in: r)
+        guard let footCurve = try cumulativeCurve(perPoint: foot.slopesPerPoint, bands: file.curveBands, for: "weakerFoot",
+                                                  section: "weakerFoot", in: r)
         else {
             throw CatalogError.malformed(reason: "\(r.file) gives the weaker foot no rise in weakerFoot: every slope is 0")
         }
@@ -237,6 +239,10 @@ public struct RatingProfile: Sendable {
         if let missing = team.first(where: { t in !base.contains { $0.key == t.key } }) {
             throw CatalogError.malformed(
                 reason: "\(r.file) gives measuredEmphasis a team value for \(missing.key.rawValue), which has no base weight")
+        }
+        if let low = team.first(where: { $0.value <= 0 }) {
+            throw CatalogError.malformed(
+                reason: "\(r.file) gives measuredEmphasis a team value of \(low.value) for \(low.key.rawValue); it must be above 0")
         }
         var measuredMultipliers: [Position: [Attribute: Double]] = [:]
         for (name, entry) in measured.positions.sorted(by: { $0.key < $1.key }) {
@@ -303,10 +309,23 @@ public struct RatingProfile: Sendable {
              "Purity's outfield campaign, \(positionResearch) section 2: seven attributes' value at six positions, "
                 + "counted only where a cell differs from the team's value times the position's level by more than the "
                 + "position's margin; design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1"),
+            ("measuredEmphasisShare", .derived,
+             "design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1: the emphasis is measured, "
+                + "so it is applied in full (a share of \(measured.share)); with the cap, it keeps a measured multiplier from 0 "
+                + "to the cap"),
+            ("measuredEmphasisCap", .derived,
+             "design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1: a cell over \(measured.cap) "
+                + "times its expected value is held there, so one thin cell cannot swamp an attribute's weight"),
             ("fm26Emphasis", .carriedOverFM26,
              "the FM26 position weight tables in rating_tables.json (rating_calculator.py POSITION_WEIGHTS, branch "
                 + "customizable-tactics), for every attribute and position Purity's outfield campaign did not measure; "
                 + "owner's decision of 13 November 2026 to fill FM27 gaps from FM26 research; spec 8.4"),
+            ("fm26EmphasisShare", .derived,
+             "spec 8.4; with the cap, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
+                + "\(1 - file.fm26Emphasis.share + file.fm26Emphasis.share * file.fm26Emphasis.cap)"),
+            ("fm26EmphasisCap", .derived,
+             "spec 8.4; with the share, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
+                + "\(1 - file.fm26Emphasis.share + file.fm26Emphasis.share * file.fm26Emphasis.cap)"),
         ]
         return RatingProfile(
             id: "fm27-four-tactic-tests", name: "FM27 four-tactic tests",
@@ -420,12 +439,13 @@ public struct RatingProfile: Sendable {
 
     /// The cumulative curve for each attribute with slopes: per-point slopes within each band, the last band's slope
     /// continued to 20, divided by the value at 20 so the curve runs from 0 at 1 to 1 at 20.
-    private static func curves(slopes: [Attribute: [Double]], bands: [[Int]], in r: Resource = .engineTests) throws
+    private static func curves(slopes: [Attribute: [Double]], bands: [[Int]], in r: Resource) throws
         -> [Attribute: [CurvePoint]] {
         _ = try checkedBands(bands, in: r)
         var curves: [Attribute: [CurvePoint]] = [:]
         for (attribute, perPoint) in inFixedOrder(slopes) {
-            if let curve = try cumulativeCurve(perPoint: perPoint, bands: bands, for: attribute.rawValue, in: r) {
+            if let curve = try cumulativeCurve(perPoint: perPoint, bands: bands, for: attribute.rawValue,
+                                               section: "curveSlopesPerPoint", in: r) {
                 curves[attribute] = curve
             }
         }
@@ -445,10 +465,12 @@ public struct RatingProfile: Sendable {
     }
 
     /// One curve from its per-point slopes, or nil when every slope is 0 (the caller decides what that means).
-    private static func cumulativeCurve(perPoint: [Double], bands: [[Int]], for name: String, in r: Resource) throws -> [CurvePoint]? {
+    private static func cumulativeCurve(perPoint: [Double], bands: [[Int]], for name: String, section: String,
+                                        in r: Resource) throws -> [CurvePoint]? {
         let bands = try checkedBands(bands, in: r)
         guard perPoint.count == bands.count else {
-            throw CatalogError.malformed(reason: "\(r.subject) gives \(name) \(perPoint.count) slopes for \(bands.count) bands")
+            throw CatalogError.malformed(
+                reason: "\(r.subject) gives \(name) \(perPoint.count) slopes for \(bands.count) bands in \(section)")
         }
         guard perPoint.allSatisfy({ $0 >= 0 }) else {
             throw CatalogError.malformed(reason: "\(r.subject) gives \(name) a negative slope")

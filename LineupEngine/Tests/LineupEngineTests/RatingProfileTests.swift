@@ -6,18 +6,26 @@ import Testing
     let carried = try! RatingProfile.carriedOver()
     let fm27 = try! RatingProfile.fm27EngineTests()
 
-    @Test func theStandardProfileIsTheFM27EngineTests() throws {
+    @Test func theStandardProfileIsTheFM27FourTacticTests() throws {
         let standard = try RatingProfile.standard()
-        #expect(standard.id == "fm27-engine-tests")
-        #expect(standard.tables.positionWeights == fm27.tables.positionWeights)
+        #expect(standard.id == "fm27-four-tactic-tests")
+        #expect(standard.tables.positionWeights == four.tables.positionWeights)
+        #expect(standard.weakerFootWeights == four.weakerFootWeights)
         let all = try RatingProfile.all()
-        #expect(all.map(\.id) == ["fm27-engine-tests", "fm27-four-tactic-tests", "carried-over"])
-        #expect(all.map(\.name) == ["FM27 engine tests", "FM27 four-tactic tests", "Carried over from FM26"])
+        #expect(all.map(\.id) == ["fm27-four-tactic-tests", "fm27-engine-tests", "carried-over"])
+        #expect(all.map(\.name) == ["FM27 four-tactic tests", "FM27 engine tests", "Carried over from FM26"])
     }
 
     @Test func allListsThreeProfilesStandardFirst() throws {
-        #expect(try RatingProfile.all().map(\.id) == ["fm27-engine-tests", "fm27-four-tactic-tests", "carried-over"])
-        #expect(try RatingProfile.standard().id == "fm27-engine-tests")
+        #expect(try RatingProfile.all().map(\.id) == ["fm27-four-tactic-tests", "fm27-engine-tests", "carried-over"])
+        #expect(try RatingProfile.standard().id == "fm27-four-tactic-tests")
+    }
+
+    @Test func theEngineTestsProfileStillLoadsAndDiffersFromTheStandard() throws {
+        let old = try #require(try RatingProfile.all().first { $0.id == "fm27-engine-tests" })
+        #expect(old.tables.positionWeights == fm27.tables.positionWeights)
+        #expect(old.weakerFootWeights.isEmpty)
+        #expect(old.tables.positionWeights != (try RatingProfile.standard()).tables.positionWeights)
     }
 
     @Test func fm27PositionWeightsSumToOneForAllFourteenPositions() {
@@ -317,10 +325,10 @@ import Testing
         var slopes = try #require(object["curveSlopesPerPoint"] as? [String: [Double]])
         slopes["Pace"] = [2.64, 4.47]
         object["curveSlopesPerPoint"] = slopes
-        let expected = CatalogError.malformed(reason: "the FM27 rating profile gives Pace 2 slopes for 3 bands")
+        let expected = CatalogError.malformed(reason: "the FM27 rating profile gives Pace 2 slopes for 3 bands in curveSlopesPerPoint")
         #expect(throws: expected) { try load(object) }
         #expect(ErrorDescriptions.describe(expected)
-            == "The role or rating data is damaged: the FM27 rating profile gives Pace 2 slopes for 3 bands")
+            == "The role or rating data is damaged: the FM27 rating profile gives Pace 2 slopes for 3 bands in curveSlopesPerPoint")
     }
 
     @Test func aNegativeSlopeFailsToLoad() throws {
@@ -524,7 +532,8 @@ import Testing
         object["measuredEmphasis"] = measured
     }
 
-    private func expectMalformed(_ section: String, _ build: () throws -> RatingProfile) {
+    /// `detail` is the part of the message only the guard under test writes.
+    private func expectMalformed(_ section: String, detail: String? = nil, _ build: () throws -> RatingProfile) {
         do {
             _ = try build()
             Issue.record("expected a load failure naming \(section)")
@@ -532,6 +541,7 @@ import Testing
             let text = ErrorDescriptions.describe(error)
             #expect(text.contains("rating_profile_fm27_four_tactics.json"), "\(text)")
             #expect(text.contains(section), "\(text)")
+            if let detail { #expect(text.contains(detail), "\(text)") }
         } catch { Issue.record("unexpected error \(error)") }
     }
 
@@ -542,7 +552,7 @@ import Testing
     }
 
     @Test func aPositionNotInPositionFailsToLoad() {
-        expectMalformed("measuredEmphasis") {
+        expectMalformed("measuredEmphasis", detail: "names a position the emphasis does not cover in measuredEmphasis: CF") {
             try loadFour { object in
                 try editMeasured(&object) { measured in
                     var positions = measured["positions"] as! [String: Any]
@@ -554,7 +564,7 @@ import Testing
     }
 
     @Test func anAttributeInValuesMissingFromTeamFailsToLoad() {
-        expectMalformed("measuredEmphasis") {
+        expectMalformed("measuredEmphasis", detail: "a value for Finishing in measuredEmphasis, which the team values lack") {
             try loadFour { object in
                 try editMeasured(&object) { measured in
                     var team = measured["team"] as! [String: Double]
@@ -567,7 +577,7 @@ import Testing
 
     @Test func aMarginAtOrBelowZeroFailsToLoad() {
         for margin in [0.0, -0.05] {
-            expectMalformed("measuredEmphasis") {
+            expectMalformed("measuredEmphasis", detail: "a margin of \(margin) in measuredEmphasis; it must be above 0") {
                 try loadFour { object in
                     try editMeasured(&object) { measured in
                         var positions = measured["positions"] as! [String: [String: Any]]
@@ -580,7 +590,7 @@ import Testing
     }
 
     @Test func fiveBandsWithFourSlopesFailToLoad() {
-        expectMalformed("Pace") {
+        expectMalformed("Pace", detail: "Pace 4 slopes for 5 bands in curveSlopesPerPoint") {
             try loadFour { object in
                 var slopes = object["curveSlopesPerPoint"] as! [String: [Double]]
                 slopes["Pace"] = [2.55, 3.07, 3.26, 2.18]
@@ -609,6 +619,99 @@ import Testing
                     object["weakerFoot"] = foot
                 }
             }
+        }
+    }
+
+    @Test func aWeakerFootWithTooFewSlopesNamesItsSection() {
+        expectMalformed("weakerFoot", detail: "weakerFoot 4 slopes for 5 bands in weakerFoot") {
+            try loadFour { object in
+                var foot = object["weakerFoot"] as! [String: Any]
+                foot["slopesPerPoint"] = [0.0, 0.55, 0.25, 0.20]
+                object["weakerFoot"] = foot
+            }
+        }
+    }
+
+    @Test func aNegativeWeakerFootSlopeFailsToLoad() {
+        expectMalformed("weakerFoot", detail: "weakerFoot a negative slope") {
+            try loadFour { object in
+                var foot = object["weakerFoot"] as! [String: Any]
+                foot["slopesPerPoint"] = [0.0, 0.55, -0.25, 0.20, 0.45]
+                object["weakerFoot"] = foot
+            }
+        }
+    }
+
+    @Test func theGoalkeeperNamedInPositionsFailsToLoad() {
+        expectMalformed("measuredEmphasis", detail: "names a position the emphasis does not cover in measuredEmphasis: GK") {
+            try loadFour { object in
+                try editMeasured(&object) { measured in
+                    var positions = measured["positions"] as! [String: Any]
+                    positions["GK"] = positions["DM"]
+                    measured["positions"] = positions
+                }
+            }
+        }
+    }
+
+    @Test(arguments: [0.0, -0.1])
+    func aTeamValueNotAboveZeroFailsToLoad(_ value: Double) {
+        expectMalformed("measuredEmphasis", detail: "a team value of \(value) for Finishing; it must be above 0") {
+            try loadFour { object in
+                try editMeasured(&object) { measured in
+                    var team = measured["team"] as! [String: Double]
+                    team["Finishing"] = value
+                    measured["team"] = team
+                }
+            }
+        }
+    }
+
+    // MARK: - The measured emphasis's cap and share, each where it changes an outcome
+
+    /// The striker's Finishing weight over his Work Rate weight (which the measurement leaves at its base weight), as a
+    /// multiple of the base weights' ratio: the multiplier Purity's figures give Finishing there.
+    private func strikerFinishingMultiplier(_ profile: RatingProfile) throws -> Double {
+        let f = try Figures()
+        return (profile.tables.positionWeights[.striker]![.finishing]! / profile.tables.positionWeights[.striker]![.workRate]!)
+            / (f.base["Finishing"]! / f.base["Work Rate"]!)
+    }
+
+    @Test func aMeasuredCellFarAboveItsExpectedValueIsHeldAtTheCap() throws {
+        func withFinishing(_ value: Double, cap: Double) throws -> RatingProfile {
+            try loadFour { object in
+                try editMeasured(&object) { measured in
+                    measured["cap"] = cap
+                    var positions = measured["positions"] as! [String: [String: Any]]
+                    var values = positions["ST (C)"]!["values"] as! [String: Double]
+                    values["Finishing"] = value
+                    positions["ST (C)"]!["values"] = values
+                    measured["positions"] = positions
+                }
+            }
+        }
+        // Far above: held at the cap of 2, and at a cap of 3 held there instead.
+        #expect(abs(try strikerFinishingMultiplier(withFinishing(5.0, cap: 2.0)) - 2.0) < 1e-9)
+        #expect(abs(try strikerFinishingMultiplier(withFinishing(5.0, cap: 3.0)) - 3.0) < 1e-9)
+        // Under the cap, the cap changes nothing: the bundled figure of about 1.589 stands at either cap.
+        let bundled = try strikerFinishingMultiplier(four)
+        #expect(abs(bundled - 1.589) < 0.001)
+        #expect(abs(try strikerFinishingMultiplier(withFinishing(0.27, cap: 3.0)) - bundled) < 1e-9)
+    }
+
+    @Test func aMeasuredShareOfAHalfHalvesTheDepartureFromOne() throws {
+        let half = try loadFour { object in try editMeasured(&object) { $0["share"] = 0.5 } }
+        let full = try strikerFinishingMultiplier(four), halved = try strikerFinishingMultiplier(half)
+        #expect(full > 1.5)
+        #expect(abs((halved - 1) - 0.5 * (full - 1)) < 1e-9)
+        // A share of 0 leaves every measured cell at its base weight.
+        let none = try loadFour { object in try editMeasured(&object) { $0["share"] = 0.0 } }
+        #expect(abs(try strikerFinishingMultiplier(none) - 1) < 1e-9)
+    }
+
+    @Test func theMeasuredAndFM26SharesAndCapsHaveEvidence() {
+        for name in ["measuredEmphasisShare", "measuredEmphasisCap", "fm26EmphasisShare", "fm26EmphasisCap"] {
+            #expect(four.evidence.first { $0.name == name }?.evidence == .derived, "\(name)")
         }
     }
 }

@@ -669,7 +669,7 @@ import LineupEngine
         }
     }
 
-    @Test func oneSquadsMissingValueDoesNotStopTheOthers() throws {
+    @Test func oneSquadsMissingValueDoesNotStopTheOtherSquadsMentoring() throws {
         let t = try advised()
         guard case .ready = t.model.adviceState else { Issue.record("expected advice"); return }
         var players = try #require(t.model.squad.book.current[.firstTeam])
@@ -684,7 +684,11 @@ import LineupEngine
         #expect(t.model.mentoringAdvice(for: .firstTeam) == .failed([sentence]))
         #expect(t.model.mentoringSheet(for: .firstTeam).failures == [sentence])
         #expect(isReady(t.model.mentoringAdvice(for: .u21)))
-        guard case .ready = t.model.adviceState else { Issue.record("expected advice, got \(t.model.adviceState)"); return }
+        // Pressure is rated under the standard profile, so the same missing value stops the planner's advice too.
+        guard case .failed(let sentences, _) = t.model.adviceState else {
+            Issue.record("expected the advice to stop, got \(t.model.adviceState)"); return
+        }
+        #expect(sentences == [sentence])
     }
 
     @Test func aMemberWhoHasLeftEverySquadIsShownByHisName() throws {
@@ -1364,7 +1368,11 @@ import LineupEngine
         #expect(!sheet.hierarchyLines.isEmpty)
         #expect(!sheet.yours.isEmpty)
         #expect(isReady(model.mentoringAdvice(for: .u21)))
-        guard case .ready = model.adviceState else { Issue.record("expected advice, got \(model.adviceState)"); return }
+        // Pressure is rated under the standard profile, so the same missing value stops the planner's advice too.
+        guard case .failed(let sentences, _) = model.adviceState else {
+            Issue.record("expected the advice to stop, got \(model.adviceState)"); return
+        }
+        #expect(sentences == [sentence])
     }
 }
 

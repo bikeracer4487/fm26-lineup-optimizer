@@ -716,10 +716,16 @@ public enum SampleData {
 
     /// The second-eleven player the contracts sample makes out of contract.
     public static let contractsOutOfContractName = "Iestyn Hughes"
-    /// The player the contracts sample is not renewing, one the tool recommends (Sammy Henia-Kamau was until a young player's reach stopped at a ceiling).
-    public static let contractsDismissedName = "Zack Clarke"
+    /// The player the contracts sample is not renewing, one the tool recommends (Sammy Henia-Kamau until a young player's reach stopped at a ceiling, Zack Clarke
+    /// until the four-tactic profile became the standard rating, which stopped recommending him, and Sammy Henia-Kamau again after it).
+    public static let contractsDismissedName = "Sammy Henia-Kamau"
     /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway".
     public static let contractsWantedName = "Dejan Tetek"
+    /// The player out on loan whom the contracts sample keeps a recommended row for, as the capture had him until the
+    /// four-tactic profile became the standard rating: his `contractsLoanedRaised` attributes are raised by `contractsLoanedRaise`.
+    public static let contractsLoanedName = "Darnell Johnson"
+    static let contractsLoanedRaised: [Attribute] = [.pace]
+    static let contractsLoanedRaise = 2
     /// The player the contracts sample types an agent's figure for, one the tool recommends.
     public static let contractsFigureName = "Evan Humphries"
 
@@ -782,6 +788,11 @@ public enum SampleData {
         model.update(StoredTactic(id: tacticID, tactic: tactic))
 
         edit(model) { player in
+            if player.name == contractsLoanedName {
+                for attribute in contractsLoanedRaised {
+                    player.attributes[attribute] = min(20, (player.attributes[attribute] ?? 0) + contractsLoanedRaise)
+                }
+            }
             guard player.name == contractsOutOfContractName else { return }
             player.contractType = .outOfContract
             player.monthsLeft = nil
@@ -816,6 +827,11 @@ public enum SampleData {
         return player.id
     }
 
+    /// The attributes a sample's edit to a player's ability leaves as they are: the personality and hidden ones.
+    private static let personalityAttributes: Set<Attribute> = [
+        .consistency, .importantMatches, .injuryProneness, .controversy, .temperament, .professionalism, .ambition,
+        .determination, .dirtiness, .versatility, .eccentricity, .adaptability, .loyalty, .pressure, .sportsmanship]
+
     /// The sample candidates, as a paste of them is held.
     static func sampleCandidates(repositoryRoot: URL) throws -> ScoutingPaste {
         var text = String(decoding: try fixture("captures/u21.tsv", under: repositoryRoot), as: UTF8.self)
@@ -833,9 +849,7 @@ public enum SampleData {
         guard Set(result.players.map(\.name)) == Set(candidateNames.values).union([candidateAlreadyHeldName]) else {
             throw SampleDataError(description: "The sample candidates are not the U21s renamed.")
         }
-        let untouched: Set<Attribute> = [.consistency, .importantMatches, .injuryProneness, .controversy, .temperament,
-                                         .professionalism, .ambition, .determination, .dirtiness, .versatility,
-                                         .eccentricity, .adaptability, .loyalty, .pressure, .sportsmanship]
+        let untouched = personalityAttributes
         var players = result.players.map { player -> Player in
             var player = player
             switch player.name {
@@ -846,6 +860,9 @@ public enum SampleData {
                 // Room to grow: a young player's reach stops at a ceiling below his potential, and the sample's order
                 // of the two starters needs his reach to be the higher.
                 player.potentialAbility = max(player.potentialAbility, 160)
+                // Where the sample needs a better player: at right defensive midfield, the one weak slot since the
+                // four-tactic profile became the standard rating, where he is natural.
+                player.familiarity[.defensiveMidfielder] = 20
             case candidateWithCautionsName:
                 player.attributes[.injuryProneness] = 17
                 player.attributes[.controversy] = 18
@@ -1490,7 +1507,8 @@ public enum SampleData {
     }
 
     /// The group sample with the first first-team player of the club's own given no Pressure value in its copy of the
-    /// squads, so the first team's mentoring advice stops; the U21s' and the other advice do not.
+    /// squads, so the first team's mentoring advice stops; the U21s' does not. Pressure is a rated attribute under the
+    /// standard profile, so the planner's advice stops on the same missing value.
     @MainActor public static func modelWithMentoringFailure(repositoryRoot: URL) throws -> AppModel {
         let model = try modelWithMentoringGroup(repositoryRoot: repositoryRoot)
         guard let player = (model.squad.book.current[.firstTeam] ?? [])

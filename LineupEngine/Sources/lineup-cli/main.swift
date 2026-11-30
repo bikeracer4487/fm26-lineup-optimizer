@@ -8,29 +8,30 @@ let usage = """
 usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tactic.json>
                          [--first-team <paste.tsv>] [--u21 <paste.tsv>] [--u18 <paste.tsv>]
                          [--importance high|medium|low|sharpness] [--own-club <name>]
-                         [--profile fm27|four-tactic|carried-over|both|compare]
+                         [--profile fm27|engine-tests|four-tactic|carried-over|both|compare]
        lineup-cli plan   --grids <fmrte config or grids snapshot> --tactic <tactic.json>
                          --fixtures <fixtures.json> --as-of <YYYY-MM-DD>
                          [--first-team <paste.tsv>] [--u21 <paste.tsv>] [--u18 <paste.tsv>] [--own-club <name>]
                          [--history <confirmed.json>] [--intensity low|medium|high] [--stability <0...1>]
-                         [--saving <0...10>] [--horizon <n>] [--development <0...1>] [--profile fm27|four-tactic|carried-over]
+                         [--saving <0...10>] [--horizon <n>] [--development <0...1>] [--profile fm27|engine-tests|four-tactic|carried-over]
                          [--fitness-readings <readings.json>]
        lineup-cli advise --grids <fmrte config or grids snapshot> --tactic <tactic.json> --as-of <YYYY-MM-DD>
                          [--first-team <paste.tsv>] [--u21 <paste.tsv>] [--u18 <paste.tsv>] [--own-club <name>]
                          [--history <confirmed.json>] [--fixtures <fixtures.json>] [--intensity low|medium|high]
-                         [--profile fm27|four-tactic|carried-over] [--standings <standings.json>]
+                         [--profile fm27|engine-tests|four-tactic|carried-over] [--standings <standings.json>]
                          [--fitness-readings <readings.json>]
                          [--league-situation title-race|in-contention|mid-table|nothing-to-play-for]
                          [--league-table <paste.tsv> --league-format <promoted>,<play-offs>,<relegated>]
        lineup-cli scout  everything advise takes, and --candidates <paste.tsv>, which is required: a paste of players
                          from FMRTE's search grid, read with --grids as a first-team paste
        At least one of --first-team, --u21, --u18 is required.
-       --profile picks the rating profile: fm27 (FM27 engine tests, the default), carried-over (carried over from FM26),
-       four-tactic (FM27 four-tactic tests, not yet the default), or, for select only, both, which prints the FM27
-       lineup, then the carried-over one, and compares them, and compare, which does the same for the FM27 lineup and
-       the four-tactic one, then adds "Ratings that move most": for each of the club's own outfield players (not
-       goalkeepers, not those on loan), his best full-fitness rating at a slot of the tactic he can play under each
-       profile, the fifteen largest changes.
+       --profile picks the rating profile: fm27 (the standard: FM27 four-tactic tests; four-tactic names the same one),
+       engine-tests (FM27 engine tests, the standard until 30 November 2026), carried-over (carried over from FM26),
+       or, for select only, both, which prints the standard lineup, then the carried-over one, and compares them,
+       and compare, which does the same for the standard lineup and the engine-tests one, then adds "Ratings that move
+       most": for each of the club's own outfield players (not goalkeepers, not those on loan), his best full-fitness
+       rating at a slot of the tactic he can play under each profile (from the first named to the second), the fifteen
+       largest changes.
 
        select chooses the lineup for the next fixture.
        plan chooses the lineups for the next fixtures in date order, every one with the --tactic tactic, projecting
@@ -80,11 +81,12 @@ enum Command: String { case select, plan, advise, scout }
 
 /// The rating profiles `--profile` can name, by the ids `RatingProfile` gives them, in the order they print.
 let profileChoices: [String: [String]] = [
-    "fm27": ["fm27-engine-tests"],
-    "carried-over": ["carried-over"],
-    "both": ["fm27-engine-tests", "carried-over"],
+    "fm27": ["fm27-four-tactic-tests"],
     "four-tactic": ["fm27-four-tactic-tests"],
-    "compare": ["fm27-engine-tests", "fm27-four-tactic-tests"],
+    "engine-tests": ["fm27-engine-tests"],
+    "carried-over": ["carried-over"],
+    "both": ["fm27-four-tactic-tests", "carried-over"],
+    "compare": ["fm27-four-tactic-tests", "fm27-engine-tests"],
 ]
 
 struct Options {
@@ -147,7 +149,7 @@ func parse(_ arguments: [String]) throws -> Options {
             options.importance = importance
         case "--profile":
             guard let ids = profileChoices[value], command == .select || ids.count == 1 else {
-                throw UsageError(reason: "unknown profile '\(value)' (use fm27, four-tactic\(command == .select ? ", carried-over, both or compare" : " or carried-over"))")
+                throw UsageError(reason: "unknown profile '\(value)' (use fm27, engine-tests, four-tactic\(command == .select ? ", carried-over, both or compare" : " or carried-over"))")
             }
             options.profileIDs = ids
         case "--fixtures": options.fixtures = value

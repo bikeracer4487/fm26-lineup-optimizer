@@ -742,11 +742,11 @@ import Testing
         let rec = try #require(try report(players).recommendations.first)
         // The figures typed out below match an independent rating of him with familiarity 20 at D (L).
         let expected = try share(of: p, at: .D_L, firstChoice: firstChoice(.D_L, in: players))
-        #expect(abs(expected.rating - 144.2) < 0.05)
+        #expect(abs(expected.rating - 143.0) < 0.05)
         #expect(expected.share >= 0.94 && expected.share < 0.95)
         #expect(rec.reasons == [
             "Cover at left back is thin in Sample 4-2-3-1 (1 player counts as cover)",
-            "He would rate 144.2 there once learnt, 94% of the first choice",
+            "He would rate 143.0 there once learnt, 94% of the first choice",
             "From left wing-back: a fluid change, about 9 weeks at his age and Versatility",
         ])
         #expect(rec.cautions == [

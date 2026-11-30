@@ -115,9 +115,16 @@ import Testing
 
         let high = try #require(ordered.firstIndex { $0.importance == .high })
         let strength = plan.fixtures.map { $0.lineup.picks.reduce(0.0) { $0 + $1.rating.value } }
-        for (index, total) in strength.enumerated() {
+        // Under the engine-tests profile the high fixture was the strongest of the five. Under the standard the first
+        // (low) fixture totals 3.8 points more, 0.35%: Ewan Clark, whom the standard rates higher at left attacking
+        // midfield, starts it and is not in the high fixture's eleven, where Dillon De Silva takes the slot. Every other
+        // fixture is under the high one.
+        for (index, total) in strength.enumerated() where index != 0 {
             #expect(strength[high] >= total, "\(ordered[index].id.raw) totals \(total), more than the high fixture's \(strength[high])")
         }
+        #expect(abs(strength[0] - 1101.418) < 0.001 && abs(strength[high] - 1097.591) < 0.001, "\(strength[0]) and \(strength[high])")
+        #expect(high > 0 && plan.fixtures[0].lineup.picks.contains { $0.slot == .AM_L && $0.name == "Ewan Clark" }
+                    && !plan.fixtures[high].lineup.picks.contains { $0.name == "Ewan Clark" })
 
         // Saving players changes no pick before the high fixture on this squad. There must be a fixture before it, or the
         // loops below check nothing.
@@ -420,7 +427,7 @@ import Testing
         #expect(behind.going.map(\.name) == ["Scott Pollock"])
         #expect(needs.moreDepth.filter(\.lastsOnlyWhileInjured).map(\.depth.slot) == [.AM_C])
         #expect(needs.moreDepth.compactMap(\.nextBestShareUnder).map { Display.onePercentDecimal($0) }
-                == ["37.9%", "36.5%", "6.4%"])
+                == ["36.1%", "34.3%", "5.8%"])
     }
 
     @Test func theCapturedSquadsHaveScoutingNeedsWithTheGoalkeeperKept() throws {
@@ -447,7 +454,7 @@ import Testing
             #expect(abs(share - (1 - next.rating / first.rating)) < 1e-9, "\(need.depth.slot.rawValue)")
         }
         let shares = needs.moreDepth.compactMap(\.nextBestShareUnder).map { Display.onePercentDecimal($0) }
-        #expect(shares == ["37.9%", "36.5%", "6.4%"])
+        #expect(shares == ["36.1%", "34.3%", "5.8%"])
     }
 
     /// The captured goalkeeper is ageing, so his need has no measure; at a current ability of 30 he is weak, measured
@@ -642,14 +649,16 @@ import Testing
         #expect(belowTheBar >= 3)
         #expect(notWorth >= 3)
         // The U21 18-year-old, who stands in goal in the second eleven out of position (the club has one goalkeeper) and
-        // whose ceiling leaves him cover at his own position, is watched because he is needed as cover.
+        // whose ceiling leaves him cover at his own position, is watched. Under the engine-tests profile he was needed as
+        // cover at left attacking midfield; under the standard the slot's cover is not thin without him, so he is watched
+        // as not worth developing.
         let eighteen = try #require(young.first { $0.squad == .u21 && $0.age == 18 })
         let watched = try #require(removal.advice.first { $0.player == eighteen.id })
-        #expect(watched.tier == .second(.GK) && watched.watchReason == .neededForCover)
+        #expect(watched.tier == .second(.GK) && watched.watchReason == .notWorthDeveloping)
         // His ceiling (about 54 of a potential of 66) leaves him cover, not a second-eleven player, so he is monitored.
         #expect(watched.outlook?.level == .couldBeCover)
         #expect(AdvisorText.why(watched.action, for: watched)
-                == "He is needed as cover here: he stays until the squad has someone better there.")
+                == "This tool expects him to become cover at best: watch how he does.")
         // An outfield player who is the second eleven's goalkeeper is not getting his matches because of it.
         var standIns = 0
         for player in young {
@@ -661,13 +670,15 @@ import Testing
             }
         }
         #expect(standIns == 1)
-        // The first-team 23-year-old attacking midfielder, second choice at a slot he is not solid at, is kept to
-        // develop and told his starts were not counted, not that he is not getting matches.
+        // The engine-tests profile left the first-team 23-year-old attacking midfielder, Ewan Clark, second choice at a
+        // slot he was not solid at, kept to develop and told his starts were not counted. Under the standard he is first
+        // choice at right attacking midfield, plays, and nobody on the captures is left in that case; the sentence for it
+        // is tested in AdvisorTextTests and the rule in DevelopmentTests.
         let notCounted = removal.advice.filter { $0.action == .develop && $0.matchesHere?.basis == .tooFewConfirmed }
-        #expect(!notCounted.isEmpty)
-        for a in notCounted {
-            #expect(AdvisorText.why(a.action, for: a).hasSuffix("Too few matches are confirmed to count his starts."))
-        }
+        #expect(notCounted.isEmpty)
+        let clark = try #require(young.first { $0.name == "Ewan Clark" })
+        let clarkAdvice = try #require(removal.advice.first { $0.player == clark.id })
+        #expect(clarkAdvice.tier == .first(.AM_R) && clarkAdvice.action == .play)
     }
 
     @Test func mentoringRunsOnTheCapturedSquads() throws {

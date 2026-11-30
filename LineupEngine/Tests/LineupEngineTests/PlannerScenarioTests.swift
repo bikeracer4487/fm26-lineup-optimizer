@@ -337,6 +337,10 @@ import Testing
 
     // MARK: - A successor
 
+    /// The attributes that put the successor at 100 against the first choice's 104 (a share of 0.9615, within 0.005):
+    /// under the standard rating Finishing and Composure weigh little, so Pace at 14 carries most of the difference.
+    var atOneHundred: [Attribute: Int] { [.finishing: 15, .composure: 15, .pace: 14] }
+
     /// A 19-year-old striker, natural there, a little below the first-choice striker and expected to pass him within a
     /// season or a few: a successor at striker.
     func successor(_ attributes: [Attribute: Int]) -> Player {
@@ -356,7 +360,7 @@ import Testing
 
     @Test func aSuccessorAtOneHundredAgainstOneHundredAndFourStartsAMediumFixture() throws {
         // On the day of the import, so fitness is level and the match-day values are the ratings.
-        let young = successor([.finishing: 15, .composure: 15])
+        let young = successor(atOneHundred)
         let players = try PlannerFixture.squad(first: 14, second: 12) + [young]
         let share = try successorShare(young, in: players)
         try #require(abs(share - 100.0 / 104) < 0.005)
@@ -375,7 +379,7 @@ import Testing
     }
 
     @Test func advisedToLeaveHeDoesNotStartTheMediumOrLowFixtureOnTheFavour() throws {
-        let young = successor([.finishing: 15, .composure: 15])
+        let young = successor(atOneHundred)
         let players = try PlannerFixture.squad(first: 14, second: 12) + [young]
         try #require(abs(try successorShare(young, in: players) - 100.0 / 104) < 0.005)
         let settings = PlanSettings(savingPlayers: 0)
@@ -403,7 +407,7 @@ import Testing
     @Test func aLoanedInYoungPlayerGetsNeitherFavour() throws {
         // The owner's word: a loanee is used when needed and no more; his own players are developed. The same young
         // striker, on loan from another club, fixed at striker so his adjustments can be read.
-        var loanee = successor([.finishing: 15, .composure: 15])
+        var loanee = successor(atOneHundred)
         loanee.club = "Elsewhere FC"
         let players = try PlannerFixture.squad(first: 14, second: 12) + [loanee]
         let outlooks = try planner.developmentOutlooks(for: fixture("m", .medium, day: 0), players: players,
@@ -435,7 +439,7 @@ import Testing
     }
 
     @Test func heDoesNotStartAHighFixtureOnIt() throws {
-        let young = successor([.finishing: 15, .composure: 15])
+        let young = successor(atOneHundred)
         let players = try PlannerFixture.squad(first: 14, second: 12) + [young]
         try #require(abs(try successorShare(young, in: players) - 100.0 / 104) < 0.005)
         let planned = try plan([fixture("h", .high, day: 0)], players, settings: PlanSettings(savingPlayers: 0)).fixtures[0]
@@ -448,7 +452,7 @@ import Testing
         // The successor of the medium example, short of sharpness, in a medium, a low and a sharpness fixture, so that
         // each part of the rule has something to change.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let young = successor([.finishing: 15, .composure: 15])
+        let young = successor(atOneHundred)
         players.append(young)
         players = players.map { player in
             var player = player
@@ -528,7 +532,7 @@ import Testing
         // tactic makes it a different tactic to the planner, so a plan whose every fixture has its own renamed copy
         // works the outlooks out for each fixture; with one tactic they are worked out once. The plans must be the same.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        players.append(successor([.finishing: 15, .composure: 15]))
+        players.append(successor(atOneHundred))
         players.append(Player.fixture(name: "D_L prospect", age: 20, all: 13, attributes: [.professionalism: 1],
                                       familiarity: [.defenderLeft: 20], currentAbility: 100, potentialAbility: 130))
         // The same shape with the striker on the left: the young striker's slot is ST_L there, not ST_C.

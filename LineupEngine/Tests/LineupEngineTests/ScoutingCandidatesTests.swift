@@ -332,10 +332,15 @@ import Testing
         try #require(report([c], players: players).candidates.first)
     }
 
-    /// Left back at 13 is weak (the others at 14), and right back has no second choice (a depth need). At 12 he is
-    /// under the left back today and could pass him later, and counts as cover at right back: depth comes first.
+    /// Left back at 13 with Pace at 12 is weak (the others at 14; at 13 all round the standard rates him 0.9503 of the
+    /// first choices' average, a hair over the weak line), and right back has no second choice (a depth need). At 12 he
+    /// is under the left back today and could pass him later, and counts as cover at right back: depth comes first.
     @Test func aDepthNeedTodayBeatsABetterPlayerNeedLater() throws {
-        let players = try squad(levels: [named(.D_L, "first"): 13], without: [named(.D_R, "second")])
+        let players = try squad(levels: [named(.D_L, "first"): 13], without: [named(.D_R, "second")]).map { p in
+            var p = p
+            if p.name == named(.D_L, "first") { p.attributes[.pace] = 12 }
+            return p
+        }
         let needs = try needs(players)
         #expect(needs.betterPlayers.map(\.slot) == [.D_L] && needs.moreDepth.map(\.depth.slot) == [.D_R])
         let c = try judged(pasted("both", .D_L, 12, also: [.D_R: 20], age: 18, potential: 190), players: players)
@@ -352,10 +357,12 @@ import Testing
         #expect(c.slots.map(\.slot) == [.D_L, .D_R] && c.headline == .D_R && c.headlineAnswer == .betterPlayerToday)
     }
     /// No needs. At 15 he would start at attacking midfield (first at 14) and could pass the left back (raised to 16)
-    /// later: would start comes first.
+    /// later: would start comes first. The left back's second choice is raised to 14 as well: under the standard rating
+    /// a second choice at 12 is under the cover share of a first choice at 16, which would be a depth need.
     @Test func wouldStartBeatsCouldPassElsewhere() throws {
-        let players = try squad(levels: [named(.D_L, "first"): 16])
-        #expect(try needs(players).betterPlayers.isEmpty)
+        let players = try squad(levels: [named(.D_L, "first"): 16, named(.D_L, "second"): 14])
+        let none = try needs(players)
+        #expect(none.betterPlayers.isEmpty && none.moreDepth.isEmpty)
         let c = try judged(pasted("young", .D_L, 15, also: [.AM_C: 20], age: 19, potential: 190), players: players)
         #expect(try #require(c.slots.first { $0.slot == .D_L }).later?.level == .couldPassFirst)
         #expect(c.headline == .AM_C && c.part == .wouldStartElsewhere)

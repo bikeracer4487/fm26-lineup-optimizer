@@ -195,26 +195,30 @@ import Testing
     }
 
     @Test func positionalEmphasisChangesWhoRatesHigherAtAPosition() throws {
-        // Identical but for Heading and Dribbling, rated in a role that reads neither: only the position score differs.
-        // FM26 weighs Heading at centre-back and Dribbling out wide, so the emphasis favours the header at D (C)
-        // and the dribbler at AM (L). FM27's base table weighs Dribbling above Heading, so without it the dribbler leads at both.
-        let header = Player.fixture(name: "Header", attributes: [.heading: 18, .dribbling: 1],
-                                    familiarity: [dc: 20, aml: 20])
-        let dribbler = Player.fixture(name: "Dribbler", attributes: [.heading: 1, .dribbling: 18],
-                                      familiarity: [dc: 20, aml: 20])
+        // Identical but for Jumping Reach and Pace, compared on the position score alone (the roles read both). The
+        // standard's emphasis (Purity's measurement at D (C), where Jumping Reach counts for about 1.8 times its base weight
+        // and Pace for about 0.8) favours the header at D (C); at AM (L), where FM26 weighs Jumping Reach nowhere, the
+        // sprinter leads. With no emphasis at all, Pace's much larger base weight puts the sprinter ahead at both.
+        let header = Player.fixture(name: "Header", attributes: [.jumpingReach: 18, .pace: 1], familiarity: [dc: 20, aml: 20])
+        let sprinter = Player.fixture(name: "Sprinter", attributes: [.jumpingReach: 1, .pace: 18], familiarity: [dc: 20, aml: 20])
+        var object = try RatingProfile.fourTacticResourceObject()
+        var measured = try #require(object["measuredEmphasis"] as? [String: Any])
+        measured["share"] = 0.0
+        object["measuredEmphasis"] = measured
+        var fm26 = try #require(object["fm26Emphasis"] as? [String: Any])
+        fm26["share"] = 0.0
+        object["fm26Emphasis"] = fm26
         let standard = RatingEngine(profile: try RatingProfile.standard(), parameters: .fm27, configuration: .fm27)
-        let flat = RatingEngine(profile: try RatingProfile.fm27(positionalEmphasisShare: 0), parameters: .fm27, configuration: .fm27)
-        for position in [dc, aml] {
-            let roles = [probe(position).ipRole, probe(position).oopRole]
-            try #require(Set(roles.flatMap { $0.key + $0.preferable }).isDisjoint(with: [.heading, .dribbling]))
+        let flat = RatingEngine(profile: try RatingProfile.fourTactics(from: object), parameters: .fm27, configuration: .fm27)
+        func gap(_ engine: RatingEngine, at slotID: SlotID) throws -> Double {
+            let s = try slot(slotID)
+            return try engine.rating(for: header, in: s).inPossession.positionScore
+                - engine.rating(for: sprinter, in: s).inPossession.positionScore
         }
-        func gap(_ engine: RatingEngine, at position: Position) throws -> Double {
-            try engine.rating(for: header, in: probe(position)).value - engine.rating(for: dribbler, in: probe(position)).value
-        }
-        #expect(try gap(standard, at: dc) > 0)
-        #expect(try gap(standard, at: aml) < 0)
-        #expect(try gap(flat, at: dc) < 0)
-        #expect(try gap(flat, at: aml) < 0)
+        #expect(try gap(standard, at: .D_CL) > 0)
+        #expect(try gap(standard, at: .AM_L) < 0)
+        #expect(try gap(flat, at: .D_CL) < 0)
+        #expect(try gap(flat, at: .AM_L) < 0)
     }
 
     @Test func curvesScaleThePositionScore() throws {

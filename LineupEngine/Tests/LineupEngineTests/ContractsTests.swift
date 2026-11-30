@@ -308,7 +308,15 @@ import Testing
     }
 
     @Test func theListsAreOrderedByWorthThenEndDay() throws {
-        let players0 = try squad()
+        // Every attribute of the fixture's players is level, and under the standard rating that leaves the striker's share
+        // a hair under the full backs' (1.0024 against 1.0026) and the full backs' above the defensive midfielders'
+        // (1.0026 against 0.9926), the other way about from the order below. With the striker's Finishing at 17 he is
+        // clear above the full backs and still under the attacking midfielder, and with the full backs' Pace at 12 they
+        // are under the defensive midfielders and over the centre-backs.
+        let strongerStriker: (inout Player) -> Void = { $0.attributes[.finishing] = 17 }
+        let slowerFullBack: (inout Player) -> Void = { $0.attributes[.pace] = 12 }
+        let players0 = try squad(changing: [id(.ST_C, "first"): strongerStriker, id(.D_L, "first"): slowerFullBack,
+                                            id(.D_R, "first"): slowerFullBack])
         func share(_ id: PlayerID) throws -> Double { try #require(try worth(id, in: players0)).share }
         // The shares the order rests on: the attacking midfielder and the striker highest, then the goalkeeper, the
         // two defensive midfielders level, the full backs level and the centre-backs level.
@@ -326,14 +334,14 @@ import Testing
         let ends: [PlayerID: (inout Player) -> Void] = [
             // The striker's end day is the sooner, and his worth still puts him second.
             id(.AM_C, "first"): { $0.monthsLeft = 10 },
-            id(.ST_C, "first"): { $0.contractEnds = self.day("2027-03-31"); $0.monthsLeft = 4 },
+            id(.ST_C, "first"): { strongerStriker(&$0); $0.contractEnds = self.day("2027-03-31"); $0.monthsLeft = 4 },
             id(.GK, "first"): { $0.monthsLeft = 11 },
             // Level in worth and in months: the order handed in.
             id(.DM_L, "first"): { $0.monthsLeft = 7 },
             id(.DM_R, "first"): { $0.monthsLeft = 7 },
             // Level in worth: an end day before none.
-            id(.D_L, "first"): { $0.monthsLeft = 5 },
-            id(.D_R, "first"): { $0.contractEnds = self.day("2027-04-30"); $0.monthsLeft = 5 },
+            id(.D_L, "first"): { slowerFullBack(&$0); $0.monthsLeft = 5 },
+            id(.D_R, "first"): { slowerFullBack(&$0); $0.contractEnds = self.day("2027-04-30"); $0.monthsLeft = 5 },
             // Level in worth, neither with an end day: fewer months first.
             id(.D_CL, "first"): { $0.monthsLeft = 8 },
             id(.D_CR, "first"): { $0.monthsLeft = 4 },
