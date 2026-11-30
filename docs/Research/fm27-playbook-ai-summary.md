@@ -2,13 +2,13 @@
 
 Date: 30 November 2026. The owner supplied a screenshot of an FM-Arena thread, the ninth source for research documents. The thread is not a study. Its author says it was written "entirely by an AI (Claude, by Anthropic)" from the 27.1.0 tactic-testing aggregator and the community's studies. Its figures are second-hand: each is only as good as the study it names, and some of those studies are not in this research. It adds three things not covered elsewhere here:
 
-- per-position attribute values from caiograco's study 13b;
+- per-position attribute values, credited there to caiograco's study 13b but in fact Purity's (see the correction in section 1);
 - a training test by jamiebolden;
 - a summary of what the top-scoring test tactics share.
 
 ## Answer in short
 
-- **Attribute values by position** [SECONDARY, from caiograco's study 13b: a replay study of Brentford's 3-4-2-1, 200,000 matches]. +1 level in one player, in goals a season:
+- **Attribute values by position** [SECONDARY, credited to caiograco's study 13b; in fact Purity's replay study of Brentford's 3-4-2-1, 200,000 matches, now read first-hand in `fm27-attribute-value-by-position.md`]. +1 level in one player, in goals a season:
   - **Striker:** Pace +0.90, Jumping Reach +0.73, Acceleration +0.70, Anticipation +0.37, Stamina +0.34, Finishing +0.27.
   - **Other positions:** the same physical attributes lead, at roughly a third to a half of the striker's size.
   - **Defensive midfielder:** Acceleration +0.23 and Pace +0.11; nothing else listed.
@@ -43,6 +43,8 @@ Labels:
 The thread's own caution: the tactic settings were read off screenshots by an AI and "small reading errors are possible", and values around ±0.05 do not agree across studies.
 
 ## 1. Attribute values by position [SECONDARY]
+
+**Corrected 30 November 2026:** these figures are Purity's, first-hand in `fm27-attribute-value-by-position.md` (every figure matches Purity's goals table, and the setup is Purity's); the AI summary's credit to caiograco's study 13b is wrong.
 
 "Goals per season for +1 level in one player (Brentford 3-4-2-1 replay study, 200k matches), with the attributes that cost CA but show no effect":
 
@@ -119,7 +121,7 @@ The app rates a player at a slot from his familiarity in both phases. Depth and 
 
 ## 6. What this means for the app
 
-- **P1 (rebuild the outfield rating)** gains a source for its open question on position emphasis: study 13b's values by position. They would need reading at the source (post 523 of the Fm-Match-Lab thread), since this thread gives only the top few per position.
+- **P1 (rebuild the outfield rating)** gains a source for its open question on position emphasis: values by position. They are Purity's, read in full in `fm27-attribute-value-by-position.md` (corrected 30 November 2026; this document first credited them to caiograco's study 13b).
 - **P8 (training advice)** gains jamiebolden's test: tactical sessions help, assistant-run training is far worse, and rest days cut injuries.
 - **A new question for the list:** whether out-of-possession familiarity counts in the engine.
 

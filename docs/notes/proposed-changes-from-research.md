@@ -17,6 +17,7 @@ Labels follow the research documents: FM27 measured, FM27 read from code or save
 | 7 | `fm27-attribute-levels-four-tactics.md` | harvestgreen22, attribute test on four tactics, with its workbook (29 Nov) |
 | 8 | `fm27-match-engine-internals.md` | caiograco, "Inside the FM27 match engine: how it actually works" (14–30 Nov, four pages) |
 | 9 | `fm27-playbook-ai-summary.md` | hemu0522, "FM27 Playbook (27.1.0)", an AI-written summary of others' tests (18–19 Nov); its figures are second-hand |
+| 10 | `fm27-attribute-value-by-position.md` | Purity, "Attribute importance by position in FM27: a test on my own tactic" (13–14 Nov), the outfield campaign |
 
 ## Proposals
 
@@ -40,10 +41,17 @@ Ordered by how much they would change the advice, largest first.
   - Work Rate's floor comes from its die's steep scale.
   - Most mental and technical attributes barely move results because most checks only ask whether the die is zero.
   - Strength and Balance count the same in duels.
-- **More evidence (source 9, second-hand from caiograco's study 13b, one player changed at a time, a 3-4-2-1, 200,000 matches):** values differ widely by position.
-  - A striker's Pace is worth about +0.90 goals a season a level, against +0.39 to +0.40 for a winger or full-back and +0.11 for a defensive midfielder.
-  - A centre-back is led by Jumping Reach (+0.35).
-  - This could replace the FM26 tables for position emphasis, the open question above, but only after reading study 13b itself (post 523 of the Fm-Match-Lab thread): the summary gives only the top few attributes a position.
+- **Position emphasis from FM27 data (source 10, Purity, first-hand; source 9 quoted the same figures and wrongly credited them to caiograco's study 13b):** all 50 attributes, one player at a time, at striker, attacking midfielder (central), wing-back, centre-back and defensive midfielder, in a 3-4-2-1, 200,000 matches.
+  - A striker's Pace is worth +0.90 goals a season a level, against +0.39 to +0.40 for an attacking midfielder or wing-back and +0.11 for a defensive midfielder.
+  - Centre-backs are led by Jumping Reach (+0.35) and Acceleration (+0.34), defensive midfielders by Acceleration alone (+0.23).
+  - 13 of 50 attributes differ by position.
+  - **What a rebuild would look like:**
+    - Weights at those five positions from each position's goals column: confirmed effects, or every positive value with a floor, normalised to 1 as the goalkeeper's are. This replaces today's multiplier from the FM26 tables (0.5 to 1.5 around the FM27 base weight).
+    - The curves' shape from harvestgreen22's whole-team levels (source 7), since Purity's slopes are around real levels, mostly 8 to 18.
+    - The FM26 tables kept, labelled carried over, only for positions Purity's tactic lacks: full-backs in a back four, central and wide midfielders, wide attacking midfielders.
+  - **Open:**
+    - One club and one tactic. The striker's estimates are the noisiest (one player).
+    - The app normalises every position's weights to 1, so ratings at different slots are on the same scale though a striker's attribute points are worth two to three times a defensive midfielder's. Comparisons across slots (a player's best slot, Contracts' worth, a candidate's headline slot) assume alike scales. Changing that would change what a rating means; left as a question, not a proposal.
 
 ### P2. Count Pressure and the weaker foot in the rating
 
@@ -61,6 +69,7 @@ Ordered by how much they would change the advice, largest first.
 - **More evidence (source 8, read from code):**
   - Pressure feeds a "nerves" term into every player's match-day modifier (a third to half a point on almost every mental and technical value from 1 to 20), has its own die, and appears again in the crowd term.
   - A strike on the weaker foot has its skill roll halved.
+- **More evidence (source 10):** Pressure +0.06* goals a season a level for the team and +0.13* for the striker (the only position confirmed). No weaker-foot attribute was in that test.
 
 ### P3. Cap a young player's reach below his potential
 
@@ -85,6 +94,7 @@ Ordered by how much they would change the advice, largest first.
   - 6: ±4 for the whole matchday squad made no clear difference over 8,000 matches per version.
   - 7: worth +7.4 and +2.8 points from 1 to 20.
   - 4 and 5: the mechanism, through the match-day form value.
+  - 10: Consistency 0 for the team; Important Matches +0.04* real points a season a level in one player, so four levels below 8 cost about 0.16 points a season.
 - **Now:** 25 points for Consistency under 8, 15 for Consistency 8, 20 for Important Matches under 8, and 20 and 15 in the loan review. Carried over from FM26, with no stated test.
 - **Change:**
   - **(a)** No points; keep them as cautions, as Scouting shows them. This is the closest to the evidence.
