@@ -2,6 +2,8 @@
 
 Date: 30 November 2026. The owner supplied a screenshot of an FM-Arena thread, the fourth for research documents to refine the app. It is Part 2 of a match-engine study by Right Mate. Part 1 is not in the research and was not seen. This report covers Part 2.
 
+**Update, 30 November 2026:** Part 3 is in `fm27-form-value-weight-by-match.md`. It finds that the split between Consistency and Important Matches is set match by match: Consistency dominates in cups and against weak sides, Important Matches in the league and against strong ones. It still does not measure how much either attribute is worth.
+
 ## Answer in short
 
 - **Before kick-off, each player draws a hidden form value for the match.** It is built from his Consistency and Important Matches, blended with a weight that depends on the match, plus random draws, and stored as a number from 1 to 57. It moves all his match attributes together: roughly ×0.92 to ×1.11 in the pair of packs studied. The higher the number, the worse he plays. [FM27-T]
@@ -111,7 +113,7 @@ Single packs are noisier. Against Real Madrid, 4-3-3 minus 4-2-3-1 came out at +
 ## 8. Evidence gaps
 
 - Part 1 of the study, not seen.
-- Part 3, promised: the weight of each attribute in the form value and how it changes with the competition and opponent.
+- Part 3 (now `fm27-form-value-weight-by-match.md`) gives the split between the two attributes by match, but not the size of either.
 - The two other per-player values, one of which moved the Leicester win rate by about 1 point.
 
 ## Sources
