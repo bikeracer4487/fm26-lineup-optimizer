@@ -104,6 +104,32 @@ import LineupEngine
         #expect(indices == indices.sorted())
     }
 
+    /// The league-points line comes from the engine's today lines and is the row's last (30 November 2026).
+    @Test func aCandidateRowHoldsTheLeaguePointsLineAtItsHeadlineAndOtherSlots() throws {
+        let t = try ScoutingSetup.ready()
+        try ScoutingSetup.paste(t)
+        let report = try ScoutingSetup.report(t.model)
+        let money = try #require(t.model.scoutingPaste).money
+        let sheet = ScoutingPresentation.candidatesSheet(report, order: .today, pasted: 6, money: money)
+        var seen = 0
+        for candidate in report.candidates {
+            let row = try #require(rows(sheet).first { $0.id == candidate.id })
+            if let headline = candidate.slots.first(where: { $0.slot == candidate.headline }), let results = headline.results {
+                #expect(row.todayLines.last == AdvisorText.resultsLine(results))
+                seen += 1
+            }
+            for other in candidate.slots where other.slot != candidate.headline {
+                guard let results = other.results else { continue }
+                let lines = try #require(row.otherSlots.first { $0.slot == other.slot }).lines
+                #expect(lines.contains(AdvisorText.resultsLine(results)))
+            }
+        }
+        #expect(seen > 0)
+        // The sample has candidates at a slot the test measured and at one it did not.
+        let figures = report.candidates.flatMap(\.slots).compactMap(\.results).map(\.figure)
+        #expect(figures.contains(.notMeasured) && figures.contains { $0 != .notMeasured })
+    }
+
     /// In the paste's own currency, and by the year whatever period FMRTE pasted it in (27 November 2026).
     @Test func moneyIsShownInThePastesOwnCurrencyByTheYear() throws {
         let t = try ScoutingSetup.ready()

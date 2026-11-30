@@ -192,7 +192,7 @@ import Testing
     func candidateSlot(_ slot: SlotID, _ level: CandidateLevel, margin: Double?) -> CandidateSlot {
         CandidateSlot(slot: slot, rating: 70, ipFamiliarity: 15, oopFamiliarity: 15, isSolid: true, level: level,
                       firstChoice: nil, secondChoice: nil, firstChoiceIsOutOfPosition: false, marginOverFirst: margin,
-                      stillWeakBy: nil, later: nil, laterAgainstWeakLine: nil, answers: [])
+                      stillWeakBy: nil, later: nil, laterAgainstWeakLine: nil, answers: [], results: nil)
     }
 
     func candidate(_ slots: [CandidateSlot], headline: SlotID?) -> Candidate {

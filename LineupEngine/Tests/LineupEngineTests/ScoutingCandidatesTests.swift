@@ -569,4 +569,57 @@ import Testing
         #expect(try JSONDecoder().decode(HiddenCandidate.self, from: JSONEncoder().encode(h)) == h)
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(HiddenCandidate.self, from: Data(#"{"name":"A"}"#.utf8)) }
     }
+
+    // MARK: What he would add in league points
+
+    @Test func aCandidateAtATestedSlotCarriesTheFigureAgainstTheFirstChoice() throws {
+        let players = try PlannerFixture.squad()
+        let pasted = candidate(.ST_C, level: 16)
+        let slot = try #require(today(pasted, players: players).first { $0.slot == .ST_C })
+        let first = try #require(slot.firstChoice)
+        let firstPlayer = try #require(players.first { $0.id == first.player })
+        let assignment = try #require(try tactic.assignments(catalog: catalog).first { $0.slot == .ST_C })
+        let expected = try ResultsWorth.figure(of: pasted, over: firstPlayer, in: assignment, parameters: .fm27)
+        let results = try #require(slot.results)
+        #expect(results.against == first.player && results.againstName == first.name && results.slot == .ST_C)
+        #expect(results.figure == expected && !results.isGoalkeeperSlot && !results.againstIsNextBest)
+        guard case .points(let points) = results.figure else { Issue.record("not measured"); return }
+        #expect(points > 0)
+    }
+
+    @Test func theGoalkeepersSlotIsToldAsSuch() throws {
+        let slot = try #require(today(candidate(.GK, level: 16), players: try PlannerFixture.squad()).first { $0.slot == .GK })
+        #expect(slot.results?.isGoalkeeperSlot == true)
+    }
+
+    @Test func aSlotWithNoFirstChoiceCarriesNoFigure() throws {
+        let slot = try #require(today(candidate(.D_L, level: 16), players: try firstElevenWithout(.D_L)).first { $0.slot == .D_L })
+        #expect(slot.firstChoice == nil && slot.results == nil)
+    }
+
+    @Test func anUntestedSlotIsNotMeasured() throws {
+        let slot = try #require(today(candidate(.D_L, level: 16), players: try PlannerFixture.squad()).first { $0.slot == .D_L })
+        #expect(slot.results?.figure == .notMeasured)
+    }
+
+    @Test func theFigureDoesNotChangeHisLevelOrTheOrder() throws {
+        let players = try PlannerFixture.squad()
+        let pasted = [candidate(.ST_C, level: 16), candidate(.D_L, level: 13), candidate(.ST_C, level: 12) { $0.name = "Other" }]
+        var emptied = EngineParameters.fm27
+        emptied.resultsWorthRules = Parameter(ResultsWorthRules(pointsPerLevel: [:]), .derived, source: "test")
+        func judged(_ parameters: EngineParameters) throws -> CandidatesReport {
+            try Scouting.candidates(pasted: pasted, held: players, ownClub: "Oxford City", tactic: tactic,
+                                    needs: needs(players), catalog: catalog, profile: profile, parameters: parameters)
+        }
+        let with = try judged(.fm27), without = try judged(emptied)
+        #expect(with.candidates.flatMap(\.slots).contains { $0.results?.figure != .notMeasured })
+        #expect(without.candidates.flatMap(\.slots).allSatisfy { $0.results == nil || $0.results?.figure == .notMeasured })
+        for order in CandidateOrder.allCases {
+            let a = with.groups(orderedBy: order), b = without.groups(orderedBy: order)
+            #expect(a.map { "\($0.part)\($0.slot?.rawValue ?? "")\($0.candidates.map(\.id.key))" }
+                    == b.map { "\($0.part)\($0.slot?.rawValue ?? "")\($0.candidates.map(\.id.key))" })
+        }
+        #expect(with.candidates.map { $0.slots.map(\.level) } == without.candidates.map { $0.slots.map(\.level) })
+        #expect(with.candidates.map(\.headline) == without.candidates.map(\.headline))
+    }
 }

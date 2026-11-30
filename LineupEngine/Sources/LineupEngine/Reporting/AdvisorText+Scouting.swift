@@ -188,6 +188,7 @@ extension AdvisorText {
                              + "for your outfield first choices.")
             }
         }
+        if let results = slot.results { lines.append(resultsLine(results)) }
         return lines
     }
 
@@ -216,7 +217,7 @@ extension AdvisorText {
 
     /// For a slot that is not his headline: his lines for today there, then, with a reach, one line for later.
     public static func otherSlotLines(_ slot: CandidateSlot) -> [String] {
-        var lines = todayLines(slot)
+        var lines = todayLines(slot)  // ends with the league-points line when there is one
         if let later = slot.later, let reach = reachAt(later) {
             lines.append("Later: " + lowerFirst(reach) + ".")
         } else if let weakLine = slot.laterAgainstWeakLine {

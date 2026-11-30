@@ -35,6 +35,24 @@ public struct WeakLineReach: Equatable, Sendable {
     }
 }
 
+/// What a player adds over another at a slot in league points a season (`ResultsWorth`), with what the line needs to
+/// name them.
+public struct ResultsComparison: Equatable, Sendable {
+    public let slot: SlotID
+    public let against: PlayerID
+    public let againstName: String
+    public let figure: ResultsFigure
+    public let isGoalkeeperSlot: Bool
+    /// Contracts only: he is first choice there and `against` is the next best.
+    public let againstIsNextBest: Bool
+
+    public init(slot: SlotID, against: PlayerID, againstName: String, figure: ResultsFigure, isGoalkeeperSlot: Bool,
+                againstIsNextBest: Bool) {
+        self.slot = slot; self.against = against; self.againstName = againstName; self.figure = figure
+        self.isGoalkeeperSlot = isGoalkeeperSlot; self.againstIsNextBest = againstIsNextBest
+    }
+}
+
 /// A pasted player at one slot he can play.
 public struct CandidateSlot: Equatable, Sendable {
     public let slot: SlotID
@@ -63,6 +81,9 @@ public struct CandidateSlot: Equatable, Sendable {
     /// slot where Depth would count him as cover (`Depth.isCover`); his level does not decide it. `betterPlayerLater`:
     /// a better-player need at the slot where his reach could pass the first choice.
     public let answers: Set<NeedAnswer>
+    /// What he would add over the first choice in league points a season, today; nil when the slot has no first choice.
+    /// It sorts nothing and changes no level.
+    public let results: ResultsComparison?
 
     /// His reach rating at the slot over what the first choice there is compared at, minus 1; nil without a reach or a
     /// first choice.
@@ -76,7 +97,8 @@ public struct CandidateSlot: Equatable, Sendable {
         CandidateSlot(slot: slot, rating: rating, ipFamiliarity: ipFamiliarity, oopFamiliarity: oopFamiliarity,
                       isSolid: isSolid, level: level, firstChoice: firstChoice, secondChoice: secondChoice,
                       firstChoiceIsOutOfPosition: firstChoiceIsOutOfPosition, marginOverFirst: marginOverFirst,
-                      stillWeakBy: stillWeakBy, later: later, laterAgainstWeakLine: weakLine, answers: answers)
+                      stillWeakBy: stillWeakBy, later: later, laterAgainstWeakLine: weakLine, answers: answers,
+                      results: results)
     }
 }
 
@@ -168,12 +190,23 @@ extension Scouting {
                              parameters: parameters) {
                 answers.insert(.moreDepth)
             }
+            var results: ResultsComparison?
+            if let first = rivals.first {
+                guard let firstPlayer = squad.first(where: { $0.id == first.player }) else {
+                    preconditionFailure("The first choice at \(slot.rawValue), \(first.name), is not in the staying squad; "
+                                        + "the elevens were built from it")
+                }
+                results = ResultsComparison(
+                    slot: slot, against: first.player, againstName: first.name,
+                    figure: try ResultsWorth.figure(of: candidate, over: firstPlayer, in: assignment, parameters: parameters),
+                    isGoalkeeperSlot: isGoalkeeperSlot(assignment), againstIsNextBest: false)
+            }
             slots.append(CandidateSlot(
                 slot: slot, rating: rating, ipFamiliarity: ip, oopFamiliarity: oop, isSolid: isSolid, level: level,
                 firstChoice: rivals.first, secondChoice: rivals.second,
                 firstChoiceIsOutOfPosition: needs.elevens.first.first { $0.slot == slot }?.isOutOfPosition == true,
                 marginOverFirst: rivals.first.map { rating / $0.rating - 1 }, stillWeakBy: stillWeakBy, later: nil,
-                laterAgainstWeakLine: nil, answers: answers))
+                laterAgainstWeakLine: nil, answers: answers, results: results))
         }
         return slots
     }

@@ -213,11 +213,11 @@ import Testing
     func candidateSlot(_ slot: SlotID = .D_L, level: CandidateLevel = .wouldStart, margin: Double? = 0.06,
                        first: Rival? = nil, solid: Bool = true, ip: Int = 15, oop: Int = 15, stillWeakBy: WeakGap? = nil,
                        later: SlotOutlook? = nil, outOfPosition: Bool = false,
-                       weakLine: WeakLineReach? = nil) -> CandidateSlot {
+                       weakLine: WeakLineReach? = nil, results: ResultsComparison? = nil) -> CandidateSlot {
         CandidateSlot(slot: slot, rating: 70, ipFamiliarity: ip, oopFamiliarity: oop, isSolid: solid, level: level,
                       firstChoice: margin == nil ? nil : (first ?? rival()), secondChoice: nil,
                       firstChoiceIsOutOfPosition: outOfPosition, marginOverFirst: margin, stillWeakBy: stillWeakBy,
-                      later: later, laterAgainstWeakLine: weakLine, answers: [])
+                      later: later, laterAgainstWeakLine: weakLine, answers: [], results: results)
     }
 
     func estimate() -> ReachEstimate {
@@ -416,5 +416,60 @@ import Testing
         #expect(AdvisorText.reachAgainst(short, at: .D_L)
                 == "His reach would rate about 112 at left back, which clears the line for a weak slot by rating, but his "
                     + "reach of about 72 ability is under it, about 83")
+    }
+
+    // MARK: The league-points line
+
+    func comparison(_ figure: ResultsFigure, slot: SlotID = .ST_C, against: String = "Fernando Forestieri",
+                    goalkeeper: Bool = false, nextBest: Bool = false) -> ResultsComparison {
+        ResultsComparison(slot: slot, against: id(against.lowercased()), againstName: against, figure: figure,
+                          isGoalkeeperSlot: goalkeeper, againstIsNextBest: nextBest)
+    }
+
+    @Test func theLeaguePointsLineReadsAsDesigned() {
+        #expect(AdvisorText.resultsLine(comparison(.points(1.8)))
+                == "Worth about +1.8 league points a season over Fernando Forestieri (FM27 measured on one tactic).")
+        #expect(AdvisorText.resultsLine(comparison(.points(-0.6), against: "Sam Reed"))
+                == "Worth about 0.6 league points a season less than Sam Reed (FM27 measured on one tactic).")
+        #expect(AdvisorText.resultsLine(comparison(.points(0), against: "Sam Reed"))
+                == "Worth about the same as Sam Reed in league points a season (FM27 measured on one tactic).")
+        #expect(AdvisorText.resultsLine(comparison(.notMeasured, slot: .D_L))
+                == "Not measured at left back: the FM27 test had no player there.")
+        #expect(AdvisorText.resultsLine(comparison(.points(1.2), slot: .GK, against: "Sam Reed", goalkeeper: true))
+                == "Worth about +1.2 league points a season over Sam Reed (FM27 measured on one goalkeeper).")
+        #expect(AdvisorText.resultsLine(comparison(.points(1.0), against: "Zac McEachran", nextBest: true))
+                == "Worth about +1.0 league points a season over Zac McEachran, the next best at striker (FM27 measured on one tactic).")
+        #expect(AdvisorText.resultsLine(comparison(.points(-0.6), against: "Zac McEachran", nextBest: true))
+                == "Worth about 0.6 league points a season less than Zac McEachran, the next best at striker (FM27 measured on one tactic).")
+        #expect(AdvisorText.resultsLine(comparison(.points(0), against: "Zac McEachran", nextBest: true))
+                == "Worth about the same as Zac McEachran, the next best at striker, in league points a season (FM27 measured on one tactic).")
+    }
+
+    @Test func aFigureThatRoundsToZeroNeverPrintsASign() {
+        for value in [0.04, -0.04, 0.0, -0.0] {
+            let line = AdvisorText.resultsLine(comparison(.points(value), against: "Sam Reed"))
+            #expect(line == "Worth about the same as Sam Reed in league points a season (FM27 measured on one tactic).")
+            #expect(!line.contains("+0.0") && !line.contains("0.0 league"))
+        }
+        // 0.05 rounds to 0.1 and 0.14 to 0.1: the line has a sign and one decimal.
+        #expect(AdvisorText.resultsLine(comparison(.points(0.14))).contains("+0.1 league points"))
+        #expect(AdvisorText.resultsLine(comparison(.points(-0.14))).contains(" 0.1 league points a season less than"))
+    }
+
+    @Test func todayAndOtherSlotLinesEndWithTheLineAndLaterHasNone() {
+        let results = comparison(.points(1.8), slot: .D_L, against: "Evan Humphries")
+        let with = candidateSlot(.D_L, results: results), without = candidateSlot(.D_L)
+        let line = AdvisorText.resultsLine(results)
+        #expect(AdvisorText.todayLines(with) == AdvisorText.todayLines(without) + [line])
+        #expect(AdvisorText.otherSlotLines(with) == AdvisorText.otherSlotLines(without) + [line])
+        #expect(AdvisorText.todayLines(without).allSatisfy { !$0.contains("league points") })
+    }
+
+    @Test func theLaterVerdictHasNoFigure() {
+        let results = comparison(.points(1.8), slot: .D_L, against: "Evan Humphries")
+        let slot = candidateSlot(.D_L, later: nil, results: results)
+        let pasted = Candidate(player: .fixture(name: "Pasted"), slots: [slot], headline: .D_L, headlineAnswer: nil,
+                               part: .rest, outlook: nil, isAgeNamed: false, cautions: [], basis: .fm27Measured)
+        #expect(AdvisorText.laterLines(pasted).allSatisfy { !$0.contains("league points") })
     }
 }
