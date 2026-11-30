@@ -280,4 +280,12 @@ import Testing
         #expect(high.score == 20)
         #expect(abs(high.ceiling - 96.25) < 1e-9)
     }
+
+    @Test func aCapWithNoChanceInTheRowIsNeverLikely() throws {
+        // Score 1's row is 30, 60, 5, 5, 0: above 85% of his potential the counted caps are 95% and 100%, and 100% has none.
+        let player = ceilingPlayer(professionalism: 1, ambition: 1, determination: 1, ability: 90)
+        let result = try ceilingEstimate(player, facilities: 1)
+        #expect(result.score == 1)
+        #expect(sameCaps(result.likelyCaps, [(share: 0.95, ability: 95)]))
+    }
 }

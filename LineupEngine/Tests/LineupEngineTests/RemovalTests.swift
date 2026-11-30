@@ -1361,6 +1361,30 @@ import Testing
         #expect(AdvisorText.why(first19.action, for: first19) == "He is first choice here.")
     }
 
+    /// With the tier table in force (`fm27`; the rest of this suite uses the no-ceiling set): a prospect whose potential
+    /// only just makes the second eleven stops short of it at his ceiling, so he is a backup to watch, not one to loan
+    /// for matches; one with room to spare is advised as before.
+    @Test func aCeilingBelowWhatMakesTheSecondElevenTakesTheLoanAwayAndRoomToSpareKeepsIt() throws {
+        var real = parameters
+        real.growthRules = EngineParameters.fm27.growthRules
+        let just = try makingPotential()
+        let near = try prospect(age: 19, months: 24)
+        #expect(near.potentialAbility == just)
+        // Without the table he reaches his potential and is loaned for matches.
+        let free = try advice(near)
+        try #require(free.outlook?.level == .couldMakeSecond)
+        #expect(free.action == .loanForMatches)
+        // With it his ceiling is about 87% of his potential: cover at best, watched.
+        let capped = try advice(near, parameters: real)
+        #expect(capped.outlook?.level == .couldBeCover)
+        #expect(capped.action == .monitor && capped.watchReason == .notWorthDeveloping)
+        // With room to spare his ceiling still makes the second eleven, and the advice is unchanged.
+        let roomy = youngster("Roomy", age: 19, potentialAbility: just * 2) { $0.monthsLeft = 24 }
+        let kept = try advice(roomy, parameters: real)
+        #expect(kept.outlook?.level == .couldMakeSecond || kept.outlook?.level == .couldPassFirst)
+        #expect(kept.action == .loanForMatches)
+    }
+
     @Test func aYoungFirstChoiceIsWorthDevelopingWhateverHisOtherSlot() throws {
         // First choice at left back, and retraining at left attacking midfield, where at familiarity 1 his reach is below
         // the bar: his outlook's level is markedly lower, but a first choice is worth developing.

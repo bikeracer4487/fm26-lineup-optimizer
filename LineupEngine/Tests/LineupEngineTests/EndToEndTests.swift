@@ -642,7 +642,7 @@ import Testing
         #expect(belowTheBar >= 3)
         #expect(notWorth >= 3)
         // The U21 18-year-old, who stands in goal in the second eleven out of position (the club has one goalkeeper) and
-        // could make the second eleven at his own position, is watched because he is needed as cover.
+        // whose ceiling leaves him cover at his own position, is watched because he is needed as cover.
         let eighteen = try #require(young.first { $0.squad == .u21 && $0.age == 18 })
         let watched = try #require(removal.advice.first { $0.player == eighteen.id })
         #expect(watched.tier == .second(.GK) && watched.watchReason == .neededForCover)

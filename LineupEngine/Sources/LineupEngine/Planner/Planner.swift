@@ -355,7 +355,7 @@ public struct Planner: Sendable {
     /// injured players kept in. Tiers ignore fitness, so the outlooks hold for the whole plan. Throws as
     /// `Development.outlooks` and `SquadTiers.compute` do.
     func developmentOutlooks(for fixture: Fixture, players: [Player], ownClub: String?,
-                             retraining: [Retraining], growth: GrowthContext = .unknown) throws -> [PlayerID: Outlook] {
+                             retraining: [Retraining], growth: GrowthContext) throws -> [PlayerID: Outlook] {
         let tiers = try squadTiers(for: fixture, players, ownClub: ownClub, ignoringInjuries: true)
         let assignments = try fixture.tactic.assignments(catalog: catalog)
         return try Development.outlooks(players: players, ownClub: ownClub, assignments: assignments, tiers: tiers,

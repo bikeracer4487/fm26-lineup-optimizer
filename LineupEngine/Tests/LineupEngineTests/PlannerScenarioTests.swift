@@ -186,27 +186,32 @@ import Testing
         #expect(off.fixtures.allSatisfy { $0.lineup.picks.allSatisfy { !$0.adjustments.contains { $0.kind == .development } } })
     }
 
-    @Test func theGrowthContextOfARequestReachesTheOutlooks() throws {
+    @Test func aStalledProspectLosesTheFavourAndAGrowingOneKeepsIt() throws {
+        // The first-choice striker is injured, so the second-choice striker and the prospect (rating about 5% under him,
+        // within what the favours overturn) compete in a low fixture. Tiers keep injured players in, so the outlooks
+        // are those of the full squad: with room to grow he could pass the first choice and is favoured; stalled his
+        // reach is his ability, which only covers the second choice, and no favour is given.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 14, attributes: [.professionalism: 1],
-                                      familiarity: [.striker: 15], currentAbility: 100, potentialAbility: 130)
+        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 12, attributes: [.professionalism: 20],
+                                      familiarity: [.striker: 15], currentAbility: 60, potentialAbility: 160)
         players.append(prospect)
+        players = changing(players, .ST_C) { $0.isInjured = true }
+        let low = fixture("l", .low, day: 4)
+        func planned(_ growth: GrowthContext) throws -> Pick {
+            let request = PlanRequest(fixtures: [low], players: players, ownClub: "Oxford City", asOf: day0, confirmed: [],
+                                      retraining: [], settings: PlanSettings(savingPlayers: 0), growth: growth)
+            return try #require(pick(try planner.plan(request).fixtures[0], .ST_C))
+        }
+        let growing = try planned(.unknown)
+        #expect(growing.player == prospect.id)
+        #expect(!growing.adjustments.isEmpty)
         let stall = GrowthStall(capShare: 0.7, isAtCap: true, since: day0.adding(days: -200))
-        let context = GrowthContext(trainingFacilities: nil, trends: [prospect.id: .stalled(stall)])
-        let request = PlanRequest(fixtures: [fixture("l", .low, day: 4)], players: players, ownClub: "Oxford City",
-                                  asOf: day0, confirmed: [], retraining: [], settings: .standard, growth: context)
-        #expect(request.growth == context)
+        let stalled = try planned(GrowthContext(trainingFacilities: nil, trends: [prospect.id: .stalled(stall)]))
+        #expect(stalled.player == id(.ST_C, "second"))
+        #expect(stalled.adjustments.isEmpty)
+        // A request with no context carries none.
         #expect(PlanRequest(fixtures: [], players: [], ownClub: nil, asOf: day0, confirmed: [], retraining: [],
                             settings: .standard).growth == .unknown)
-        // The planner hands what it is given to the outlooks.
-        let fixture = request.fixtures[0]
-        let stalled = try planner.developmentOutlooks(for: fixture, players: players, ownClub: "Oxford City",
-                                                      retraining: [], growth: request.growth)
-        #expect(stalled[prospect.id]?.estimate.stall == stall)
-        #expect(stalled[prospect.id]?.estimate.reach == 100)
-        let unknown = try planner.developmentOutlooks(for: fixture, players: players, ownClub: "Oxford City", retraining: [])
-        #expect(unknown[prospect.id]?.estimate.stall == nil)
-        #expect((unknown[prospect.id]?.estimate.reach ?? 0) > 100)
     }
 
     @Test func withDevelopmentOffAYoungPlayerMissingAPersonalityValueDoesNotStopThePlan() throws {
@@ -248,7 +253,7 @@ import Testing
         players.append(young)
         let low = fixture("l", .low, day: 0)
         func outlook(_ squad: [Player]) throws -> Outlook {
-            try #require(try planner.developmentOutlooks(for: low, players: squad, ownClub: "Oxford City", retraining: [])[young.id])
+            try #require(try planner.developmentOutlooks(for: low, players: squad, ownClub: "Oxford City", retraining: [], growth: .unknown)[young.id])
         }
         let fit = try outlook(players)
         let level = try #require(fit.level)
@@ -287,7 +292,7 @@ import Testing
         players.append(young)
         let low = fixture("l", .low, day: 0)
         let outlook = try #require(try planner.developmentOutlooks(for: low, players: players, ownClub: "Oxford City",
-                                                                   retraining: [])[young.id])
+                                                                   retraining: [], growth: .unknown)[young.id])
         try #require(outlook.isMarkedlyLower)
         try #require(try tiers(players).tier(of: young.id) == .first(.ST_C))
 
@@ -342,7 +347,7 @@ import Testing
     /// His rating at striker as a share of the first choice's, after checking that he is a successor there.
     func successorShare(_ young: Player, in players: [Player]) throws -> Double {
         let outlooks = try planner.developmentOutlooks(for: fixture("m", .medium, day: 0), players: players,
-                                                       ownClub: "Oxford City", retraining: [])
+                                                       ownClub: "Oxford City", retraining: [], growth: .unknown)
         let striker = try #require(outlooks[young.id]?.slots.first { $0.slot == .ST_C })
         try #require(striker.firstChoice?.player == id(.ST_C))
         try #require(striker.band == .close || striker.band == .onCourse)
@@ -402,7 +407,7 @@ import Testing
         loanee.club = "Elsewhere FC"
         let players = try PlannerFixture.squad(first: 14, second: 12) + [loanee]
         let outlooks = try planner.developmentOutlooks(for: fixture("m", .medium, day: 0), players: players,
-                                                       ownClub: "Oxford City", retraining: [])
+                                                       ownClub: "Oxford City", retraining: [], growth: .unknown)
         #expect(outlooks[loanee.id] == nil)
         let settings = PlanSettings(savingPlayers: 0)
         for importance in [Importance.medium, .low, .sharpness] {
@@ -489,7 +494,7 @@ import Testing
         }
         try #require(shares[0] > shares[1] && shares[1] > shares[2] && shares[2] > 1 / 1.05 && shares[0] < 1)
         let outlooks = try planner.developmentOutlooks(for: fixture("m", .medium, day: 0), players: players,
-                                                       ownClub: "Oxford City", retraining: [])
+                                                       ownClub: "Oxford City", retraining: [], growth: .unknown)
         for (player, slot) in [(closest, SlotID.ST_C), (next, .D_L), (furthest, .AM_C)] {
             let band = try #require(outlooks[player.id]?.slots.first { $0.slot == slot }?.band)
             try #require(band == .close || band == .onCourse)
@@ -569,7 +574,7 @@ import Testing
         let slots = try [tactic, target].map { tactic in
             try #require(try planner.developmentOutlooks(
                 for: Fixture(id: FixtureID("x"), date: day0, opponent: "X", importance: .low, tactic: tactic),
-                players: players, ownClub: "Oxford City", retraining: [])[young]).slots.map(\.slot)
+                players: players, ownClub: "Oxford City", retraining: [], growth: .unknown)[young]).slots.map(\.slot)
         }
         #expect(slots == [[.ST_C], [.ST_L]])
         let mixed = [tactic, target, tactic, target, tactic]

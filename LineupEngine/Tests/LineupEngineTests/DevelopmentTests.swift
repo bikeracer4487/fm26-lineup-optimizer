@@ -650,7 +650,7 @@ import Testing
     /// The young player's outlook at left back, rated 50 at an ability of 30 with `potential`, aged 18, behind `first`
     /// rated `firstRating` and, when given, `second` rated `secondRating`. His reach rating is (70 + potential) ÷ 2.
     func outlookBehind(potential: Int, first: Player, firstRating: Double, second: Player? = nil,
-                       secondRating: Double = 0) throws -> SlotOutlook {
+                       secondRating: Double = 0, parameters: EngineParameters? = nil) throws -> SlotOutlook {
         let young = player("Young", age: 18, current: 30, potential: potential, slots: [.D_L])
         var ratings: [(Player, SlotID, Double)] = [(first, .D_L, firstRating), (young, .D_L, 50)]
         var seconds: [SlotID: Player] = [:]
@@ -659,7 +659,7 @@ import Testing
             seconds[.D_L] = second
         }
         let found = try outlooks([first, young] + (second.map { [$0] } ?? []),
-                                 tiers(first: [.D_L: first], second: seconds, ratings: ratings))
+                                 tiers(first: [.D_L: first], second: seconds, ratings: ratings), parameters: parameters)
         return try #require(slot(found[young.id], .D_L))
     }
 
@@ -672,6 +672,26 @@ import Testing
         let short = try outlookBehind(potential: 90, first: veteran("First Choice", ability: 91), firstRating: 60)
         #expect(short.reachRating == 80 && short.firstChoice?.ability == 91)
         #expect(short.level == .couldMakeSecond && short.band == .notExpected)
+    }
+
+    /// With the tier table in force (`fm27`, not the no-ceiling set the rest of this suite uses): his ceiling, not his
+    /// potential, is what is set against the first choice's ability.
+    @Test func aCeilingBelowTheFirstChoicesAbilityDoesNotPassHimAndOneAboveItDoes() throws {
+        var real = parameters
+        real.growthRules = EngineParameters.fm27.growthRules
+        let first = veteran("First Choice", ability: 85)
+        // Professionalism 20, Ambition and Determination 10, facilities not typed: a score of 11.83, a ceiling of about
+        // 87% of his potential. A potential of 90 reaches 78.7 and falls short of 85, though 90 is above it.
+        let short = try outlookBehind(potential: 90, first: first, firstRating: 60, parameters: real)
+        #expect(short.firstChoice?.comparedAbility == 85)
+        // The level reads the reach; the band still reads his potential (90, above 85), so it is not asserted here.
+        #expect(short.level == .couldMakeSecond)
+        // Without the table the same player reaches his potential and passes.
+        let free = try outlookBehind(potential: 90, first: first, firstRating: 60)
+        #expect(free.level == .couldPassFirst)
+        // A potential of 100 reaches 87.5 with the table, above 85: passed, and not "not expected".
+        let clear = try outlookBehind(potential: 100, first: first, firstRating: 60, parameters: real)
+        #expect(clear.level == .couldPassFirst)
     }
 
     @Test func aReachBelowTheSecondChoicesAbilityDoesNotMakeTheSecondEleven() throws {

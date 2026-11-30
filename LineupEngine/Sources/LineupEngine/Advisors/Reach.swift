@@ -26,7 +26,7 @@ public struct ReachEstimate: Equatable, Sendable {
     /// The personality-and-facilities score (1 to 20) the ceiling was read at; nil when he has stalled or is at or past
     /// his potential.
     public let score: Double?
-    /// The two likeliest caps the row of his score counts, likeliest first (`share` of his potential, and the ability
+    /// The two likeliest caps the row of his score counts that have a chance, likeliest first (`share` of his potential, and the ability
     /// that is); empty when he has stalled or is at or past his potential.
     public let likelyCaps: [(share: Double, ability: Double)]
     /// The context had no training facilities, so `neutralFacilities` was used for the score.
@@ -158,7 +158,8 @@ public enum Reach {
         // Rounded half up, so a score of 13.5 reads the row of 14.
         let nearest = Int(score.rounded(.toNearestOrAwayFromZero))
         // Stable sort: on a tie in chance the lower cap, which comes first, stays first.
-        let likeliest = counted(nearest).enumerated()
+        // A cap with no chance in the row is never likely.
+        let likeliest = counted(nearest).enumerated().filter { $0.element.chance > 0 }
             .sorted { $0.element.chance != $1.element.chance ? $0.element.chance > $1.element.chance : $0.offset < $1.offset }
             .prefix(2)
             .map { (share: $0.element.cap, ability: $0.element.cap * potential) }
