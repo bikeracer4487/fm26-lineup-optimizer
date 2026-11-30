@@ -623,7 +623,7 @@ import Testing
     }
 
     @Test func aWeakerFootWithTooFewSlopesNamesItsSection() {
-        expectMalformed("weakerFoot", detail: "weakerFoot 4 slopes for 5 bands in weakerFoot") {
+        expectMalformed("weakerFoot", detail: "the weaker foot 4 slopes for 5 bands in weakerFoot") {
             try loadFour { object in
                 var foot = object["weakerFoot"] as! [String: Any]
                 foot["slopesPerPoint"] = [0.0, 0.55, 0.25, 0.20]

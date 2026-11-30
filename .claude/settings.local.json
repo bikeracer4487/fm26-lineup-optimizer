@@ -25,6 +25,9 @@
       "Bash(\"/Users/Douglas.Mason/Library/Application Support/Sports Interactive/Football Manager 26/cloud/games/Brixham3.fm\" )"
     ],
     "deny": [],
-    "ask": []
+    "ask": [],
+    "additionalDirectories": [
+      "/Users/Douglas.Mason/Github/Fm-Match-Lab"
+    ]
   }
 }

@@ -321,10 +321,12 @@ public struct RatingProfile: Sendable {
                 + "customizable-tactics), for every attribute and position Purity's outfield campaign did not measure; "
                 + "owner's decision of 13 November 2026 to fill FM27 gaps from FM26 research; spec 8.4"),
             ("fm26EmphasisShare", .derived,
-             "spec 8.4; with the cap, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
+             "spec 8.4, the engine-tests profile's share of 0.5 carried into this profile for the seven positions Purity "
+                + "had no player at; with the cap, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
                 + "\(1 - file.fm26Emphasis.share + file.fm26Emphasis.share * file.fm26Emphasis.cap)"),
             ("fm26EmphasisCap", .derived,
-             "spec 8.4; with the share, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
+             "spec 8.4, the engine-tests profile's cap of 2 carried into this profile for the seven positions Purity "
+                + "had no player at; with the share, it keeps every FM26 multiplier between \(1 - file.fm26Emphasis.share) and "
                 + "\(1 - file.fm26Emphasis.share + file.fm26Emphasis.share * file.fm26Emphasis.cap)"),
         ]
         return RatingProfile(
@@ -470,7 +472,7 @@ public struct RatingProfile: Sendable {
         let bands = try checkedBands(bands, in: r)
         guard perPoint.count == bands.count else {
             throw CatalogError.malformed(
-                reason: "\(r.subject) gives \(name) \(perPoint.count) slopes for \(bands.count) bands in \(section)")
+                reason: "\(r.subject) gives \(name == section ? "the weaker foot" : name) \(perPoint.count) slopes for \(bands.count) bands in \(section)")
         }
         guard perPoint.allSatisfy({ $0 >= 0 }) else {
             throw CatalogError.malformed(reason: "\(r.subject) gives \(name) a negative slope")

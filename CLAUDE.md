@@ -60,7 +60,7 @@ Test it with:
 
 Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 1,981 tests and takes about a minute.
 
-Try it on the captured squad (`select` prints the lineup with reasons; add `--profile both` to compare rating profiles, or `--profile compare` to compare the standard (the four-tactic profile since 30 November 2026) with the engine-tests one; `--profile fm27` is the standard, `--profile engine-tests` the old one and list the ratings that move most):
+Try it on the captured squad (`select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026), `engine-tests` the old one, `carried-over`, `both` (the standard and carried-over, compared) or `compare` (the standard and engine-tests, compared, with the ratings that move most):
 
     cd LineupEngine && swift run -q lineup-cli select \
       --grids Tests/LineupEngineTests/Fixtures/captures/first-team.grids.json \

@@ -115,10 +115,14 @@ import Testing
 
         let high = try #require(ordered.firstIndex { $0.importance == .high })
         let strength = plan.fixtures.map { $0.lineup.picks.reduce(0.0) { $0 + $1.rating.value } }
-        // Under the engine-tests profile the high fixture was the strongest of the five. Under the standard the first
-        // (low) fixture totals 3.8 points more, 0.35%: Ewan Clark, whom the standard rates higher at left attacking
-        // midfield, starts it and is not in the high fixture's eleven, where Dillon De Silva takes the slot. Every other
-        // fixture is under the high one.
+        // The total is of full-fitness ratings, a rough measure: the planner maximises match-day value, not this sum.
+        // Under both profiles the first (low) and the high fixture field the same elevens (Clark at left attacking
+        // midfield and De Silva at right in the first; De Silva at left and Brayden Daniel at right, Clark left out, in
+        // the high one). Only the two wingers' ratings moved under the standard: Clark at left attacking midfield 104.9
+        // to 106.4, Daniel at right 105.1 to 102.6. The high fixture led by 0.2 (Daniel 105.1 against Clark 104.9) and
+        // now trails by 3.8 (106.4 less 102.6). Clark is out of the high fixture because he is short of sharpness, starts
+        // the first for minutes, then stands in goal on 17 November (the club's only goalkeeper is injured), and by
+        // 21 November his fitness puts his value below Daniel's. Every other fixture is under the high one.
         for (index, total) in strength.enumerated() where index != 0 {
             #expect(strength[high] >= total, "\(ordered[index].id.raw) totals \(total), more than the high fixture's \(strength[high])")
         }
