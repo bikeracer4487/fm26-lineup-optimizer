@@ -46,7 +46,8 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Who is worth renewing: `plans/2026-11-27-fm27-renewal-worth.md`, `specs/2026-11-27-fm27-renewal-worth-design.md`
 - The goalkeeper's rating (28 November 2026, no plan): `docs/notes/history.md`
 - Lists that froze while scrolling (29 November 2026, no plan): `docs/notes/history.md`
-- Forum research (30 November 2026, no plan, nothing built): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`, to be planned in a later session
+- Forum research (30 November 2026): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`
+- Changes from the forum research (planned, nothing built): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
 
 ## New code: `LineupEngine/`
 
@@ -165,7 +166,7 @@ Rules for the app:
 
 The owner supplies forum threads as long screenshots to be turned into research documents. The copy attached to the conversation is shrunk too small to read; the full-size file is in `~/Downloads` (`screenshot-<date>-<time>.png`). Read it with `tools/read_screenshot.swift` into the scratchpad, check every number, table and list against the image, and watch for a capture that repeats the page from the top. Keep the transcript out of the repository, since forum posts are not ours to publish: the document summarises them, quotes briefly and says what was not seen. The first was `docs/Research/fm27-progression-tier-ca-cap.md` (30 November 2026).
 
-Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026, to be gone through together when every thread is in. Add to it with each new research document; build nothing from it until the owner decides.
+Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026, to be gone through together when every thread is in. Add to it with each new research document. The owner went through it on 30 November 2026: what he decided is in the design above, and the plan builds it.
 
 ## Old code: reference only
 

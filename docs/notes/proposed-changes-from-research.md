@@ -1,5 +1,7 @@
 # Proposed changes to the app from the forum research
 
+**Gone through with the owner on 30 November 2026.** He took up all ten proposals, kept every position on one rating scale (Q2), left Q1 open, and added a league-points figure on Scouting and Contracts. What was decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md`, which wins over this list where they differ; the plan is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Nothing is built yet. The list below is as it stood before that session.
+
 Started and finished on 30 November 2026, at the owner's request. The owner sent ten FM-Arena threads (screenshots, one with a workbook), each written up as a research document in `docs/Research/`. Every app change they suggest is recorded here, to be gone through together. **The research is complete. Nothing here is built or decided.** Each proposal names its evidence, what it would change on the owner's screens, and what is still open. Every proposal is the owner's to accept, change or turn down.
 
 ## For the planning session
