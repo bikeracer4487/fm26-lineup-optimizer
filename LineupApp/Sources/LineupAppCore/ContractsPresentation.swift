@@ -33,6 +33,9 @@ public struct ContractRow: Equatable, Identifiable, Sendable {
     /// The engine's sentence on his worth against the first eleven's standard (`AdvisorText.worthLine`), for a player
     /// in the list; nil when he has no worth, when his reasons already say it, and for a player not in the list.
     public let worthLine: String?
+    /// The engine's sentence on what he adds over the best other player at his worth's slot, in league points a season
+    /// (`AdvisorText.resultsLine`), in all three lists; nil when he has no figure.
+    public let resultsLine: String?
     /// The engine's sentence for each reason the tool does not recommend renewing him, in its order, the one that says
     /// to sign a replacement first left out; empty for a player it recommends and for one not being renewed.
     public let reasonLines: [String]
@@ -201,6 +204,7 @@ public enum ContractsPresentation {
                 id: entry.player, name: entry.name, detailsText: details(entry),
                 standingLine: AdvisorText.standingLine(entry), timingLine: AdvisorText.timingLine(entry),
                 timingIsCaution: timingIsCaution, worthLine: worthLine(entry),
+                resultsLine: entry.results.map(AdvisorText.resultsLine),
                 // Renewed at his choice, he is not going: no replacement to sign first.
                 reasonLines: reasons.lines, replaceFirstText: entry.isWanted ? nil : reasons.replaceFirst,
                 wantedLine: entry.isWanted ? AdvisorText.listedAtYourChoice : nil,
@@ -214,7 +218,8 @@ public enum ContractsPresentation {
             let reasons = withReasons ? AdvisorText.contractReasonLines(entry) : (lines: [], replaceFirst: nil)
             return ContractRow(id: entry.player, name: entry.name, detailsText: details(entry),
                                standingLine: AdvisorText.standingLine(entry), timingLine: nil, timingIsCaution: false,
-                               worthLine: nil, reasonLines: reasons.lines, replaceFirstText: reasons.replaceFirst,
+                               worthLine: nil, resultsLine: entry.results.map(AdvisorText.resultsLine),
+                               reasonLines: reasons.lines, replaceFirstText: reasons.replaceFirst,
                                wantedLine: nil, guideLines: [], figureLabel: figureLabel, figureText: "",
                                figureEnteredText: nil, cautionVerdictLine: nil, verdictLines: [])
         }

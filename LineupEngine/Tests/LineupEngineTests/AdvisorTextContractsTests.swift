@@ -19,8 +19,15 @@ import Testing
     func entry(part: ContractPart = .lastYear, standing: ContractStanding, action: RemovalAction? = nil,
                approachableFrom: Day? = nil, reasons: [ContractReason] = []) -> ContractEntry {
         ContractEntry(player: PlayerID(key: "a"), name: "A", part: part, ends: nil, approachableFrom: approachableFrom,
-                      standing: standing, action: action, tier: .neither, slot: nil, presentWagePerWeek: 0, worth: nil,
+                      standing: standing, action: action, tier: .neither, slot: nil, presentWagePerWeek: 0, worth: nil, results: nil,
                       reasons: reasons, isWanted: false)
+    }
+
+    @Test func theFigureOnAnEntryReadsNextBestForAFirstChoice() {
+        let results = ResultsComparison(slot: .ST_C, against: PlayerID(key: "z"), againstName: "Zac McEachran",
+                                        figure: .points(1.0), isGoalkeeperSlot: false, againstIsNextBest: true)
+        #expect(AdvisorText.resultsLine(results)
+                == "Worth about +1.0 league points a season over Zac McEachran, the next best at striker (FM27 measured on one tactic).")
     }
 
     @Test func fixedLines() {

@@ -182,6 +182,9 @@ private struct ContractRowView: View {
                 if let worth = row.worthLine {
                     InkLines(lines: [worth])
                 }
+                if let results = row.resultsLine {
+                    InkLines(lines: [results])
+                }
                 InkLines(lines: row.guideLines)
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
                     FieldLabel(text: row.figureLabel)
@@ -263,6 +266,9 @@ private struct NotRecommended: View {
                             }
                             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                                 InkLines(lines: [row.standingLine])
+                                if let results = row.resultsLine {
+                                    InkLines(lines: [results])
+                                }
                                 ContractReasons(row: row)
                             }
                             .padding(.leading, Theme.Contracts.rowIndent)
@@ -324,8 +330,13 @@ private struct NotRenewing: View {
                                     .fixedSize()
                                     .accessibilityLabel(ContractsPresentation.showAgainLabel(row.name))
                             }
-                            InkLines(lines: [row.standingLine])
-                                .padding(.leading, Theme.Contracts.rowIndent)
+                            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                                InkLines(lines: [row.standingLine])
+                                if let results = row.resultsLine {
+                                    InkLines(lines: [results])
+                                }
+                            }
+                            .padding(.leading, Theme.Contracts.rowIndent)
                         }
                         .padding(.vertical, Theme.Spacing.m)
                     }

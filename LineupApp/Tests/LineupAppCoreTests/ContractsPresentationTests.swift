@@ -103,6 +103,21 @@ import LineupEngine
         #expect(sheet.rows.first?.worthLine == "Ability 109, could reach about 119 (this tool's estimate): that would rate 24.6% above the average of your first eleven by ability, at goalkeeper.")
     }
 
+    @Test func everyRowInAllThreeListsCarriesTheEnginesResultsLine() throws {
+        let model = try ContractsSample.filled()
+        let report = try ContractsSample.report(model)
+        let sheet = try ContractsSample.sheet(model)
+        let pairs: [(ContractRow, ContractEntry)] = Array(zip(sheet.rows, report.listed))
+            + Array(zip(sheet.notRecommended, report.notRecommended)) + Array(zip(sheet.dismissed, report.dismissed))
+        var withLine = 0
+        for (row, entry) in pairs {
+            #expect(row.resultsLine == entry.results.map(AdvisorText.resultsLine), Comment(rawValue: row.name))
+            if row.resultsLine != nil { withLine += 1 }
+        }
+        #expect(withLine > 0)
+        #expect(!sheet.rows.isEmpty && !sheet.notRecommended.isEmpty && !sheet.dismissed.isEmpty)
+    }
+
     @Test func theNotRecommendedRowsCarryTheirReasonsAndNoWageLines() throws {
         let model = try ContractsSample.filled()
         let report = try ContractsSample.report(model)

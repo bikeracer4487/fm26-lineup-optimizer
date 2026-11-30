@@ -118,6 +118,95 @@ import Testing
         (report.listed + report.notRecommended + report.dismissed).map(\.player)
     }
 
+    // MARK: What a player adds, in league points
+
+    /// The figure `who` should carry at `slot`: against the first player in depth's order other than him.
+    func expectedResults(_ who: PlayerID, at slot: SlotID, in players: [Player]) throws -> ResultsComparison? {
+        let options = try #require(try depth(players).slots.first { $0.slot == slot }).options
+        guard let other = options.first(where: { $0.player != who }) else { return nil }
+        let a = try #require(players.first { $0.id == who }), b = try #require(players.first { $0.id == other.player })
+        return ResultsComparison(
+            slot: slot, against: other.player, againstName: other.name,
+            figure: try ResultsWorth.figure(of: a, over: b, in: assignment(slot), parameters: parameters),
+            isGoalkeeperSlot: slot == .GK, againstIsNextBest: options.first?.player == who)
+    }
+
+    @Test func aFirstChoiceIsMeasuredAgainstTheNextBest() throws {
+        let first = id(.ST_C, "first")
+        let players = try squad(changing: first) { $0.monthsLeft = 10 }
+        let options = try #require(try depth(players).slots.first { $0.slot == .ST_C }).options
+        try #require(options.count >= 2 && options[0].player == first)
+        let r = try report(players)
+        let e = try #require(entry(first, in: r))
+        let results = try #require(e.results)
+        #expect(results.slot == .ST_C && results.against == options[1].player && results.againstName == options[1].name)
+        #expect(results.againstIsNextBest && !results.isGoalkeeperSlot)
+        #expect(results == (try expectedResults(first, at: .ST_C, in: players)))
+        guard case .points = results.figure else { Issue.record("a striker is measured"); return }
+    }
+
+    @Test func anotherPlayerIsMeasuredAgainstTheFirstChoice() throws {
+        let first = id(.ST_C, "first"), second = id(.ST_C, "second")
+        let players = try squad(changing: second) { $0.monthsLeft = 10 }
+        let options = try #require(try depth(players).slots.first { $0.slot == .ST_C }).options
+        try #require(options.first?.player == first)
+        let r = try report(players)
+        let e = try #require(entry(second, in: r) ?? notRecommended(second, in: r))
+        let results = try #require(e.results)
+        #expect(results.slot == e.worth?.slot && results.against == first && !results.againstIsNextBest)
+        #expect(results == (try expectedResults(second, at: .ST_C, in: players)))
+        guard case .points(let points) = results.figure else { Issue.record("a striker is measured"); return }
+        // A second choice is behind the first, so he would add less than nothing over him.
+        #expect(points < 0)
+    }
+
+    @Test func nobodyElseAtTheSlotGivesNoFigure() throws {
+        let only = id(.ST_C, "first")
+        // The striker's second choice is gone, so nobody else is listed at the slot.
+        let players = try squad(changing: only) { $0.monthsLeft = 10 }.filter { $0.id != id(.ST_C, "second") }
+        let options = try #require(try depth(players).slots.first { $0.slot == .ST_C }).options
+        try #require(options.map(\.player) == [only])
+        let r = try report(players)
+        let e = try #require(entry(only, in: r) ?? notRecommended(only, in: r))
+        #expect(e.worth?.slot == .ST_C)
+        #expect(e.results == nil)
+        // Another slot of the same squad still has its figure.
+        let other = id(.AM_C, "first")
+        let both = try squad(changing: [only: { $0.monthsLeft = 10 }, other: { $0.monthsLeft = 10 }])
+            .filter { $0.id != id(.ST_C, "second") }
+        let r2 = try report(both)
+        #expect(try #require(entry(other, in: r2) ?? notRecommended(other, in: r2)).results != nil)
+    }
+
+    @Test func noWorthGivesNoFigure() throws {
+        let nowhere = player("Nowhere")
+        let r = try report(try squad([nowhere]))
+        let e = try #require(notRecommended(nowhere.id, in: r))
+        #expect(e.worth == nil && e.results == nil)
+    }
+
+    @Test func theFigureMovesNoPlayerBetweenListsAndReordersNone() throws {
+        let players = try squad(changing: [id(.ST_C, "first"): { $0.monthsLeft = 10 },
+                                           id(.ST_C, "second"): { $0.monthsLeft = 4 },
+                                           id(.AM_C, "first"): { $0.monthsLeft = 8 },
+                                           id(.GK, "first"): { $0.monthsLeft = 11 }])
+        let r = try report(players, dismissed: [id(.GK, "first")])
+        // The lists' order is the worth's, then the end day, as before the figure.
+        let shares = r.listed.compactMap { $0.worth?.share }
+        #expect(shares == shares.sorted(by: >))
+        // Every player in a list carries the figure `expectedResults` gives, whichever list he is in.
+        for e in r.listed + r.notRecommended + r.dismissed {
+            let slot = e.worth?.slot
+            let expected = try slot.flatMap { try expectedResults(e.player, at: $0, in: players) }
+            #expect(e.results == expected, "\(e.name)")
+        }
+        #expect(r.dismissed.map(\.player) == [id(.GK, "first")])
+        #expect(try #require(r.dismissed.first).results?.isGoalkeeperSlot == true)
+        // The same lists as with every figure taken away.
+        let bare = r.listed.map(\.player) + r.notRecommended.map(\.player) + r.dismissed.map(\.player)
+        #expect(bare == everyone(r))
+    }
+
     // MARK: The part
 
     func part(ends: Day?, months: Int? = 30, type: ContractType = .fullTime) -> ContractPart? {

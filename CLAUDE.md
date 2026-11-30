@@ -57,7 +57,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 1,917 tests and takes about a minute.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 1,923 tests and takes about a minute.
 
 Try it on the captured squad (`select` prints the lineup with reasons; add `--profile both` to compare rating profiles, or `--profile compare` to compare today's with the four-tactic profile and list the ratings that move most):
 
@@ -129,7 +129,7 @@ Build and test it with:
     tools/test_app.sh                           # from the repository root: every test, in about 50 seconds
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,190 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,191 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 

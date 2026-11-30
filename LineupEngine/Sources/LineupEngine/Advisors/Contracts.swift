@@ -63,6 +63,10 @@ public struct ContractEntry: Equatable, Sendable {
     public let presentWagePerWeek: Double
     /// His worth against the first eleven's standard; nil when he can play no slot or there is no standard.
     public let worth: RenewalWorth?
+    /// What he adds over the best other player of the whole squad at his worth's slot, in league points a season: the
+    /// first choice there when he is not it, else the next best. It sorts nothing and moves no player between lists;
+    /// nil with no worth, or when nobody else is listed at the slot.
+    public let results: ResultsComparison?
     /// Why the tool does not recommend renewing him, in the design's order; empty when it does.
     public let reasons: [ContractReason]
     /// The owner chose "Renew anyway" and the tool does not recommend him.
@@ -186,6 +190,10 @@ public enum Contracts {
 
             let worth = worths[player.id]
             if let worth { evidence.append(worth.basis) }
+            let results = try worth.flatMap {
+                try resultsComparison(of: player, worth: $0, players: players, assignments: assignments, depth: depth,
+                                      parameters: parameters)
+            }
             let reasons = reasons(marked: marks[player.id] == .toSell,
                                   // Advised to go only by Player Removal's own advice on him.
                                   advisedTo: removal.advisedToLeave.contains(player.id) ? advice?.action : nil,
@@ -195,7 +203,7 @@ public enum Contracts {
                 player: player.id, name: player.name, part: part, ends: ends,
                 approachableFrom: part == .lastYear ? ends?.adding(months: -rules.approachMonths) : nil,
                 standing: standing, action: action, tier: tier, slot: slot, presentWagePerWeek: player.wagePerWeek,
-                worth: worth, reasons: reasons, isWanted: !reasons.isEmpty && wanted.contains(player.id))
+                worth: worth, results: results, reasons: reasons, isWanted: !reasons.isEmpty && wanted.contains(player.id))
             kept.append((entry, player.monthsLeft, index))
         }
 
@@ -229,6 +237,26 @@ public enum Contracts {
                                notRecommended: notRecommended,
                                dismissed: renewing.filter { dismissed.contains($0.player) },
                                basis: Evidence.weakest(evidence)!)
+    }
+
+    /// What `player` adds at his worth's slot over the first player in `depth`'s order there other than him: the first
+    /// choice, or when he is it the next best (`againstIsNextBest`). nil when nobody else is listed there. The figure
+    /// assumes both are fit, so an injured player there still counts.
+    static func resultsComparison(of player: Player, worth: RenewalWorth, players: [Player],
+                                  assignments: [SlotAssignment], depth: DepthReport,
+                                  parameters: EngineParameters) throws -> ResultsComparison? {
+        guard let listed = depth.slots.first(where: { $0.slot == worth.slot }),
+              let other = listed.options.first(where: { $0.player != player.id }) else { return nil }
+        guard let assignment = assignments.first(where: { $0.slot == worth.slot }),
+              let against = players.first(where: { $0.id == other.player }) else {
+            preconditionFailure("\(player.name)'s slot \(worth.slot.rawValue) or \(other.name) is not in the tactic or "
+                                + "the squad; the worth and the depth were built from them")
+        }
+        return ResultsComparison(
+            slot: worth.slot, against: other.player, againstName: other.name,
+            figure: try ResultsWorth.figure(of: player, over: against, in: assignment, parameters: parameters),
+            isGoalkeeperSlot: Scouting.isGoalkeeperSlot(assignment),
+            againstIsNextBest: listed.options.first?.player == player.id)
     }
 
     /// Every reason that applies, in order: marked to sell; advised to go by Player Removal; under the standard, or no
