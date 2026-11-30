@@ -1,0 +1,120 @@
+# Proposed changes to the app from the forum research
+
+Started 30 November 2026, at the owner's request. The owner is sending FM-Arena threads (screenshots, and sometimes workbooks), each written up as a research document in `docs/Research/`. Each proposal that comes out of them is recorded here, so they can be gone through together once every thread is in. **Nothing here is built or decided.** Each proposal names its evidence, what it would change on the owner's screens, and what is still open. Every proposal is the owner's to accept, change or turn down.
+
+Labels follow the research documents: FM27 measured, FM27 read from code or save files, carried over, or this tool's estimate.
+
+## Sources so far
+
+| # | Research document | Thread |
+|---|---|---|
+| 1 | `fm27-progression-tier-ca-cap.md` | "The hidden, variable, probabilistic cap to CA growth" (13 Nov) |
+| 2 | `fm27-tactical-areas-in-the-match-engine.md` | caiograco, "What I've learned about tactical effectiveness" (16 Nov) |
+| 3 | `fm27-player-traits.md` | "Player traits in FM: do they matter?" (17 Nov) |
+| 4 | `fm27-match-packing-and-form-value.md` | Right Mate, Match Engine Study Part 2 (25 Nov) |
+| 5 | `fm27-form-value-weight-by-match.md` | Right Mate, Part 3 (27 Nov) |
+| 6 | `fm27-learning-a-tactic-and-form-attributes.md` | Right Mate, Part 4 (30 Nov) |
+| 7 | `fm27-attribute-levels-four-tactics.md` | harvestgreen22, attribute test on four tactics, with its workbook (29 Nov) |
+
+## Proposals
+
+Ordered by how much they would change the advice, largest first.
+
+### P1. Rebuild the outfield rating from the four-tactic attribute test
+
+- **Source:** 7. FM27 measured: about 1.05 million matches, four tactics, levels 1 to 20, a 27.1 build.
+- **Now:** the "FM27 engine tests" profile's outfield weights and three-band curves (1–6, 6–12, 12–18) come from harvestgreen22's preview-build data.
+- **Change:**
+  - New base weights from each attribute's mean change from 1 to 20. Work Rate goes from 0.062 to about 0.038, and Heading from 0.019 to about 0.005. Composure, Decisions and Vision get about 0.015 each.
+  - Five-band curves (1–4, 4–8, 8–12, 12–16, 16–20) from the four tests' means, so the slope above 16 is measured and a player with Pace 20 rates above one with 18.
+  - Natural Fitness was not tested. Either keep its present weight, labelled as carried from the preview data, or drop it.
+- **Would change:** every outfield rating, so the elevens, depth, Player Removal, Scouting, Contracts' worth and the plan. The top of the order (Pace, Acceleration, Stamina, Jumping Reach, Anticipation) holds, so most first choices should stay. A comparison of the two profiles on the owner's squad would show who moves before deciding. `--profile both` already does this for the carried-over profile.
+- **Open:**
+  - The tests move every outfield player at once; the rating uses them per player, as today.
+  - Pace × Acceleration work together (1.4 to 1.8 times the sum), which an additive rating cannot show. That could be a later proposal.
+  - Bohemka asked for the effects by position, unanswered. Positions still take their emphasis from the FM26 tables.
+
+### P2. Count Pressure and the weaker foot in the rating
+
+- **Source:** 7. FM27 measured.
+- **Now:** the rating leaves out Pressure (hidden) and has no weaker-foot term.
+- **Evidence:**
+  - Pressure from 1 to 20 is worth about 20 win-rate points (as much as Anticipation), nearly all of it below 8. FMRTE pastes it (`PersonalityAttributes.Pressure`).
+  - The weaker foot (tested on the left foot) is worth about 5, rising steadily. FMRTE pastes both feet.
+- **Change:**
+  - Pressure as a weight with a curve that flattens above 12. In effect, a penalty for a player with low Pressure.
+  - The weaker foot as a small weight.
+  - Both would need a missing-value rule: a paste without the column is an error naming it, as for any attribute.
+- **Would change:** players with Pressure under 8 would rate lower, and one-footed players a little lower.
+- **Open:** whether the owner's grids all carry Pressure. It is in the captured layouts.
+
+### P3. Cap a young player's reach below his potential
+
+- **Source:** 1.
+  - The caps at 70/75/85/95/100% of potential: FM27 read from save files.
+  - The tier table and the score: carried over from FM24 and a video, version not stated.
+- **Now:** `Reach.estimate` lets a young player's ability grow up to his potential ability.
+- **Evidence:** most players stop at 85% or 95% of potential. At a typical score the expected cap is about 88% of potential.
+- **Change:** cap the reach at an estimate of his ceiling. Either:
+  - **(a)** the expected cap for his score, worked out from Professionalism, Ambition and Determination, with facilities typed once in Settings and morale held neutral; or
+  - **(b)** a range from the most likely cap to his potential.
+
+  Labelled this tool's estimate.
+- **Would change:** every young player's reach, so Player Removal's young players (could pass the first choice, cover at best), the planner's development favour, Scouting's later verdicts and Contracts' worth on reach. A player of potential 91 would reach about 77 to 86, not 91.
+- **Open:**
+  - The score's terms are not confirmed in FM27.
+  - Morale, club value and relationships are not pasted.
+
+### P4. Drop or shrink Player Removal's points for Consistency and Important Matches
+
+- **Sources:**
+  - 6: ±4 for the whole matchday squad made no clear difference over 8,000 matches per version.
+  - 7: worth +7.4 and +2.8 points from 1 to 20.
+  - 4 and 5: the mechanism, through the match-day form value.
+- **Now:** 25 points for Consistency under 8, 15 for Consistency 8, 20 for Important Matches under 8, and 20 and 15 in the loan review. Carried over from FM26, with no stated test.
+- **Change:**
+  - **(a)** No points; keep them as cautions, as Scouting shows them. This is the closest to the evidence.
+  - **(b)** Shrink them to about 5, labelled this tool's estimate.
+  - **(c)** Keep them.
+- **Would change:** who is advised to leave. Players with low Consistency or Important Matches lose up to 45 points of pressure to go.
+- **Open:** if kept as cautions, their wording could say when each matters: Important Matches in big league matches against strong sides, Consistency in cups and against weak sides (source 5).
+
+### P5. Record each player's ability and potential at every import, and say when a young player has stalled at a cap
+
+- **Source:** 1.
+- **Now:** the readings kept at each import (`fitness.json`) hold jadedness, condition and sharpness, not ability.
+- **Change:** add current and potential ability to each reading. On Player Removal's Young players part, say when a player of 24 or under has not grown for some months and sits at about 0.70, 0.75, 0.85 or 0.95 of his potential: "his growth seems to have stopped at 85% of his potential". That evidence is stronger than any estimate, and it would correct P3's estimate for that player.
+- **Would change:** a new line on young players, and the inputs to P3 once enough imports are kept.
+- **Open:** how many months without growth count as a stall; caiograco's FM27 save analysis used 10.
+
+### P6. On Contracts, say that a renewal rolls a young player's tier again
+
+- **Source:** 1. Carried over from FM24; the opening post agrees.
+- **Change:** for a player of 24 or under in the last year, a line saying a new contract rolls his growth tier again on the day it starts. For one whose growth has stalled (P5) it is a chance of a higher ceiling; for one growing well, a risk. The best time is when his morale is high, and as captain or vice-captain if his Leadership is 9 or more.
+- **Would change:** a line of text on Contracts. No list or order changes.
+
+### P7. On Offers, advise against loan-listing a young player in the game
+
+- **Source:** 1. Carried over from FM24.
+- **Change:** for a development loan, a note: "Offer him to clubs directly rather than loan-listing him in the game: being listed can only lower his growth tier." Offers already says not to transfer-list a player for sale.
+- **Would change:** one line in a development loan's terms.
+
+### P8. State the rule for tactical training on the Training screen
+
+- **Source:** 2. FM27 read from code and simulated.
+- **Change:** a short passage on the Training screen: keep Chance Creation and Pressing Intensity at 51 or more for every regular starter, then Out-of-Possession Shape; the other five matter little. The app cannot read the values, so this is advice only.
+- **Would change:** text on one screen.
+
+### P9. Note the cost of an unlearned tactic on the Tactics screen
+
+- **Source:** 6. FM27 measured, one club.
+- **Change:** one sentence: a tactic the squad has not learned wins about 10 fewer matches in 100 at first, and learning it wins back about 8.
+- **Would change:** text on one screen. Optional.
+
+## Considered and not proposed
+
+- **A selection factor for Consistency and Important Matches by match** (sources 4 and 5). The weight that decides which attribute counts is known, but neither attribute's effect is large enough to measure (sources 6 and 7). Not unless a later test sizes it.
+- **A penalty for players new to the tactic** (source 2). Up to 30 points lower in every tactical area, but about 0.015 points a match for one player on this report's assumption. The planner's stability favour already leans the right way.
+- **Player traits** (source 3). They change style, not points, and are not pasted.
+- **Tactic complexity, settings changes before a match, and the AI's approach by reputation** (sources 2 and 5). Not visible to the app.
+- **The pack-to-pack luck of a match** (source 4). A yardstick for later research: a difference of a few points from 200 matches on one pack means nothing.
