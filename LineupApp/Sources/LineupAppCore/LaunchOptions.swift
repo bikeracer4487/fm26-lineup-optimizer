@@ -4,13 +4,15 @@ public struct LaunchOptionsError: Error, Equatable, CustomStringConvertible {
 }
 
 /// What the app was started with: `--pictures <directory>` draws the screens and exits;
-/// `--sample-data <repository root>` uses the engine's sample squads instead of the owner's files.
+/// `--sample-data <repository root>` uses the engine's sample squads instead of the owner's files;
+/// `--scroll-check`, with the sample data, scrolls the sample's screens and exits.
 public struct LaunchOptions: Equatable, Sendable {
     public var picturesDirectory: String?
     public var sampleDataRoot: String?
+    public var scrollCheck: Bool
 
-    public init(picturesDirectory: String?, sampleDataRoot: String?) {
-        self.picturesDirectory = picturesDirectory; self.sampleDataRoot = sampleDataRoot
+    public init(picturesDirectory: String?, sampleDataRoot: String?, scrollCheck: Bool = false) {
+        self.picturesDirectory = picturesDirectory; self.sampleDataRoot = sampleDataRoot; self.scrollCheck = scrollCheck
     }
 
     public static func parse(_ arguments: [String]) throws(LaunchOptionsError) -> LaunchOptions {
@@ -32,11 +34,26 @@ public struct LaunchOptions: Equatable, Sendable {
                 }
                 guard options.sampleDataRoot == nil else { throw LaunchOptionsError(description: "--sample-data was given twice.") }
                 options.sampleDataRoot = value
+            case "--scroll-check":
+                // It takes no value, so only itself is passed over.
+                guard !options.scrollCheck else { throw LaunchOptionsError(description: "--scroll-check was given twice.") }
+                options.scrollCheck = true
+                index += 1
+                continue
             default:
                 throw LaunchOptionsError(description: "The argument \"\(argument)\" is not known. "
-                    + "The options are --pictures <directory> and --sample-data <repository root>.")
+                    + "The options are --pictures <directory>, --sample-data <repository root> and --scroll-check.")
             }
             index += 2
+        }
+        if options.scrollCheck {
+            guard options.sampleDataRoot != nil else {
+                throw LaunchOptionsError(description: "--scroll-check scrolls the sample's screens, so it needs --sample-data "
+                    + "<repository root>, for example --sample-data .. --scroll-check")
+            }
+            guard options.picturesDirectory == nil else {
+                throw LaunchOptionsError(description: "--scroll-check and --pictures cannot be given together.")
+            }
         }
         return options
     }

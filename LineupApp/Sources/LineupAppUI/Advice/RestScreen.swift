@@ -38,7 +38,7 @@ private struct RestList: View {
                 .foregroundStyle(Theme.Colour.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     RestTrendLines(header: header, measureAgain: measureAgain)
                         .padding(.bottom, Theme.Spacing.l)
                     if let empty = RestPresentation.emptyText(rows) {

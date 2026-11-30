@@ -59,8 +59,8 @@ public struct OffersScreen: View {
         let sheet = model.offersSheet(clubs: navigation.offerClub)
         let actions = OfferActions(open: { navigation.offerEditor = $0 }, delete: { deleting = $0 })
         ScrollView(.vertical) {
-            // Lazy, so a long record lays out only what is on screen.
-            LazyVStack(alignment: .leading, spacing: Theme.Offers.partGap) {
+            // A plain stack, so its length is exact: a lazy stack estimates it (see `ScrollCheck`).
+            VStack(alignment: .leading, spacing: Theme.Offers.partGap) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     BoardHeading(Screen.offers.title, size: Theme.TypeSize.title)
                     MutedLines(lines: [sheet.intro])

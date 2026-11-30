@@ -41,12 +41,15 @@ private struct RemovalBody: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+            // A plain stack, so its length is exact: see `PinnedHeadingsTable`.
+            VStack(alignment: .leading, spacing: 0) {
                 top
                 if let empty = sheet.emptyText {
                     MutedLine(text: empty)
                 } else {
-                    Section {
+                    PinnedHeadingsTable {
+                        RemovalHeadings(wide: wide)
+                    } rows: {
                         let rows = sheet.rows(navigation.removalFilter)
                         if let none = sheet.filteredEmptyText(navigation.removalFilter) {
                             MutedLine(text: none)
@@ -59,8 +62,6 @@ private struct RemovalBody: View {
                             }
                             FaintRule()
                         }
-                    } header: {
-                        RemovalHeadings(wide: wide)
                     }
                 }
                 YoungPlayers(sheet: sheet)

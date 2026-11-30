@@ -37,8 +37,35 @@ import LineupEngine
 
     @Test func anUnknownArgumentIsRefused() {
         #expect(throws: LaunchOptionsError(description:
-            "The argument \"--colour\" is not known. The options are --pictures <directory> and --sample-data <repository root>.")) {
+            "The argument \"--colour\" is not known. "
+            + "The options are --pictures <directory>, --sample-data <repository root> and --scroll-check.")) {
             try LaunchOptions.parse(["--colour", "blue"])
+        }
+    }
+
+    @Test func theScrollCheckTakesNoValueAndStandsAnywhereAmongTheOthers() throws {
+        let checked = LaunchOptions(picturesDirectory: nil, sampleDataRoot: "..", scrollCheck: true)
+        #expect(try LaunchOptions.parse(["--sample-data", "..", "--scroll-check"]) == checked)
+        #expect(try LaunchOptions.parse(["--scroll-check", "--sample-data", ".."]) == checked)
+        // Without it nothing is scrolled.
+        #expect(try LaunchOptions.parse(["--sample-data", ".."]).scrollCheck == false)
+        // A word after it is not its value.
+        #expect(throws: LaunchOptionsError(description: "The argument \"squad\" is not known. "
+            + "The options are --pictures <directory>, --sample-data <repository root> and --scroll-check.")) {
+            try LaunchOptions.parse(["--sample-data", "..", "--scroll-check", "squad"])
+        }
+    }
+
+    @Test func theScrollCheckNeedsTheSampleDataAndNoPictures() {
+        #expect(throws: LaunchOptionsError(description: "--scroll-check scrolls the sample's screens, so it needs --sample-data "
+            + "<repository root>, for example --sample-data .. --scroll-check")) {
+            try LaunchOptions.parse(["--scroll-check"])
+        }
+        #expect(throws: LaunchOptionsError(description: "--scroll-check and --pictures cannot be given together.")) {
+            try LaunchOptions.parse(["--sample-data", "..", "--pictures", "out", "--scroll-check"])
+        }
+        #expect(throws: LaunchOptionsError(description: "--scroll-check was given twice.")) {
+            try LaunchOptions.parse(["--sample-data", "..", "--scroll-check", "--scroll-check"])
         }
     }
 }

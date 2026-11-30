@@ -33,7 +33,8 @@ public enum ScreenPictures {
         tacticSlot: TacticSlot? = nil, matchStart: MatchStart = MatchStart(), elevensStart: ElevensStart = ElevensStart(),
         removalStart: RemovalStart = RemovalStart(), fixturesStart: FixturesStart = FixturesStart(),
         trainingStart: TrainingStart = TrainingStart(), scoutingStart: ScoutingStart = ScoutingStart(),
-        offersStart: OffersStart = OffersStart(), contractsStart: ContractsStart = ContractsStart()
+        offersStart: OffersStart = OffersStart(), contractsStart: ContractsStart = ContractsStart(),
+        scrolledTo: CGFloat = 0
     ) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let appearances: [(suffix: String, name: NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
@@ -46,7 +47,7 @@ public enum ScreenPictures {
                                             fixturesStart: fixturesStart, trainingStart: trainingStart,
                                             scoutingStart: scoutingStart, offersStart: offersStart,
                                             contractsStart: contractsStart),
-                                   size: size, appearance: appearance.name, name: name)
+                                   size: size, appearance: appearance.name, name: name, scrolledTo: scrolledTo)
                 do {
                     try png.write(to: directory.appendingPathComponent(name), options: .atomic)
                 } catch {
@@ -167,8 +168,10 @@ public enum ScreenPictures {
     }
 
     /// Hosts `view` in a window that is never shown, as the app's window is styled (its title bar transparent over
-    /// the wall), lays it out and returns it as PNG data.
-    @MainActor static func draw(_ view: some View, size: CGSize, appearance: NSAppearance.Name, name: String) throws -> Data {
+    /// the wall), lays it out and returns it as PNG data. With `scrolledTo` above 0, each list that scrolls down is
+    /// first scrolled that many points, or as far as it goes.
+    @MainActor static func draw(_ view: some View, size: CGSize, appearance: NSAppearance.Name, name: String,
+                                scrolledTo: CGFloat = 0) throws -> Data {
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
@@ -183,6 +186,13 @@ public enum ScreenPictures {
         defer { window.close() }
 
         settle(window)
+        if scrolledTo > 0 {
+            for list in scrollViews(in: host) {
+                guard let document = list.documentView else { continue }
+                scroll(list, to: min(scrolledTo, max(0, document.frame.height - list.contentView.bounds.height)))
+            }
+            settle(window)
+        }
         // The frame view holds the title bar as well as the content.
         let frameView = host.superview ?? host
         guard let picture = snapshot(frameView), let png = picture.representation(using: .png, properties: [:]) else {
@@ -198,6 +208,20 @@ public enum ScreenPictures {
             window.displayIfNeeded()
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         }
+    }
+
+    /// Every scroll view in `view`, itself included, outermost first.
+    @MainActor static func scrollViews(in view: NSView) -> [NSScrollView] {
+        var found: [NSScrollView] = []
+        if let scroll = view as? NSScrollView { found.append(scroll) }
+        for child in view.subviews { found += scrollViews(in: child) }
+        return found
+    }
+
+    /// Scrolls `scroll` so its content's top is `y` points above the top of what shows.
+    @MainActor static func scroll(_ scroll: NSScrollView, to y: CGFloat) {
+        scroll.contentView.scroll(to: CGPoint(x: scroll.contentView.bounds.origin.x, y: y))
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     /// `view` drawn into a bitmap of its own.

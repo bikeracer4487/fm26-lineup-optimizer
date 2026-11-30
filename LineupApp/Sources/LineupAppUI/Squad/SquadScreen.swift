@@ -28,14 +28,19 @@ public struct SquadScreen: View {
         } else {
             ScrollView(.vertical) {
                 if fitsTable {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    // A plain stack, so its length is exact: see `PinnedHeadingsTable`.
+                    VStack(alignment: .leading, spacing: 0) {
                         top
-                        Section {
-                            PlayerTable.Rows(rows: rows, sort: navigation.squadSort)
-                        } header: {
+                        PinnedHeadingsTable {
                             PlayerTable.Headings(sort: $navigation.squadSort)
+                        } rows: {
+                            PlayerTable.Rows(rows: rows, sort: navigation.squadSort)
                         }
                     }
+                    // As wide as the list is given, never as wide as the table needs: the list's width is what says
+                    // whether the table fits, and a table too wide for it would otherwise hold the list at its own
+                    // width, so the narrow form below would never be chosen.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         top

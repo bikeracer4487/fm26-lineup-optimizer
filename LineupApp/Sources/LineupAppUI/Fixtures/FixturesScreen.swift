@@ -122,7 +122,7 @@ public struct FixturesScreen: View {
             // another becomes the next match they scroll only as far as it takes to show it.
             ScrollViewReader { scroller in
                 ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(model.listedFixtures.enumerated()), id: \.element.id) { index, fixture in
                             VStack(alignment: .leading, spacing: 0) {
                                 row(fixture, index: index, actionsBeside: actionsBeside)

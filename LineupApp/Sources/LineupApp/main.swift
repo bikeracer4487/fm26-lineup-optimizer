@@ -6,6 +6,15 @@
 //   LineupApp --sample-data <repository root>  opens the window on the engine's sample squads, tactic and
 //                                              fixtures, in a temporary directory, on the Mac's own clock
 //                                              (the pictures use a scripted one)
+//   LineupApp --sample-data <repository root> --scroll-check
+//                                              scrolls the sample's screens top to bottom and back, in the
+//                                              default and the smallest window, without showing one, and
+//                                              prints a line for each: how long its list is and how long it
+//                                              took to settle. It exits 0 when every list kept one length
+//                                              throughout, 1 when one changed length while only its position
+//                                              changed (a lazy stack estimating its length, which is how the
+//                                              app came to freeze while scrolling), and 3 when a position did
+//                                              not settle in 20 seconds.
 //   LineupApp --pictures <directory>           draws every screen, light and dark, to PNG files in
 //                                              <directory>, then exits (0 on success, 1 on a problem).
 //                                              Without --sample-data it draws an empty model; with it,
@@ -219,7 +228,12 @@
 //                                              ("<screen>-narrow-…"), and Match Selection, Tactics, Fixtures
 //                                              and the advisor screens in the smallest window
 //                                              ("match-small-…", "tactics-small-…", "fixtures-small-…",
-//                                              "elevens-small-…" and so on). Both
+//                                              "elevens-small-…" and so on). The Squad
+//                                              and Player Removal screens are drawn scrolled into their
+//                                              tables, so the headings are at the top of the list with rows
+//                                              passing beneath them ("squad-scrolled-…", "removal-scrolled-…"),
+//                                              and Player Removal scrolled past its table, where the headings
+//                                              have gone with its last row ("removal-scrolled-past-…"). Both
 //                                              typefaces are drawn at each weight ("type-…").
 
 import AppKit
@@ -666,6 +680,12 @@ let narrowWindow = CGSize(width: 800, height: 700)
     // Tall enough for the Young players part above the loans.
     try ScreenPictures.write(model: sampleModel(root, .loanee), to: directory,
                              size: CGSize(width: size.width, height: size.height * 6), variant: "loanee", screens: [.removal])
+    // Scrolled into the table, so its headings are at the top of the list with the rows passing beneath them; and past
+    // its last row, into the Young players part, where the headings have gone with it.
+    try ScreenPictures.write(model: sampleModel(root), to: directory, size: size, variant: "scrolled", screens: [.removal],
+                             scrolledTo: 700)
+    try ScreenPictures.write(model: sampleModel(root), to: directory, size: size, variant: "scrolled-past",
+                             screens: [.removal], scrolledTo: 2600)
     let marked = sampleModel(root)
     if case .ready(let report) = marked.adviceState {
         for (player, mark) in zip(report.removal.advice.map(\.player), SaleMark.allCases) {
@@ -889,6 +909,9 @@ let narrowWindow = CGSize(width: 800, height: 700)
             try ScreenPictures.write(model: sampleModel(root), to: directory, size: size,
                                      screens: Screen.allCases.filter { ![.tactics, .training, .fixtures, .scouting, .offers, .contracts].contains($0) },
                                      matchStart: MatchStart(slot: .D_L))
+            // Scrolled into the table, so its headings are at the top of the list with the rows passing beneath them.
+            try ScreenPictures.write(model: sampleModel(root), to: directory, size: size, variant: "scrolled",
+                                     screens: [.squad], scrolledTo: 520)
             // With an unsaved change, the left inside forward made a winger and selected, so the role menu,
             // "Remove", what he becomes and the marks for unsaved changes are all shown.
             try ScreenPictures.write(model: sampleModel(root, .unsavedTacticChange), to: directory, size: size,
@@ -934,6 +957,77 @@ let narrowWindow = CGSize(width: 800, height: 700)
     return 0
 }
 
+/// Scrolls the sample's screens and returns the process's exit status: see the usage at the top.
+@MainActor func checkScrolling(sampleDataRoot root: String) -> Int32 {
+    do {
+        _ = try RoleCatalog.fm27()
+    } catch {
+        fail("The engine could not load its role catalogue: \(ErrorDescriptions.describe(error))")
+    }
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    let url = URL(fileURLWithPath: root, isDirectory: true)
+    func sample(_ make: (URL) throws -> AppModel) -> AppModel {
+        do { return try make(url) } catch { fail("\(error)") }
+    }
+    let plain = sampleModel(root)
+    let young = sampleModel(root, .youngPlayers)
+    let contracts = sample(SampleData.modelWithContracts)
+    let everyContract = ContractsStart(notRecommendedOpen: true, dismissedOpen: true)
+    let trends = sampleModel(root, .fallingTrends)
+    let mentoring = sampleModel(root, .mentoringGroup)
+    let candidates = sampleModel(root, .candidates)
+    let crowded = sampleModel(root, .crowdedCandidates)
+    let everyCandidate = ScoutingStart(view: .candidates, allOpen: true)
+    let offers = sampleModel(root, .offersMeasured)
+    let season = sampleModel(root, .earlierSeason)
+    season.setShowsEarlierMatches(true)
+    let league = sampleModel(root, .league)
+    // Each screen on the plain sample, then the long lists: every row open, and the samples with the most rows.
+    var cases: [(name: String, view: () -> RootView)] = []
+    for screen in Screen.allCases {
+        cases.append((screen.rawValue, { RootView(model: plain, showing: screen) }))
+    }
+    cases += [
+        ("removal-open", { RootView(model: plain, showing: .removal, removalStart: RemovalStart(allOpen: true)) }),
+        ("removal-young-open", { RootView(model: young, showing: .removal, removalStart: RemovalStart(allOpen: true)) }),
+        ("contracts-sample", { RootView(model: contracts, showing: .contracts) }),
+        ("contracts-sample-open", { RootView(model: contracts, showing: .contracts, contractsStart: everyContract) }),
+        ("rest-trend", { RootView(model: trends, showing: .rest) }),
+        ("training-mentoring", { RootView(model: mentoring, showing: .training, trainingStart: TrainingStart(view: .mentoring)) }),
+        ("scouting-candidates-open", { RootView(model: candidates, showing: .scouting, scoutingStart: everyCandidate) }),
+        ("scouting-crowded-open", { RootView(model: crowded, showing: .scouting, scoutingStart: everyCandidate) }),
+        ("offers-measured", { RootView(model: offers, showing: .offers, offersStart: OffersStart(earlierOpen: true)) }),
+        ("fixtures-season", { RootView(model: season, showing: .fixtures) }),
+        ("league-table", { RootView(model: league, showing: .league) }),
+    ]
+    var scrolled = 0
+    var changed: [String] = []
+    for (name, view) in cases {
+        for size in [Theme.Layout.defaultWindow, Theme.Layout.minimumWindow] {
+            let label = "\(name), \(Int(size.width)) by \(Int(size.height))"
+            let report = ScrollCheck.run(view(), size: size, name: label)
+            let times = "first shown in \(String(format: "%.2f", report.first)) s, slowest step \(String(format: "%.3f", report.slowest)) s"
+            if report.scrollViews == 0 {
+                print("\(label): nothing to scroll; \(times)")
+            } else if report.lengthsAreExact {
+                scrolled += 1
+                print("\(label): \(Int(report.longest)) points throughout; \(times)")
+            } else {
+                scrolled += 1
+                changed.append(label)
+                print("\(label): CHANGED LENGTH, between \(Int(report.shortest)) and \(Int(report.longest)) points; \(times)")
+            }
+        }
+    }
+    guard changed.isEmpty else {
+        FileHandle.standardError.write(Data(("\(changed.count) of the \(scrolled) lists scrolled changed length while only "
+            + "their position changed, which is how the app came to freeze: \(changed.joined(separator: "; ")).\n").utf8))
+        return 1
+    }
+    print("Scrolled \(scrolled) lists top to bottom and back: each kept one length throughout.")
+    return 0
+}
+
 /// Loads the two typefaces for this process, and the sentence for any that could not be loaded.
 func loadTypefaces() -> String? {
     BoardText.fontNotice(missing: Theme.Typeface.missingFaces.map(\.rawValue))
@@ -947,6 +1041,10 @@ do {
 }
 
 let typefaceNotice = loadTypefaces()
+if options.scrollCheck, let root = options.sampleDataRoot {
+    if let typefaceNotice { fail(typefaceNotice) }
+    exit(checkScrolling(sampleDataRoot: root))
+}
 if let pictures = options.picturesDirectory {
     if let typefaceNotice { fail(typefaceNotice) }
     exit(drawPictures(to: pictures, sampleDataRoot: options.sampleDataRoot))

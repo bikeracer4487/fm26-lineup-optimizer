@@ -135,9 +135,10 @@ private struct CandidateGroups: View {
         }
     }
 
-    /// Lazy, so a paste of several hundred rows lays out only those on screen.
+    /// A plain stack, so its length is exact: a lazy stack estimates it (see `ScrollCheck`). A group shows its best
+    /// five, so only an opened line lays out more.
     private func rows(_ rows: [ScoutingCandidateRow], inRest: Bool) -> some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(rows) { row in
                 FaintRule()
                 ScoutingCandidateRowView(row: row, inRest: inRest, isOpen: navigation.scoutingOpen.contains(row.id)) {
@@ -167,7 +168,7 @@ private struct HiddenCandidates: View {
                     navigation.scoutingHiddenOpen.toggle()
                 }
                 if navigation.scoutingHiddenOpen {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
                         ForEach(sheet.hidden) { row in
                             FaintRule()
                             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {

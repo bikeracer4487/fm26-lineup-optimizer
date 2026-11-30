@@ -68,8 +68,9 @@ private struct ContractsBody: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            // Lazy, so a long list lays out only what is on screen.
-            LazyVStack(alignment: .leading, spacing: Theme.Contracts.partGap) {
+            // A plain stack, here and in each list under it: a lazy stack estimates its length, and on this screen
+            // the estimate changed at each pass until the app froze (see `ScrollCheck`).
+            VStack(alignment: .leading, spacing: Theme.Contracts.partGap) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     MutedLines(lines: [sheet.intro, sheet.ruleLine])
                     WageLimitFields(rows: sheet.limitRows) { field, text in model.setWageLimit(field, text: text) }
@@ -132,7 +133,7 @@ private struct ContractsList: View {
     let model: AppModel
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(rows) { row in
                 FaintRule()
                 ContractRowView(row: row, model: model)
@@ -249,7 +250,7 @@ private struct NotRecommended: View {
                 navigation.contractsNotRecommendedOpen.toggle()
             }
             if navigation.contractsNotRecommendedOpen {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
                         FaintRule()
                         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -312,7 +313,7 @@ private struct NotRenewing: View {
                 navigation.contractsDismissedOpen.toggle()
             }
             if navigation.contractsDismissedOpen {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
                         FaintRule()
                         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
