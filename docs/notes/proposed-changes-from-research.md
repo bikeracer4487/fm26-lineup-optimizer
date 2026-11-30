@@ -15,6 +15,7 @@ Labels follow the research documents: FM27 measured, FM27 read from code or save
 | 5 | `fm27-form-value-weight-by-match.md` | Right Mate, Part 3 (27 Nov) |
 | 6 | `fm27-learning-a-tactic-and-form-attributes.md` | Right Mate, Part 4 (30 Nov) |
 | 7 | `fm27-attribute-levels-four-tactics.md` | harvestgreen22, attribute test on four tactics, with its workbook (29 Nov) |
+| 8 | `fm27-match-engine-internals.md` | caiograco, "Inside the FM27 match engine: how it actually works" (14–30 Nov, four pages) |
 
 ## Proposals
 
@@ -33,6 +34,11 @@ Ordered by how much they would change the advice, largest first.
   - The tests move every outfield player at once; the rating uses them per player, as today.
   - Pace × Acceleration work together (1.4 to 1.8 times the sum), which an additive rating cannot show. That could be a later proposal.
   - Bohemka asked for the effects by position, unanswered. Positions still take their emphasis from the FM26 tables.
+- **More evidence (source 8, read from code):** the shape fits the mechanism.
+  - Pace, Acceleration and Stamina act through the real value, linearly (top speed 8.05 + 0.11 × Pace m/s), so their curves should keep rising to 20.
+  - Work Rate's floor comes from its die's steep scale.
+  - Most mental and technical attributes barely move results because most checks only ask whether the die is zero.
+  - Strength and Balance count the same in duels.
 
 ### P2. Count Pressure and the weaker foot in the rating
 
@@ -47,6 +53,9 @@ Ordered by how much they would change the advice, largest first.
   - Both would need a missing-value rule: a paste without the column is an error naming it, as for any attribute.
 - **Would change:** players with Pressure under 8 would rate lower, and one-footed players a little lower.
 - **Open:** whether the owner's grids all carry Pressure. It is in the captured layouts.
+- **More evidence (source 8, read from code):**
+  - Pressure feeds a "nerves" term into every player's match-day modifier (a third to half a point on almost every mental and technical value from 1 to 20), has its own die, and appears again in the crowd term.
+  - A strike on the weaker foot has its skill roll halved.
 
 ### P3. Cap a young player's reach below his potential
 
@@ -104,6 +113,7 @@ Ordered by how much they would change the advice, largest first.
 - **Source:** 2. FM27 read from code and simulated.
 - **Change:** a short passage on the Training screen: keep Chance Creation and Pressing Intensity at 51 or more for every regular starter, then Out-of-Possession Shape; the other five matter little. The app cannot read the values, so this is advice only.
 - **Would change:** text on one screen.
+- **More evidence (source 8, the author's study 24):** lowering Chance Creation or Pressing Intensity to 20 cost about 0.07 to 0.08 points a game under two tactics; raising them to 80 added at most +0.02.
 
 ### P9. Note the cost of an unlearned tactic on the Tactics screen
 
@@ -111,10 +121,24 @@ Ordered by how much they would change the advice, largest first.
 - **Change:** one sentence: a tactic the squad has not learned wins about 10 fewer matches in 100 at first, and learning it wins back about 8.
 - **Would change:** text on one screen. Optional.
 
+### P10. Record home or away on each fixture
+
+- **Source:** 8. FM27 read from code: the crowd formula, from the 27.0.1 engine, checked in one real match.
+- **Now:** a fixture has a competition, an opponent and the opponent's strength, but no venue. The suggested importance and the game-plan advice cannot tell a home match from an away one.
+- **Evidence:** home advantage is mostly the crowd. Each side's share of the attendance, scaled by the stadium, moves every player's match-day values. At a full 60,000 ground the home players ended about 1.5 points above the away players on every mental and technical attribute and 0.7 on every physical one, about 0.2 xG difference a game. A full big ground gives about twice the effect of a full small one. The AI also sets up from an expected margin that includes a home bonus.
+- **Change:** a Home/Away choice on each fixture (absent in older files, read as not known). Use it where the app weighs a fixture: for example, treat an away match at a big ground as a step harder in the suggested importance or the game-plan advice. The size would be this tool's estimate, since the thread gives no points a season.
+- **Would change:** the fixture editor (one control), and the suggested importance and game plan for away matches.
+- **Open:**
+  - Attendance and stadium size are not pasted, so "big ground" would be the owner's choice or ignored.
+  - Right Mate's Part 3 found home or away moves the form weight by only about 1 in 20 (source 5).
+
 ## Considered and not proposed
 
 - **A selection factor for Consistency and Important Matches by match** (sources 4 and 5). The weight that decides which attribute counts is known, but neither attribute's effect is large enough to measure (sources 6 and 7). Not unless a later test sizes it.
 - **A penalty for players new to the tactic** (source 2). Up to 30 points lower in every tactical area, but about 0.015 points a match for one player on this report's assumption. The planner's stability favour already leans the right way.
 - **Player traits** (source 3). They change style, not points, and are not pasted.
 - **Tactic complexity, settings changes before a match, and the AI's approach by reputation** (sources 2 and 5). Not visible to the app.
+- **Changing the condition and sharpness curves** (source 8). The thread's sizes (70% condition about −3 points on the key attributes) are of the same order as the app's curves, which the same tester's results anchored. Pace and Acceleration act mostly through the real value, so curves built from effective-value cuts would overstate the loss.
+- **Counting skill attributes as a player's choice of risk** (source 8, #62). One account says high Passing and Dribbling make a player attempt more from further out, which hurts with poor physicals. The author's code reading says skill is not in the option score. No formula or test supports the first.
+- **Using current ability or average match ratings** (source 8). Current ability does nothing in play, and the thread shows ratings misleading. The app uses neither for worth, beyond the known proxies (the goalkeeper's weak line in Scouting, a young player's reach against a rival's ability).
 - **The pack-to-pack luck of a match** (source 4). A yardstick for later research: a difference of a few points from 200 matches on one pack means nothing.
