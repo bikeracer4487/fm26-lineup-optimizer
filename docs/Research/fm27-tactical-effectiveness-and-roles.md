@@ -2,6 +2,8 @@
 
 Compiled 12 November 2026, two days after FM27's release (10 November 2026). The live game is version 27.0.1. Some sources tested the Launch Preview build (out from 29 October), and some worked from pre-release development footage. The source table at the end gives the date and build for each.
 
+**Update, 30 November 2026:** `fm27-tactical-areas-in-the-match-engine.md` covers the same tester's later thread (16 November 2026): the area formula checked against 20,000 records, the bands, the dice each area scales and what each area is worth in points a season. Where it differs from sections 1.2, 1.4 and 5.1 here, it is the newer.
+
 ## How claims are labelled
 
 | Label | Meaning |
