@@ -14,12 +14,10 @@ Date: 30 November 2026. The owner supplied a screenshot of Part 3 of Right Mate'
 
 ## How the source was read
 
-The source is the FM-Arena thread "FM27 Match Engine Study, Part 3: Why a cup tie isn't a league match", in Guides, Researches and Hints, by Ben Cheung, signed "Right Mate". It has three posts, shown as Friday 10:17, 10:30 and 11:36. Read on Monday 30 November 2026, that is Friday 27 November 2026. The owner supplied it as one screenshot (2876 × 9636 pixels; the full-size file was in the owner's Downloads). Its web address is not shown.
+The source is the FM-Arena thread "FM27 Match Engine Study, Part 3: Why a cup tie isn't a league match", in Guides, Researches and Hints, by Ben Cheung, signed "Right Mate". It has three posts, shown as Friday 10:17, 10:30 and 11:36. Read on Monday 30 November 2026, that is Friday 27 November 2026. The owner supplied it as two screenshots (2876 × 9636 and 2876 × 9670 pixels; the full-size files were in the owner's Downloads). The second was taken to recover what the first missed. Its web address is not shown.
 
-- **The text was read by OCR** with `tools/read_screenshot.swift`, and both charts were checked by eye against the image.
-- **Not seen:**
-  - A figure after the Walsall v Leicester result: about 1,200 pixels of blank page, probably a chart that did not load.
-  - The rest of post #2, by the forum's administrator Zippo, folded behind "Click to expand…" in the quotation the capture shows.
+- **The text was read by OCR** with `tools/read_screenshot.swift`, and the charts were checked by eye against the images.
+- **Between the two captures the whole thread is read.** In the first, a figure after the Walsall v Leicester result did not load, and post #2, by the forum's administrator Zippo, was folded behind "Click to expand…". The second has both, but the site's pinned menu bar covers part of "If you test tactics", which the first shows whole.
 - Data, named in the post: GitHub `rightmateapp/FM-Lab-Studies`, folder `fm27-run-count`. Not read.
 
 Labels:
@@ -66,7 +64,7 @@ The authors read the weights out of packed matches, for the starting elevens of 
 
 One packed EFL Trophy match, Walsall v Leicester. The authors changed only the weights: every player got the weight he has in a league match, and the few who appear only in the cup squad got their club's median. Over 2,000 matches each, Leicester's win rate went from 85.1% to 78.8%, a drop of 6.3 points (±2.4), and goals per match fell from 2.60 to 2.24.
 
-The authors do not yet know why the change went against Leicester. That needs a comparison of who is strong on which attribute in each eleven. One measurement, "not a rule".
+The authors do not yet know why the change went against Leicester. That needs a comparison of who is strong on which attribute in each eleven. One measurement, "not a rule". The post's chart shows the two win rates with 95% margins of about ±2.4 each: 85.1% with the cup weights as packed, 78.8% with the league weights swapped in.
 
 A quicker first try changed only the competition's name, turning the cup match into a league match. The win rate fell from 85.1% to 65.1%. The authors do not put that on the weights, since the change also altered who was in the squads and left the cup rules in place.
 
@@ -78,7 +76,7 @@ No sign of it. In the 30 Barcelona packs of Part 2, for the eleven starters in a
 
 ## 4. The reply about AI managers [OPINION]
 
-Zippo, the forum's administrator (#2): "long time ago we noticed that those things have a quite significant impact on the result". The visible part of the hint: AI managers set their tactical approach from the reputation of the competition and of their team within it. A team well below the competition's reputation plays cautiously "for every match", and one near it plays very attacking football. The rest of the post was not seen.
+Zippo, the forum's administrator (#2): "long time ago we noticed that those things have a quite significant impact on the result". His hint, quoting an earlier post of his own: AI managers set their tactical approach from the reputation of the competition and of their team within it. With a competition reputation of 10,000, a team of 6,000 sees itself as an underdog and plays cautiously "for every match"; a team near 10,000 sees itself as a top side and plays very attacking football. He closes: "Maybe I'm missing something but I didn't notice you guys have covered that important aspect of the game which has significant impact on the result."
 
 The authors' answer (#3): their study is narrower, but the inputs overlap. The weight reads both clubs' reputations, how they compare in strength and the competition, and the weaker side's manager's Ambition in the league. So "the manager's view of 'are we the underdog here' doesn't just shape the tactics, it feeds into how his players are rated on the day". The AI's tactical approach itself is outside their method, which packs a match after the line-ups and tactics are set.
 
@@ -104,5 +102,5 @@ The app records each fixture's competition (league, cup, friendly) and, when the
 
 ## Sources
 
-1. FM-Arena, Guides, Researches and Hints: "FM27 Match Engine Study, Part 3: Why a cup tie isn't a league match", by Ben Cheung (signed Right Mate), Friday 27 November 2026 (shown as "Friday at 10:17"). Posts: #1 the study; #2 Zippo, administrator, Friday at 10:30 (partly folded); #3 Ben Cheung, Friday at 11:36. Read from a screenshot supplied by the owner on 30 November 2026, by OCR checked by eye; web address not shown.
+1. FM-Arena, Guides, Researches and Hints: "FM27 Match Engine Study, Part 3: Why a cup tie isn't a league match", by Ben Cheung (signed Right Mate), Friday 27 November 2026 (shown as "Friday at 10:17"). Posts: #1 the study; #2 Zippo, administrator, Friday at 10:30; #3 Ben Cheung, Friday at 11:36. Read from two screenshots supplied by the owner on 30 November 2026, by OCR checked by eye; web address not shown.
 2. `fm27-match-packing-and-form-value.md`, for Part 2.
