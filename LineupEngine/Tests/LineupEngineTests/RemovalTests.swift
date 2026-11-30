@@ -479,14 +479,37 @@ import Testing
         #expect(plain.basis == .carriedOverFM26)
     }
 
-    @Test func aLoanToEndEarlyWhoIsNeededAsksForAReplacement() throws {
-        // The same loanee, far below the squad's ability and with Consistency 1, Important Matches 1 (cautions, no points)
-        // and Injury Proneness 20: −30 + 25 + 25 = 20. Nothing else here earns points, so the line for ending early is
-        // set at 20: the loan is ended early, and left back needs someone first.
-        var eager = parameters
-        var eagerRules = parameters.removalRules.value
-        eagerRules.loanReview.endEarlyFrom = 20
-        eager.removalRules = Parameter(eagerRules, parameters.removalRules.evidence, source: parameters.removalRules.source)
+    /// The second-choice left attacking midfielder, on loan here from another club, far below the squad's ability, with
+    /// Injury Proneness 20 and every attribute at `value` (the first eleven's are 14, the second's 12). He is the second
+    /// of the two solid players there, so the slot's cover is at the line.
+    func loaneeAtLeftAttackingMidfield(_ value: Int) throws -> (players: [Player], id: PlayerID) {
+        let id = PlannerFixture.id(.AM_L, "second")
+        let players = try squad(changing: id) { p in
+            p.club = "Other FC"; p.loanedTo = "Oxford City"; p.currentAbility = 50
+            for key in p.attributes.keys { p.attributes[key] = value }
+            p.attributes[.injuryProneness] = 20
+        }
+        return (players, id)
+    }
+
+    @Test func aNeededLoaneeInTheSecondElevenIsEndedEarlyAndAsksForAReplacement() throws {
+        // Under the shipped rules: among the weakest 30 + second eleven −15 + far below the average 25 + Injury Proneness
+        // 25 = 65, so the loan is ended early. At 11 he still counts as cover and the slot's cover is at the line; at 10
+        // he is a stand-in too far below the first choice to count as cover.
+        for (value, kind) in [(11, RemovalNeedKind.cover), (10, .standIn)] {
+            let (players, id) = try loaneeAtLeftAttackingMidfield(value)
+            let review = try #require(try report(players).loans.first { $0.player == id })
+            #expect(review.reasons.map(\.points) == [30, -15, 25, 25], "\(value)")
+            #expect(review.score == 65 && review.verdict == .endEarly, "\(value)")
+            #expect(review.neededAt == need(.AM_L, kind), "\(value)")
+            #expect(review.replaceBeforeGoing == need(.AM_L, kind), "\(value)")
+        }
+    }
+
+    @Test func aLoaneeInTheFirstElevenWithEveryRemainingFaultIsNotEndedEarly() throws {
+        // The first choice is not among the weakest: −30 + 25 + 25 = 20, under the 25 of "do not extend", so he is kept to
+        // the end, and left back, where he is needed, is not asked to be replaced. His Consistency 1 and Important Matches
+        // 1 are cautions at no points. (Before 30 November 2026 they added 35 and made it 55, end early.)
         let first = PlannerFixture.id(.D_L, "first"), second = PlannerFixture.id(.D_L, "second")
         let players = try PlannerFixture.squad().map { p -> Player in
             var p = p
@@ -497,11 +520,11 @@ import Testing
             if p.id == second { p.isInjured = true }
             return p
         }
-        let review = try #require(try report(players, parameters: eager).loans.first { $0.player == first })
+        let review = try #require(try report(players).loans.first { $0.player == first })
         try #require(review.reasons.first == reason("In the first eleven at left back", -30))
-        #expect(review.score == 20 && review.verdict == .endEarly)
+        #expect(review.score == 20 && review.verdict == .keepToEnd)
         #expect(review.neededAt == need(.D_L, .firstChoiceWhereThin))
-        #expect(review.replaceBeforeGoing == need(.D_L, .firstChoiceWhereThin))
+        #expect(review.replaceBeforeGoing == nil)
     }
 
     @Test func theReplacementSentenceSaysWhyHeIsNeeded() {
