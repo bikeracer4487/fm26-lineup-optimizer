@@ -178,7 +178,7 @@ public enum Removal {
     public static func report(tactic: Tactic, players: [Player], ownClub: String?, money: MoneyStyle,
                               history: StartHistory, asOf: Day, retraining: [Retraining],
                               catalog: RoleCatalog, profile: RatingProfile,
-                              parameters: EngineParameters) throws -> RemovalReport {
+                              parameters: EngineParameters, growth: GrowthContext = .unknown) throws -> RemovalReport {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
@@ -187,7 +187,7 @@ public enum Removal {
                                      profile: profile, parameters: parameters)
         return try report(players: players, ownClub: ownClub, money: money, history: history, asOf: asOf,
                           retraining: retraining, assignments: try tactic.assignments(catalog: catalog),
-                          elevens: elevens, depth: depth, parameters: parameters)
+                          elevens: elevens, depth: depth, parameters: parameters, growth: growth)
     }
 
     /// The same, from `elevens` and `depth` already worked out for the tactic and these players (`Elevens.report`
@@ -196,7 +196,8 @@ public enum Removal {
     /// `Development.matchesHere` and `Renewal.worths` throw.
     static func report(players: [Player], ownClub: String?, money: MoneyStyle, history: StartHistory, asOf: Day,
                        retraining: [Retraining], assignments: [SlotAssignment], elevens: ElevensReport,
-                       depth depthReport: DepthReport, parameters: EngineParameters) throws -> RemovalReport {
+                       depth depthReport: DepthReport, parameters: EngineParameters,
+                       growth: GrowthContext = .unknown) throws -> RemovalReport {
         let tiers = elevens.tiers
         let depth = depthReport.slots
 
@@ -213,11 +214,11 @@ public enum Removal {
             traits[player.id] = try Traits(player)
         }
         let outlooks = try Development.outlooks(players: players, ownClub: ownClub, assignments: assignments, tiers: tiers,
-                                                retraining: retraining, parameters: parameters)
+                                                retraining: retraining, parameters: parameters, growth: growth)
         // Only the players assessed here: one out on loan, who is given no advice, cannot stop the report. Those on loan
         // here get no worth, but they are handed in so a first choice among them still counts in the standard.
         let worths = try Renewal.worths(players: own + loanedIn, ownClub: ownClub, elevens: elevens, depth: depthReport,
-                                        parameters: parameters)
+                                        parameters: parameters, growth: growth)
 
         let firstTeam = own.filter { $0.squad == .firstTeam }
         let squad = SquadFacts(

@@ -222,7 +222,8 @@ import Testing
 
     func estimate() -> ReachEstimate {
         ReachEstimate(age: 19, current: 80, potential: 150, professionalism: 15, ambition: 10, determination: 10,
-                      seasonGrowth: 12.3, bySeason: [80, 92, 104], reachesPotential: false, ambitionSlows: false,
+                      seasonGrowth: 12.3, bySeason: [80, 92, 104], ceiling: Double(150), reachesCeiling: false, score: nil, likelyCaps: [],
+                      facilitiesAssumed: false, stall: nil, ambitionSlows: false,
                       determinationSlows: false, professionalismHoldsBack: false, growthFallsLater: true)
     }
 

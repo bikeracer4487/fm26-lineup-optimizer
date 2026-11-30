@@ -5,7 +5,7 @@ import Testing
     /// The standard parameters with the rating offset the numbers below are worked out for: a rating scales by
     /// (70 + ability), so at a current ability of 30 a reach rating is his rating × (70 + reach) ÷ 100.
     let parameters: EngineParameters = {
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27WithoutCeiling
         q.ratingAbilityOffset = Parameter(70, .derived, source: "test")
         return q
     }()
@@ -47,9 +47,9 @@ import Testing
     }
 
     func outlooks(_ players: [Player], _ tiers: SquadTiers, retraining: [Retraining] = [],
-                  parameters: EngineParameters? = nil) throws -> [PlayerID: Outlook] {
+                  parameters: EngineParameters? = nil, growth: GrowthContext = .unknown) throws -> [PlayerID: Outlook] {
         try Development.outlooks(players: players, ownClub: "Oxford City", assignments: assignments, tiers: tiers,
-                                 retraining: retraining, parameters: parameters ?? self.parameters)
+                                 retraining: retraining, parameters: parameters ?? self.parameters, growth: growth)
     }
 
     func slot(_ outlook: Outlook?, _ slot: SlotID) -> SlotOutlook? { outlook?.slots.first { $0.slot == slot } }
@@ -397,6 +397,26 @@ import Testing
         let found = try outlooks([own, reserve, loanee, away, older, unrated], tiers())
         #expect(Set(found.keys) == [own.id, reserve.id])
         #expect(found[own.id]?.estimate == (try Reach.estimate(for: own, parameters: parameters)))
+    }
+
+    @Test func theGrowthContextArrivesAtEachEstimate() throws {
+        let still = player("Still", age: 19, current: 80, potential: 130)
+        let growing = player("Growing", age: 19, current: 80, potential: 130, slots: [.D_L])
+        let stall = GrowthStall(capShare: 0.7, isAtCap: true, since: day)
+        let context = GrowthContext(trainingFacilities: nil, trends: [still.id: .stalled(stall)])
+        let found = try outlooks([still, growing], tiers(), growth: context)
+        #expect(found[still.id]?.estimate.stall == stall)
+        #expect(found[still.id]?.estimate.reach == 80)
+        #expect(found[growing.id]?.estimate.stall == nil)
+        #expect((found[growing.id]?.estimate.reach ?? 0) > 80)
+        // A rival who is developing is compared at his own ceiling: here his stall.
+        let first = player("First", age: 19, current: 80, potential: 130, slots: [.D_L])
+        let t = tiers(first: [.D_L: first], ratings: [(first, .D_L, 50), (growing, .D_L, 40)])
+        let both = try outlooks([first, growing], t, growth: GrowthContext(trainingFacilities: nil,
+                                                                          trends: [first.id: .stalled(stall)]))
+        #expect(slot(both[growing.id], .D_L)?.firstChoice?.comparedAbility == 80)
+        let unknown = try outlooks([first, growing], t)
+        #expect((slot(unknown[growing.id], .D_L)?.firstChoice?.comparedAbility ?? 0) > 80)
     }
 
     // MARK: Points needed

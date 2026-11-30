@@ -20,6 +20,22 @@ import LineupEngine
         return t
     }
 
+    /// Imports the U21s with each one's potential raised to 200, so that a young player's ceiling (about 87% of it) is
+    /// high enough for his reach to cover a slot, as it did before his reach stopped below his potential: with the first
+    /// team alone every slot has a need.
+    static func importU21WithRoomToGrow(_ t: TestModel) throws {
+        try t.importU21()
+        let players = (t.model.squad.book.current[.u21] ?? []).map { player -> Player in
+            var player = player
+            player.potentialAbility = 200
+            return player
+        }
+        _ = t.model.squad.book.apply(ImportResult(grid: "test", players: players, warnings: [],
+                                                  money: t.model.squad.book.money ?? .weeklyPounds), to: .u21)
+        t.model.save(.squad)
+        t.model.replan()
+    }
+
     /// Puts `paste` (the U21s at another club unless given) and its grid layouts where the model reads them.
     static func putCandidates(_ t: TestModel, paste: String? = nil, grids: Data? = nil) throws {
         t.input.clipboard = try paste ?? Captures.u21AtAnotherClub

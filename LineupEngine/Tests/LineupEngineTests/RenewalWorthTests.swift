@@ -101,13 +101,14 @@ import Testing
         }
     }
 
-    func measure(_ players: [Player], parameters: EngineParameters = .fm27) throws -> Measured {
+    func measure(_ players: [Player], parameters: EngineParameters = .fm27,
+                 growth: GrowthContext = .unknown) throws -> Measured {
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
                                          profile: profile, parameters: parameters)
         let depth = try Depth.report(tactic: tactic, players: players, ownClub: ownClub, elevens: elevens,
                                      catalog: catalog, profile: profile, parameters: parameters)
         let worths = try Renewal.worths(players: players, ownClub: ownClub, elevens: elevens, depth: depth,
-                                        parameters: parameters)
+                                        parameters: parameters, growth: growth)
         return Measured(worths: worths,
                         standard: Renewal.standard(elevens: elevens, depth: depth, players: players,
                                                    parameters: parameters),
@@ -115,6 +116,18 @@ import Testing
     }
 
     func squad(_ extra: [Player]) throws -> [Player] { try PlannerFixture.squad() + extra }
+
+    @Test func aStalledYoungPlayerIsMeasuredAsHeIsToday() throws {
+        let p = player("Stalled", age: 20, currentAbility: 90, potentialAbility: 140)
+        let players = try squad([p])
+        let growing = try #require(try measure(players).worths[p.id])
+        guard case .reach = growing.ahead else { Issue.record("expected a reach, got \(growing.ahead)"); return }
+        let stall = GrowthStall(capShare: 0.7, isAtCap: true, since: Day(year: 2026, month: 5, day: 1)!)
+        let context = GrowthContext(trainingFacilities: nil, trends: [p.id: .stalled(stall)])
+        let stalled = try #require(try measure(players, growth: context).worths[p.id])
+        #expect(stalled.ahead == .today)
+        #expect(stalled.share == stalled.shareToday)
+    }
 
     @Test func aPlayerOfTwentyFourToTwentyEightIsMeasuredAsHeIsToday() throws {
         for age in [24, 26, 28] {

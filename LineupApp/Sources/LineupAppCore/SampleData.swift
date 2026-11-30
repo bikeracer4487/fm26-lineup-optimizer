@@ -716,8 +716,8 @@ public enum SampleData {
 
     /// The second-eleven player the contracts sample makes out of contract.
     public static let contractsOutOfContractName = "Iestyn Hughes"
-    /// The player the contracts sample is not renewing, one the tool recommends.
-    public static let contractsDismissedName = "Sammy Henia-Kamau"
+    /// The player the contracts sample is not renewing, one the tool recommends (Sammy Henia-Kamau was until a young player's reach stopped at a ceiling).
+    public static let contractsDismissedName = "Zack Clarke"
     /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway".
     public static let contractsWantedName = "Dejan Tetek"
     /// The player the contracts sample types an agent's figure for, one the tool recommends.
@@ -843,6 +843,9 @@ public enum SampleData {
                 for (attribute, value) in player.attributes where !untouched.contains(attribute) {
                     player.attributes[attribute] = min(20, value + 2)
                 }
+                // Room to grow: a young player's reach stops at a ceiling below his potential, and the sample's order
+                // of the two starters needs his reach to be the higher.
+                player.potentialAbility = max(player.potentialAbility, 160)
             case candidateWithCautionsName:
                 player.attributes[.injuryProneness] = 17
                 player.attributes[.controversy] = 18
@@ -1195,7 +1198,7 @@ public enum SampleData {
     /// a 16-year-old on a youth contract worth developing, kept to develop; a 16-year-old on a youth contract with 8
     /// months left and no asking price, markedly below the squad (ability 20, potential 30, and every attribute but his
     /// personality halved), released, where a full-time contract would be terminated; and a
-    /// 19-year-old with two years left who has not started, loaned for matches: his potential is raised from 48 to 85,
+    /// 19-year-old with two years left who has not started, loaned for matches: his potential is raised from 48 to 95 (it was 85 before a young player's reach stopped at a ceiling below his potential),
     /// so his reach could pass the first choice at his best slot, since a player whose reach is markedly lower than the
     /// squad's is not worth developing. The first team's first choices are kept to play.
     @MainActor public static func modelWithYoungPlayers(repositoryRoot: URL) throws -> AppModel {
@@ -1235,7 +1238,7 @@ public enum SampleData {
                 }
             case youngToLoanName:
                 player.monthsLeft = 24
-                player.potentialAbility = 85
+                player.potentialAbility = 95
             default: break
             }
             // The first team as pasted with FMRTE's expiry-date column, each contract ending half a month past his

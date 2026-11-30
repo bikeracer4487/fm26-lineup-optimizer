@@ -9,7 +9,7 @@ import Testing
 
     func needs(_ players: [Player], going: [Going] = []) throws -> ScoutingNeeds {
         try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: going, retraining: [],
-                           catalog: catalog, profile: profile, parameters: .fm27)
+                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling)
     }
     /// Familiarity 20 at the slot's two positions, then `also` at each other slot's two positions, then `edit`.
     func candidate(_ slot: SlotID, level: Int, also: [SlotID: Int] = [:], edit: (inout Player) -> Void = { _ in }) -> Player {
@@ -29,7 +29,7 @@ import Testing
         let goingIDs = Set(going.map(\.player))
         let staying = players.filter { !goingIDs.contains($0.id) }
         return try Scouting.slotsToday(for: candidate, tactic: tactic, needs: needs(players, going: going), squad: staying,
-                                       ownClub: "Oxford City", catalog: catalog, profile: profile, parameters: .fm27)
+                                       ownClub: "Oxford City", catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling)
     }
     /// The fixture squad with the left back's two players at the levels given, as in the needs tests.
     func squadWithAWeakLeftBack(first: Int = 12, second: Int = 10) throws -> [Player] {
@@ -173,7 +173,7 @@ import Testing
                 going: [Going] = []) throws -> CandidatesReport {
         try Scouting.candidates(pasted: pasted, held: players, hidden: hidden, ownClub: "Oxford City", tactic: tactic,
                                        needs: needs(players, going: going), catalog: catalog, profile: profile,
-                                       parameters: .fm27)
+                                       parameters: .fm27WithoutCeiling)
     }
     @Test func aCandidateOfTwentyThreeHasALaterAndOneOfTwentyFourHasNone() throws {
         let players = try PlannerFixture.squad()
@@ -309,6 +309,25 @@ import Testing
             $0.name = name; $0.id = PlayerID(key: name); $0.age = age; $0.potentialAbility = potential
         }
     }
+    /// Only the training facilities reach a pasted player's estimate: a stall keyed to his id is ignored, as he has no readings.
+    @Test func aPastedPlayersEstimateTakesOnlyTheFacilities() throws {
+        let players = try squad(levels: [named(.D_L, "first"): 13])
+        let young = pasted("grower", .D_L, 12, age: 18, potential: 190)
+        func estimate(_ growth: GrowthContext) throws -> ReachEstimate {
+            let r = try Scouting.candidates(pasted: [young], held: players, ownClub: "Oxford City", tactic: tactic,
+                                            needs: needs(players), catalog: catalog, profile: profile,
+                                            parameters: .fm27, growth: growth)
+            return try #require(r.candidates.first?.outlook?.estimate)
+        }
+        let unknown = try estimate(.unknown)
+        let best = try estimate(GrowthContext(trainingFacilities: 20, trends: [:]))
+        #expect(unknown.facilitiesAssumed && !best.facilitiesAssumed)
+        #expect(best.ceiling > unknown.ceiling)
+        let stall = GrowthStall(capShare: 0.7, isAtCap: true, since: Day(year: 2026, month: 5, day: 1)!)
+        let stalled = try estimate(GrowthContext(trainingFacilities: 20, trends: [young.id: .stalled(stall)]))
+        #expect(stalled == best)
+    }
+
     func judged(_ c: Player, players: [Player]) throws -> Candidate {
         try #require(report([c], players: players).candidates.first)
     }

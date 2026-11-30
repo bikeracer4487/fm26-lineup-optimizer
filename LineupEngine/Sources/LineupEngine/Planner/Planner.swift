@@ -25,14 +25,17 @@ public struct PlanRequest: Sendable {
     /// Each player's measured pair; a player with none is projected with the fixed figures.
     public var rates: [PlayerID: JadednessRates]
     public var settings: PlanSettings
+    /// What is known of each young player's growth (`Reach.estimate`); `.unknown` when nothing is.
+    public var growth: GrowthContext
 
     public init(fixtures: [Fixture], players: [Player], ownClub: String?, asOf: Day, confirmed: [ConfirmedLineup],
                 played: [ConfirmedLineup] = [], retraining: [Retraining], marks: [PlayerID: SaleMark] = [:],
                 advisedToLeave: Set<PlayerID> = [], rates: [PlayerID: JadednessRates] = [:],
-                settings: PlanSettings) {
+                settings: PlanSettings, growth: GrowthContext = .unknown) {
         self.fixtures = fixtures; self.players = players; self.ownClub = ownClub; self.asOf = asOf
         self.confirmed = confirmed; self.played = played; self.retraining = retraining; self.marks = marks
         self.advisedToLeave = advisedToLeave; self.rates = rates; self.settings = settings
+        self.growth = growth
     }
 }
 
@@ -124,7 +127,7 @@ public struct Planner: Sendable {
             if settings.development == 0 { return [:] }
             if let known = outlooksByTactic.first(where: { $0.tactic == fixture.tactic }) { return known.outlooks }
             let outlooks = try developmentOutlooks(for: fixture, players: players, ownClub: request.ownClub,
-                                                   retraining: retraining)
+                                                   retraining: retraining, growth: request.growth)
             outlooksByTactic.append((fixture.tactic, outlooks))
             return outlooks
         }
@@ -352,11 +355,11 @@ public struct Planner: Sendable {
     /// injured players kept in. Tiers ignore fitness, so the outlooks hold for the whole plan. Throws as
     /// `Development.outlooks` and `SquadTiers.compute` do.
     func developmentOutlooks(for fixture: Fixture, players: [Player], ownClub: String?,
-                             retraining: [Retraining]) throws -> [PlayerID: Outlook] {
+                             retraining: [Retraining], growth: GrowthContext = .unknown) throws -> [PlayerID: Outlook] {
         let tiers = try squadTiers(for: fixture, players, ownClub: ownClub, ignoringInjuries: true)
         let assignments = try fixture.tactic.assignments(catalog: catalog)
         return try Development.outlooks(players: players, ownClub: ownClub, assignments: assignments, tiers: tiers,
-                                        retraining: retraining, parameters: parameters)
+                                        retraining: retraining, parameters: parameters, growth: growth)
     }
 
     /// The player as the selector sees him on the day: projected condition and sharpness, jadedness to the nearest whole number.

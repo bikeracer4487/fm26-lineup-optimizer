@@ -186,6 +186,29 @@ import Testing
         #expect(off.fixtures.allSatisfy { $0.lineup.picks.allSatisfy { !$0.adjustments.contains { $0.kind == .development } } })
     }
 
+    @Test func theGrowthContextOfARequestReachesTheOutlooks() throws {
+        var players = try PlannerFixture.squad(first: 14, second: 12)
+        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 14, attributes: [.professionalism: 1],
+                                      familiarity: [.striker: 15], currentAbility: 100, potentialAbility: 130)
+        players.append(prospect)
+        let stall = GrowthStall(capShare: 0.7, isAtCap: true, since: day0.adding(days: -200))
+        let context = GrowthContext(trainingFacilities: nil, trends: [prospect.id: .stalled(stall)])
+        let request = PlanRequest(fixtures: [fixture("l", .low, day: 4)], players: players, ownClub: "Oxford City",
+                                  asOf: day0, confirmed: [], retraining: [], settings: .standard, growth: context)
+        #expect(request.growth == context)
+        #expect(PlanRequest(fixtures: [], players: [], ownClub: nil, asOf: day0, confirmed: [], retraining: [],
+                            settings: .standard).growth == .unknown)
+        // The planner hands what it is given to the outlooks.
+        let fixture = request.fixtures[0]
+        let stalled = try planner.developmentOutlooks(for: fixture, players: players, ownClub: "Oxford City",
+                                                      retraining: [], growth: request.growth)
+        #expect(stalled[prospect.id]?.estimate.stall == stall)
+        #expect(stalled[prospect.id]?.estimate.reach == 100)
+        let unknown = try planner.developmentOutlooks(for: fixture, players: players, ownClub: "Oxford City", retraining: [])
+        #expect(unknown[prospect.id]?.estimate.stall == nil)
+        #expect((unknown[prospect.id]?.estimate.reach ?? 0) > 100)
+    }
+
     @Test func withDevelopmentOffAYoungPlayerMissingAPersonalityValueDoesNotStopThePlan() throws {
         var players = try PlannerFixture.squad(first: 14, second: 12)
         var young = Player.fixture(name: "ST young", age: 19, all: 13, familiarity: [.striker: 15],

@@ -528,7 +528,8 @@ import Testing
                        tier: SquadTier? = nil, level: RemovalLevel = .keep) -> RemovalAdvice {
         let estimate = ReachEstimate(age: age, current: 55, potential: 140, professionalism: 15, ambition: 10,
                                      determination: 10, seasonGrowth: 13.3, bySeason: [55, 68, 140],
-                                     reachesPotential: true, ambitionSlows: false, determinationSlows: false,
+                                     ceiling: Double(140), reachesCeiling: true, score: nil, likelyCaps: [],
+                      facilitiesAssumed: false, stall: nil, ambitionSlows: false, determinationSlows: false,
                                      professionalismHoldsBack: false, growthFallsLater: true)
         let best = slot.map { slot in
             SlotOutlook(slot: slot, rating: 50, reachRating: 75, isFirstChoice: false,

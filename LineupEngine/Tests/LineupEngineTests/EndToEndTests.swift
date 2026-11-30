@@ -646,10 +646,10 @@ import Testing
         let eighteen = try #require(young.first { $0.squad == .u21 && $0.age == 18 })
         let watched = try #require(removal.advice.first { $0.player == eighteen.id })
         #expect(watched.tier == .second(.GK) && watched.watchReason == .neededForCover)
-        // Worth developing, so the loan sentence.
-        #expect(watched.outlook?.level == .couldPassFirst || watched.outlook?.level == .couldMakeSecond)
+        // His ceiling (about 54 of a potential of 66) leaves him cover, not a second-eleven player, so he is monitored.
+        #expect(watched.outlook?.level == .couldBeCover)
         #expect(AdvisorText.why(watched.action, for: watched)
-                == "He is needed as cover here, so a loan would leave the squad short.")
+                == "He is needed as cover here: he stays until the squad has someone better there.")
         // An outfield player who is the second eleven's goalkeeper is not getting his matches because of it.
         var standIns = 0
         for player in young {

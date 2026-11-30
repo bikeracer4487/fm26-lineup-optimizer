@@ -155,7 +155,7 @@ extension Scouting {
     /// Throws `RatingError` for a missing familiarity or attribute.
     static func slotsToday(for candidate: Player, tactic: Tactic, needs: ScoutingNeeds, squad: [Player],
                            ownClub: String?, catalog: RoleCatalog, profile: RatingProfile,
-                           parameters: EngineParameters) throws -> [CandidateSlot] {
+                           parameters: EngineParameters, growth: GrowthContext = .unknown) throws -> [CandidateSlot] {
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         let solidFrom = parameters.depthSolidFamiliarity.value
         let averages = WeakLineAverages(needs)
@@ -165,7 +165,7 @@ extension Scouting {
             let (assignment, ip, oop, rating) = playable
             let slot = assignment.slot
             let rivals = try Development.rivals(at: slot, tiers: needs.elevens.tiers, squad: squad, ownClub: ownClub,
-                                                parameters: parameters)
+                                                parameters: parameters, growth: growth)
             let level = Self.level(rating: rating, first: rivals.first, second: rivals.second,
                                    secondPlaceIsOpen: secondPlaceIsOpen(at: slot, in: needs.elevens),
                                    parameters: parameters)
@@ -386,10 +386,12 @@ public struct CandidatesReport: Equatable, Sendable {
 extension Scouting {
     /// The pasted players judged, without those already held and those the owner has hidden (`hidden`: nobody by
     /// default, the state before players could be hidden), who are returned apart and not judged.
-    /// Throws what `slotsToday`, `cautions` and `Reach.estimate` throw.
+    /// A pasted player has no readings, so only `growth`'s training facilities reach his estimate. Throws what
+    /// `slotsToday`, `cautions` and `Reach.estimate` throw.
     public static func candidates(pasted: [Player], held: [Player], hidden: [HiddenCandidate] = [], ownClub: String?,
                                   tactic: Tactic, needs: ScoutingNeeds, catalog: RoleCatalog, profile: RatingProfile,
-                                  parameters: EngineParameters) throws -> CandidatesReport {
+                                  parameters: EngineParameters,
+                                  growth: GrowthContext = .unknown) throws -> CandidatesReport {
         let goingIDs = Set(needs.going.map(\.player))
         let staying = held.filter { !goingIDs.contains($0.id) }
         let assignments = try tactic.assignments(catalog: catalog)
@@ -404,14 +406,16 @@ extension Scouting {
             if isHeld(player, among: held, ownClub: ownClub) { leftOut.append(player.name); continue }
             if isHidden(player, among: hidden) { hiddenPlayers.append(player); continue }
             var slots = try slotsToday(for: player, tactic: tactic, needs: needs, squad: staying, ownClub: ownClub,
-                                       catalog: catalog, profile: profile, parameters: parameters)
+                                       catalog: catalog, profile: profile, parameters: parameters, growth: growth)
             var estimate: ReachEstimate?
             if player.age <= parameters.developingUpToAge.value, player.currentAbility > 0 {
-                let reach = try Reach.estimate(for: player, parameters: parameters)
+                let reach = try Reach.estimate(
+                    for: player, parameters: parameters,
+                    growth: GrowthContext(trainingFacilities: growth.trainingFacilities, trends: [:]))
                 estimate = reach
                 slots = try slots.map { slot in
                     let rivals = try Development.rivals(at: slot.slot, tiers: needs.elevens.tiers, squad: staying,
-                                                        ownClub: ownClub, parameters: parameters)
+                                                        ownClub: ownClub, parameters: parameters, growth: growth)
                     let later = Development.slotOutlook(for: player, estimate: reach, rating: slot.rating, at: slot.slot,
                                                         rivals: rivals, parameters: parameters)
                     var answers = slot.answers

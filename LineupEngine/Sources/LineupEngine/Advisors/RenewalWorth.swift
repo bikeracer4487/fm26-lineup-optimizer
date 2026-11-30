@@ -148,7 +148,8 @@ public enum Renewal {
     /// lower his worth). The goalkeeper's slot is measured by ability alone. Throws `RatingError.missingAttribute` for a young player without what his reach
     /// needs.
     public static func worths(players: [Player], ownClub: String?, elevens: ElevensReport, depth: DepthReport,
-                              parameters: EngineParameters) throws -> [PlayerID: RenewalWorth] {
+                              parameters: EngineParameters,
+                              growth: GrowthContext = .unknown) throws -> [PlayerID: RenewalWorth] {
         let standard = standard(elevens: elevens, depth: depth, players: players, parameters: parameters)
         guard let standardRating = standard.rating, let standardAbility = standard.ability else { return [:] }
         let offset = parameters.ratingAbilityOffset.value
@@ -171,7 +172,7 @@ public enum Renewal {
             var evidence = common
             if player.age <= parameters.developingUpToAge.value {
                 // A reach is never below today's ability; one that is not above it changes nothing.
-                let reach = try Reach.estimate(for: player, parameters: parameters).reach
+                let reach = try Reach.estimate(for: player, parameters: parameters, growth: growth).reach
                 if reach > ability {
                     ahead = .reach(reach)
                     evidence += [parameters.growthPerSeason.evidence, parameters.growthProfessionalismRates.evidence]

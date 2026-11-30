@@ -6,7 +6,7 @@ import Testing
     let tactic = try! PlannerFixture.tactic()
     let catalog = try! RoleCatalog.fm27()
     let profile = try! RatingProfile.standard()
-    let parameters = EngineParameters.fm27
+    let parameters = EngineParameters.fm27WithoutCeiling
 
     let asOf = Day(year: 2026, month: 11, day: 14)!
 

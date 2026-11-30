@@ -70,10 +70,11 @@ extension AdvisorText {
         let rate = "about \(points(estimate.seasonGrowth)) a season"
         let later = estimate.growthFallsLater ? " now, fewer later" : ""
         let expects = "\(figures) At \(estimate.age) with \(named) this tool expects \(rate)\(later)"
-        if Double(estimate.potential - estimate.current) < estimate.seasonGrowth {
+        // Only a ceiling at his potential makes his potential the limit; below it, the figure of his reach is.
+        if Double(estimate.potential - estimate.current) < estimate.seasonGrowth, estimate.ceiling >= Double(estimate.potential) {
             return "\(expects). His potential is the limit."
         }
-        if estimate.reachesPotential { return "\(expects): could reach his potential." }
+        if estimate.reachesCeiling, estimate.reach >= Double(estimate.potential) { return "\(expects): could reach his potential." }
         let reach = "\(expects): could reach about \(whole(estimate.reach))."
         guard estimate.professionalismHoldsBack else { return reach }
         return "\(reach) At his Professionalism this tool expects \(rate); mentoring could change that."
@@ -120,7 +121,7 @@ extension AdvisorText {
     /// his potential, and "below the ability Smith could reach, about 95" for a rival who is developing too.
     static func fallsShortLine(_ estimate: ReachEstimate, of rival: Rival) -> String? {
         guard Development.fallsShort(estimate.reach, of: rival) else { return nil }
-        let his = estimate.reachesPotential || Double(estimate.potential) <= estimate.reach
+        let his = Double(estimate.potential) <= estimate.reach
             ? "His potential, \(estimate.potential),"
             : "His reach, about \(whole(estimate.reach)),"
         let theirs = rival.comparedAbility > Double(rival.ability)

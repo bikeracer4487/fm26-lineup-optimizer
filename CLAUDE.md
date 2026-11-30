@@ -57,7 +57,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 1,941 tests and takes about a minute.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 1,956 tests and takes about a minute.
 
 Try it on the captured squad (`select` prints the lineup with reasons; add `--profile both` to compare rating profiles, or `--profile compare` to compare today's with the four-tactic profile and list the ratings that move most):
 

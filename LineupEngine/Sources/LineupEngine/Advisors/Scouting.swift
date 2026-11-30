@@ -200,7 +200,7 @@ public enum Scouting {
     /// `Reach.estimate` throw, and `RatingError` for a young player out on loan with missing data.
     public static func needs(tactic: Tactic, players: [Player], ownClub: String?, going: [Going],
                              retraining: [Retraining], catalog: RoleCatalog, profile: RatingProfile,
-                             parameters: EngineParameters) throws -> ScoutingNeeds {
+                             parameters: EngineParameters, growth: GrowthContext = .unknown) throws -> ScoutingNeeds {
         // Each player once, with the reason that comes first in `GoingReason`'s order.
         let goingByID = Dictionary(going.map { ($0.player, $0) }, uniquingKeysWith: { a, b in
             rank(b.reason) < rank(a.reason) ? b : a
@@ -220,7 +220,8 @@ public enum Scouting {
             tactic: tactic, players: staying, ownClub: ownClub, elevens: elevens, catalog: catalog, profile: profile,
             parameters: parameters)
         let prospects = try prospects(staying: staying, ownClub: ownClub, assignments: assignments, tiers: elevens.tiers,
-                                      retraining: retraining, profile: profile, parameters: parameters)
+                                      retraining: retraining, profile: profile, parameters: parameters,
+                                      growth: growth)
 
         // The averages the first choices are measured by (`Renewal.standard`).
         let standard = Renewal.standard(elevens: elevens, depth: depth, players: players, parameters: parameters)
@@ -352,9 +353,9 @@ public enum Scouting {
     /// each slot they can play (as a pasted player is) against the staying rivals.
     private static func prospects(staying: [Player], ownClub: String?, assignments: [SlotAssignment], tiers: SquadTiers,
                                   retraining: [Retraining], profile: RatingProfile,
-                                  parameters: EngineParameters) throws -> [Prospect] {
+                                  parameters: EngineParameters, growth: GrowthContext) throws -> [Prospect] {
         let outlooks = try Development.outlooks(players: staying, ownClub: ownClub, assignments: assignments, tiers: tiers,
-                                                retraining: retraining, parameters: parameters)
+                                                retraining: retraining, parameters: parameters, growth: growth)
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         var found: [Prospect] = []
         for player in staying.sorted(by: { $0.id.key < $1.id.key }) {
@@ -364,12 +365,12 @@ public enum Scouting {
             }
             guard case .loanedOut(let club) = LoanStatus.of(player, ownClub: ownClub),
                   player.age <= parameters.developingUpToAge.value, player.currentAbility > 0 else { continue }
-            let estimate = try Reach.estimate(for: player, parameters: parameters)
+            let estimate = try Reach.estimate(for: player, parameters: parameters, growth: growth)
             var slots: [SlotOutlook] = []
             for playable in try playableSlots(for: player, assignments: assignments, engine: engine, parameters: parameters) {
                 let slot = playable.assignment.slot
                 let rivals = try Development.rivals(at: slot, tiers: tiers, squad: staying, ownClub: ownClub,
-                                                    parameters: parameters)
+                                                    parameters: parameters, growth: growth)
                 slots.append(Development.slotOutlook(for: player, estimate: estimate, rating: playable.rating, at: slot,
                                                      rivals: rivals, parameters: parameters))
             }

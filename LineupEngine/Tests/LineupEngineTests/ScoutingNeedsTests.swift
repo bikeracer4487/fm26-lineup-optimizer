@@ -9,7 +9,7 @@ import Testing
 
     func needs(_ players: [Player], going: [Going] = [], retraining: [Retraining] = []) throws -> ScoutingNeeds {
         try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: going, retraining: retraining,
-                           catalog: catalog, profile: profile, parameters: .fm27)
+                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling)
     }
     /// The fixture squad with every attribute of the named players set to the level given.
     func squad(levels: [String: Int] = [:], edit: (inout Player) -> Void = { _ in }) throws -> [Player] {

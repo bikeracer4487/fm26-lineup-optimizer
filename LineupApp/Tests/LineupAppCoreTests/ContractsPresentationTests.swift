@@ -100,7 +100,7 @@ import LineupEngine
             #expect(row.reasonLines.isEmpty && row.replaceFirstText == nil && row.wantedLine == nil, "\(row.name)")
         }
         #expect(sheet.rows.first?.name == "Jack Thompson")
-        #expect(sheet.rows.first?.worthLine == "Ability 109, could reach about 119 (this tool's estimate): that would rate 24.6% above the average of your first eleven by ability, at goalkeeper.")
+        #expect(sheet.rows.first?.worthLine == "Ability 109, could reach about 114 (this tool's estimate): that would rate 21.5% above the average of your first eleven by ability, at goalkeeper.")
     }
 
     @Test func everyRowInAllThreeListsCarriesTheEnginesResultsLine() throws {
@@ -149,8 +149,8 @@ import LineupEngine
     @Test func theClosedLineCountsThem() throws {
         let model = try ContractsSample.filled()
         let sheet = try ContractsSample.sheet(model)
-        #expect(sheet.notRecommended.count == 5)
-        #expect(sheet.notRecommendedLine == "5 players not recommended for renewal")
+        #expect(sheet.notRecommended.count == 6)
+        #expect(sheet.notRecommendedLine == "6 players not recommended for renewal")
         #expect(sheet.notRecommendedLine == AdvisorText.notRecommendedLine(sheet.notRecommended.count))
         // Setting one aside changes nothing: he is not recommended whatever the owner set aside.
         let oConnor = try #require(sheet.notRecommended.first { $0.name == ContractsSample.notRecommendedName })
@@ -201,7 +201,7 @@ import LineupEngine
         #expect(marked.wantedLine == AdvisorText.listedAtYourChoice)
         #expect(marked.reasonLines == ["You have marked him to sell."])
         #expect(marked.replaceFirstText == nil)
-        #expect(marked.worthLine == "Ability 83, could reach about 95 (this tool's estimate): that would rate 6.2% above the average of your first eleven, at left back.")
+        #expect(marked.worthLine == "Ability 83, could reach about 91 (this tool's estimate): that would rate 3.8% above the average of your first eleven, at left back.")
     }
 
     /// Where a player out on loan is says the engine's standing line alone, with where he would stand.
@@ -309,8 +309,8 @@ import LineupEngine
         #expect(sheet.dismissed.map(\.id) == [set.id])
         #expect(sheet.dismissedLine == "1 player you are not renewing")
         let row = try #require(sheet.dismissed.first)
-        #expect(row.detailsText == "Age 22 · M/AM/ST RL · CA 69 · PA 80 · $33,432 a year · contract ends 30 Jun 2029")
-        #expect(row.standingLine == "Second choice at right attacking midfield.")
+        #expect(row.detailsText == "Age 25 · AM/ST L · CA 70 · PA 75 · $51,888 a year · contract ends 30 Jun 2028")
+        #expect(row.standingLine == "Second choice at striker.")
         #expect(row.timingLine == nil && row.guideLines.isEmpty && row.figureText.isEmpty
                 && row.figureEnteredText == nil && row.verdictLines.isEmpty)
         #expect(row.worthLine == nil && row.reasonLines.isEmpty && row.replaceFirstText == nil && row.wantedLine == nil)
@@ -518,14 +518,14 @@ import LineupEngine
             #expect(report.listed.first { $0.player == wanted.id }?.isWanted == true)
             #expect(model.contracts.wanted[wanted.id] == SampleData.contractsDate)
             #expect(sheet.rows.map(\.name) == [
-                "Jack Thompson", "Mark Tomlinson", "Laolu Omobolaji", "Samuel Onyekachukwu", "Josh Lewis", "Deago Nelson",
-                "Kai Payne", "Evan Humphries", "Kieran Petrie", "Iestyn Hughes", "Zack Clarke", "Darnell Johnson",
+                "Jack Thompson", "Mark Tomlinson", "Josh Lewis", "Laolu Omobolaji", "Deago Nelson", "Evan Humphries",
+                "Kieran Petrie", "Samuel Onyekachukwu", "Iestyn Hughes", "Kai Payne", "Darnell Johnson",
                 "Christian N'Guessan", "Dejan Tetek",
             ])
             #expect(sheet.notRecommended.map(\.name) == [
-                "Ciaran O'Connor", "Rafiq Khaleel", "Ewan Clark", "Ayman Benarous", "Ruban Khan",
+                "Ciaran O'Connor", "Sammy Henia-Kamau", "Rafiq Khaleel", "Ewan Clark", "Ayman Benarous", "Ruban Khan",
             ])
-            #expect(sheet.dismissed.map(\.name) == ["Sammy Henia-Kamau"])
+            #expect(sheet.dismissed.map(\.name) == ["Zack Clarke"])
         }
     }
 

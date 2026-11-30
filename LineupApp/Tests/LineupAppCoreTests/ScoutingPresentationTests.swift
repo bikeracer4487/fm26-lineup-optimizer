@@ -222,7 +222,7 @@ import LineupEngine
         // With the first team alone every slot has a need: its one goalkeeper is advised to leave, and the right back
         // who would stand in goal is then cover nowhere. With the U21s held one of them stands in goal.
         let t = try ScoutingSetup.ready()
-        try t.importU21()
+        try ScoutingSetup.importU21WithRoomToGrow(t)
         let assignments = try #require(t.model.primaryTactic).tactic.assignments(catalog: t.model.catalog)
         // A slot with no need whose positions no other slot shares, so a player made to play it plays nowhere else.
         let assignment = try #require(try ScoutingSetup.needs(t.model).fine.lazy.compactMap { slot in
@@ -307,7 +307,7 @@ import LineupEngine
     @Test func aNeedRowAndAFineSlotCarryTheirSlotsLine() throws {
         // The U21s are held so that a slot is fine: with the first team alone every slot has a need.
         let t = try ScoutingSetup.ready()
-        try t.importU21()
+        try ScoutingSetup.importU21WithRoomToGrow(t)
         let needs = try ScoutingSetup.needs(t.model)
         let sheet = ScoutingPresentation.needsSheet(needs, parameters: t.model.planParameters)
         for row in sheet.betterPlayers + sheet.moreDepth { #expect(row.line == PitchLine(row.slot)) }

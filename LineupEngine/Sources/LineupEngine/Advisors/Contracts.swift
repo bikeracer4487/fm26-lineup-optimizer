@@ -122,7 +122,8 @@ public enum Contracts {
     public static func report(players: [Player], ownClub: String?, marks: [PlayerID: SaleMark],
                               removal: RemovalReport, elevens: ElevensReport, depth: DepthReport, tactic: Tactic,
                               dismissed: Set<PlayerID>, wanted: Set<PlayerID>, today: Day, catalog: RoleCatalog,
-                              profile: RatingProfile, parameters: EngineParameters) throws -> ContractsReport {
+                              profile: RatingProfile, parameters: EngineParameters,
+                              growth: GrowthContext = .unknown) throws -> ContractsReport {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
         let rules = parameters.wageRangeRules.value
@@ -138,7 +139,7 @@ public enum Contracts {
             return part(of: player, today: today, parameters: parameters) != nil
         }
         let worths = try Renewal.worths(players: measured, ownClub: ownClub, elevens: elevens, depth: depth,
-                                        parameters: parameters)
+                                        parameters: parameters, growth: growth)
         let hasStandard = Renewal.standard(elevens: elevens, depth: depth, players: measured,
                                            parameters: parameters).rating != nil
 
@@ -162,7 +163,7 @@ public enum Contracts {
                                                            parameters: parameters) {
                     let at = playable.assignment.slot
                     let rivals = try Development.rivals(at: at, tiers: elevens.tiers, squad: players, ownClub: ownClub,
-                                                        parameters: parameters)
+                                                        parameters: parameters, growth: growth)
                     let level = Scouting.level(rating: playable.rating, first: rivals.first, second: rivals.second,
                                                secondPlaceIsOpen: Scouting.secondPlaceIsOpen(at: at, in: elevens),
                                                parameters: parameters)

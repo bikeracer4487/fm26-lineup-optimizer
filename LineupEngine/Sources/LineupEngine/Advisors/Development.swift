@@ -149,15 +149,17 @@ public enum Development {
     /// at is passed over, and so is a first or second choice who is not among `players` or not rated there.
     /// Throws `RatingError.missingAttribute` for a player of the outlooks without Professionalism, Ambition or
     /// Determination, and `RatingError.missingFamiliarity` for one without a familiarity at a slot's position.
+    /// `growth` is what is known of each one's growth (`Reach.estimate`).
     /// The parameters must have passed `FitnessModel.problems(in:)`.
     public static func outlooks(players: [Player], ownClub: String?, assignments: [SlotAssignment], tiers: SquadTiers,
-                                retraining: [Retraining], parameters: EngineParameters) throws -> [PlayerID: Outlook] {
+                                retraining: [Retraining], parameters: EngineParameters,
+                                growth: GrowthContext = .unknown) throws -> [PlayerID: Outlook] {
         // Sorting by key makes the first error independent of input order.
         let sorted = players.sorted { $0.id.key < $1.id.key }
         let byID = Dictionary(sorted.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var estimates: [PlayerID: ReachEstimate] = [:]
         for player in sorted where isDeveloping(player, ownClub: ownClub, parameters: parameters) {
-            estimates[player.id] = try Reach.estimate(for: player, parameters: parameters)
+            estimates[player.id] = try Reach.estimate(for: player, parameters: parameters, growth: growth)
         }
         let average = averageAbility(of: players, ownClub: ownClub)
 
@@ -187,12 +189,12 @@ public enum Development {
     /// worked out from; a choice who is not among them, or not rated there, is nil.
     /// Throws `RatingError.missingAttribute` for a developing choice without Professionalism, Ambition or Determination.
     static func rivals(at slot: SlotID, tiers: SquadTiers, squad: [Player], ownClub: String?,
-                       parameters: EngineParameters) throws -> Rivals {
+                       parameters: EngineParameters, growth: GrowthContext = .unknown) throws -> Rivals {
         let byID = Dictionary(squad.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var estimates: [PlayerID: ReachEstimate] = [:]
         for id in [tiers.first[slot], tiers.second[slot]].compactMap({ $0 }) {
             if let player = byID[id], isDeveloping(player, ownClub: ownClub, parameters: parameters) {
-                estimates[id] = try Reach.estimate(for: player, parameters: parameters)
+                estimates[id] = try Reach.estimate(for: player, parameters: parameters, growth: growth)
             }
         }
         return rivals(at: slot, tiers: tiers, byID: byID, estimates: estimates, parameters: parameters)
