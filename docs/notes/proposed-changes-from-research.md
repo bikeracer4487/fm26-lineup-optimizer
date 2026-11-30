@@ -16,6 +16,7 @@ Labels follow the research documents: FM27 measured, FM27 read from code or save
 | 6 | `fm27-learning-a-tactic-and-form-attributes.md` | Right Mate, Part 4 (30 Nov) |
 | 7 | `fm27-attribute-levels-four-tactics.md` | harvestgreen22, attribute test on four tactics, with its workbook (29 Nov) |
 | 8 | `fm27-match-engine-internals.md` | caiograco, "Inside the FM27 match engine: how it actually works" (14–30 Nov, four pages) |
+| 9 | `fm27-playbook-ai-summary.md` | hemu0522, "FM27 Playbook (27.1.0)", an AI-written summary of others' tests (18–19 Nov); its figures are second-hand |
 
 ## Proposals
 
@@ -39,6 +40,10 @@ Ordered by how much they would change the advice, largest first.
   - Work Rate's floor comes from its die's steep scale.
   - Most mental and technical attributes barely move results because most checks only ask whether the die is zero.
   - Strength and Balance count the same in duels.
+- **More evidence (source 9, second-hand from caiograco's study 13b, one player changed at a time, a 3-4-2-1, 200,000 matches):** values differ widely by position.
+  - A striker's Pace is worth about +0.90 goals a season a level, against +0.39 to +0.40 for a winger or full-back and +0.11 for a defensive midfielder.
+  - A centre-back is led by Jumping Reach (+0.35).
+  - This could replace the FM26 tables for position emphasis, the open question above, but only after reading study 13b itself (post 523 of the Fm-Match-Lab thread): the summary gives only the top few attributes a position.
 
 ### P2. Count Pressure and the weaker foot in the rating
 
@@ -114,6 +119,12 @@ Ordered by how much they would change the advice, largest first.
 - **Change:** a short passage on the Training screen: keep Chance Creation and Pressing Intensity at 51 or more for every regular starter, then Out-of-Possession Shape; the other five matter little. The app cannot read the values, so this is advice only.
 - **Would change:** text on one screen.
 - **More evidence (source 8, the author's study 24):** lowering Chance Creation or Pressing Intensity to 20 cost about 0.07 to 0.08 points a game under two tactics; raising them to 80 added at most +0.02.
+- **More evidence (source 9, second-hand from jamiebolden's test, three runs a setup):**
+  - 8 tactical sessions a month gave 68.0 points against 63.7 with none, and 24 gave 69.3 with more injuries.
+  - Training left to the assistant manager gave 50.0.
+  - Full rest days skip the training-injury roll (13.8% → 4.0%).
+  
+  The passage could add: at least 8 tactical sessions a month for seniors, none for under-18s, run training yourself, and rest the day after a match. The order is firmer than the sizes.
 
 ### P9. Note the cost of an unlearned tactic on the Tactics screen
 
@@ -132,6 +143,13 @@ Ordered by how much they would change the advice, largest first.
   - Attendance and stadium size are not pasted, so "big ground" would be the owner's choice or ignored.
   - Right Mate's Part 3 found home or away moves the form weight by only about 1 in 20 (source 5).
 
+## Questions to settle before deciding
+
+- **Q1. Does out-of-possession familiarity count in the match engine?** (source 9, #3: "The ME only cares about players IP role", no source given; source 8 records the question asked and not answered.)
+  - The app rates a player at a slot from both phases. Depth, Training and Scouting count him as solid only at 15 or over in both.
+  - If only the in-possession position counted, those rules would be stricter than the game and would hide usable cover, such as a winger who must play full-back out of possession.
+  - Sports Interactive's FM27 example says the opposite. Needs a primary source (a code reading or a test) before any change.
+
 ## Considered and not proposed
 
 - **A selection factor for Consistency and Important Matches by match** (sources 4 and 5). The weight that decides which attribute counts is known, but neither attribute's effect is large enough to measure (sources 6 and 7). Not unless a later test sizes it.
@@ -141,4 +159,5 @@ Ordered by how much they would change the advice, largest first.
 - **Changing the condition and sharpness curves** (source 8). The thread's sizes (70% condition about −3 points on the key attributes) are of the same order as the app's curves, which the same tester's results anchored. Pace and Acceleration act mostly through the real value, so curves built from effective-value cuts would overstate the loss.
 - **Counting skill attributes as a player's choice of risk** (source 8, #62). One account says high Passing and Dribbling make a player attempt more from further out, which hurts with poor physicals. The author's code reading says skill is not in the option score. No formula or test supports the first.
 - **Using current ability or average match ratings** (source 8). Current ability does nothing in play, and the thread shows ratings misleading. The app uses neither for worth, beyond the known proxies (the goalkeeper's weak line in Scouting, a young player's reach against a rival's ability).
+- **Judging tactics** (source 9). The top test tactics share a back five, a deep line with a high press and a direct, narrow attack, but their points differ inside the noise band, and the app does not judge tactics.
 - **The pack-to-pack luck of a match** (source 4). A yardstick for later research: a difference of a few points from 200 matches on one pack means nothing.
