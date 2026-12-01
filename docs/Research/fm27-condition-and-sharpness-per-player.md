@@ -103,7 +103,7 @@ Changing the whole squad at once, divided by eleven, gave about the same cost as
 
 - High for the ten costs: seven runs agree in attribute points, and the owner's own squad matches.
 - Likely but small for sharpness 90%.
-- The form between a multiplier and a fixed cost is measured (pooled p 0.001 for the extra), but the weight is only roughly one half.
+- The form between a multiplier and a fixed cost is measured (p 0.001 on the owner's squad; six of the seven runs show it alone, p 0.012 to 0.001; the pooled figures are the t values above), but the weight is only roughly one half.
 
 ## What was not tested
 
