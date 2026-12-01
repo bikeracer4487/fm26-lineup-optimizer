@@ -53,7 +53,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Changes from the forum research (built on 30 November 2026, Tasks 1 to 18; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
 - Clean-up (written, not yet run; it waits for the owner to sign off the app, and its last task, where the rewrite lives, for his word): `plans/2026-11-30-fm27-clean-up.md`
 - One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`, read and recorded, not decided or built. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md` and not yet run
-- Condition, sharpness and jadedness from the lab's measured costs (designed and approved by the owner on 1 December 2026; not yet built): `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
+- Condition, sharpness and jadedness from the lab's measured costs (designed and approved by the owner on 1 December 2026; planned, not yet built): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
 
 ## New code: `LineupEngine/`
 
