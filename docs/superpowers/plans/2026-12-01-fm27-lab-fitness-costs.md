@@ -424,3 +424,55 @@ git add CLAUDE.md docs
 git commit -m "Close the lab fitness costs plan" -m "<what the comparison and the runs showed>"
 git push origin fm27-native
 ```
+
+---
+
+## What the build showed on the captured squad and the owner's
+
+Built on 1 December 2026, Tasks 1 to 7, by a fresh implementer for each of Tasks 2 to 6 with a review after each, and a whole-branch review at the end.
+
+**The captured squad.**
+
+- The built scale gave the design's seven figures to three decimals at the first run (×0.898 at one point to ×0.267 at seven), so the design's table of factors stands as written.
+- The header of every command reads "In this squad one point on every attribute is worth 10.2% of a starter's rating."
+- The eleven for the high fixture keeps the same ten outfield players but one: Alfie Potter starts at right attacking midfield, and Brayden Daniel, who started there, goes in goal. Its total value is 1,101.3, from 1,097.6.
+- The planner rotates more before the high fixture. Under the lab's costs, 95% condition costs 0.55 points and one match's sharpness gain at 50 to 60% is worth 0.3 to 0.4, so three days after a start nearly every first-eleven player is judged better rested. The saving rule now changes picks on 14 and 17 November, where before it changed none before the high fixture.
+- The captured squad has no fit goalkeeper, so an outfield player stands in goal in every fixture, before and after. Who it is now differs from fixture to fixture, because a start in goal costs little condition and the planner uses it for a player it wants fresh.
+
+**The owner's own squad** (a copy of the app's saved state, planned through the app's own model before and after; nothing from it is kept, and no figure from it is written here).
+
+- Each of the five planned fixtures changes by one or two players, all close calls: the players swapped are within about 3% of each other in value.
+- The first fixture, a medium one, shows the change most: a first-choice full back a little under full condition, who had started the last two matches, is rested for his cover and kept for the high fixture that follows. Its total falls by about 1%. The four high fixtures' totals each rise by under half of one percent.
+- No starter in any of the five fixtures is above jadedness 400, so the jadedness change moved nothing there.
+- The factors on his squad are milder than the captured squad's at the same level, as the design intends for a stronger squad.
+
+The owner saw the comparison and said to install.
+
+**The runs.** The engine passes 2,050 tests and the app 1,218, with no warnings; the app's unoptimized run passes at the final commit.
+
+## What changed during the build
+
+- **Task 3's code was committed with Task 4.** With the five new parameters beside the four old, `EngineParameters` was 1,040 bytes against its limit of 1,024. The plan's own rule (Task 3, Step 6) was followed: the limit was not raised, the code was reviewed from the working tree, and Task 4's commit carries it. With the old four gone the size is 1,008 bytes.
+- **An empty ideal eleven gives a scale of one point.** Task 2 said that when every player is out on loan the scale is measured on them. The design says that when the eleven is empty there is nobody to value, and the whole-branch review found that the plan's version could make a selection fail where it used to return an empty lineup. The design won (the fix wave).
+- **Three existing tests kept their meaning by a change of inputs, not of expectations:** `aPlayerDisplacedByYourOverrideIsToldSo` (his condition from 95% to 97%), `whenTheSavingRuleBrokeARiskRuleAtTheRestRulesFixtureButNamedAnotherOnlyOneCostIsKept` (a closer second-choice striker), and `sharpnessIsTheLimitWhenItTiesJadednessBelowCondition` (inputs that tie exactly again, and the test now asserts the tie). `EndToEndTests.theRealSquadPlansFiveFixtures` was restated from the run.
+- **`theScaleIsMeasuredOnTheSquadAsImportedNotAsProjected` was renamed** `everyFixtureOfATacticCarriesTheScaleOfTheSquadHandedIn`. Ratings do not depend on fitness, so it could not tell imported from projected; it pins that every fixture of one tactic carries one scale, the one measured on the squad handed to the planner.
+- **The two app tests' message strings changed in Task 5**, not Task 4, where the plan named both.
+- **The throwaway test took the state directory from a second environment variable**, `OWN_SQUAD_STATE`, as well as the output path.
+- **The pictures' "dark" variants look like the light ones.** That is the visual direction's rule (the board is white whatever the system's appearance), not a fault.
+
+## What the whole-branch review found
+
+No Critical and no Important finding. It confirmed that every fitness factor is worked out from a scale measured for the same tactic, squad and rating profile as the rating it multiplies; that the scale is measured once for each tactic in a plan; that sums run in a fixed order; and that nothing saved by the app is affected. Its four small findings were fixed in one wave, with a re-check: the fallback above; a parameter's source that named a fixed factor (`sharpnessNeedStrengthLow`); figures from the owner's own squad in the history note, replaced by percentages before anything was pushed; and the proposals note overstating which questions were settled.
+
+## Limits and small faults left
+
+- **`EngineParameters` has 16 bytes of headroom** (1,008 of 1,024). The next parameter added will need something folded.
+- **With two rating profiles on the command line** (`--profile both`), the header's sentence is the first profile's scale and does not say so. Each profile's lineup is worked out with its own scale.
+- **No test covers the command line's header** carrying the sentence. The sentence itself is tested, and the header was read in real output.
+- **`FitnessModel.evaluate` and `FitnessModel.cost`** are the same interpolation over two point types.
+- **A scale's share reads 1 when the ratings it is measured on sum to 0.** It cannot happen with real ratings, and the doc comment says so.
+- **The planner sends a first-eleven outfield player to stand in goal** when a squad has no fit goalkeeper and it wants him fresh. It did so before; the larger condition costs make it choose differently from fixture to fixture.
+- **Jadedness's cost was measured on the whole squad** and divided by eleven; that the costs add up over players was not checked for jadedness.
+- **The scale for a much stronger squad** than the captured one is worked out by the same code but has not been looked at.
+- **Position familiarity is as it was.** It waits for the lab study designed in `docs/superpowers/specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md`.
+- **Nothing was checked in the running app** beyond what the pictures and the comparison show.

@@ -52,8 +52,8 @@ Design and plans (`docs/superpowers/`), in the order built:
 - The four-tactic rating profile made the standard (30 November 2026, Part 1 of `specs/2026-11-30-fm27-forum-research-changes-design.md`): `docs/notes/history.md`
 - Changes from the forum research (built on 30 November 2026, Tasks 1 to 18; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
 - Clean-up (written, not yet run; it waits for the owner to sign off the app, and its last task, where the rewrite lives, for his word): `plans/2026-11-30-fm27-clean-up.md`
-- One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`, read and recorded, not decided or built. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md` and not yet run
-- Condition, sharpness and jadedness from the lab's measured costs (designed and approved by the owner on 1 December 2026; built on 1 December 2026, waiting for the owner to see the comparison before the app is installed): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
+- One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12, built: the next line) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md` and not yet run
+- Condition, sharpness and jadedness from the lab's measured costs (designed, built and installed on 1 December 2026, Tasks 1 to 7; the owner saw the comparison on the captured squad and his own before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
 
 ## New code: `LineupEngine/`
 
@@ -63,7 +63,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,049 tests and takes about a minute and a half.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,050 tests and takes about a minute and a half.
 
 Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `engine-tests` the old one, `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most) or `compare` (the standard and engine-tests, compared, with the ratings that move most):
 
