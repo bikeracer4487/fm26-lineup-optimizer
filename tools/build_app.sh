@@ -3,9 +3,11 @@
 # in /Applications.
 #
 #   tools/build_app.sh      run from the repository root; writes build/FM27 Lineup Optimizer.app,
-#                           closes any open copy of the app, replaces
-#                           /Applications/FM27 Lineup Optimizer.app with the new build, opens it
-#                           again if a copy was closed, and prints the installed app's path last
+#                           closes any open copy of the app, replaces the contents of
+#                           /Applications/FM27 Lineup Optimizer.app with the new build (which
+#                           needs no administrator's rights once the app has been installed),
+#                           opens it again if a copy was closed, and prints the installed app's
+#                           path last
 #
 # The bundle holds the executable, an Info.plist, the app's icon, and every SwiftPM resource bundle found
 # beside the executable (the engine's role catalogue and rating tables, and the app's two
@@ -134,11 +136,33 @@ if ! "$APP/Contents/MacOS/LineupApp" --pictures "$CHECK/pictures" >"$CHECK/outpu
     exit 1
 fi
 
-# Replace whatever is installed with the build that has just passed its check. ditto keeps the
+# Replace what is installed with the build that has just passed its check. ditto keeps the
 # signature intact.
-rm -rf "$INSTALLED"
+#
+# /Applications can only be changed by an administrator, and this account is one only for a
+# while at a time. The installed bundle is this user's own folder, though, so its contents can
+# always be replaced. So the bundle is never removed: the new build is copied over it, and
+# anything in it that the new build lacks is then taken out. An earlier version removed the
+# bundle first; without administrator's rights that emptied it and then failed, leaving an app
+# that would not open (30 November 2026).
+if [ ! -d "$INSTALLED" ] && ! mkdir "$INSTALLED" 2>/dev/null; then
+    echo "The app is not installed yet, and $(dirname "$INSTALLED") can only be changed by an administrator." >&2
+    echo "Become one for a moment (Privileges) and run this again; the build is at $APP." >&2
+    exit 1
+fi
 if ! ditto "$APP" "$INSTALLED"; then
     echo "The app could not be copied to $INSTALLED; the build is at $APP." >&2
+    exit 1
+fi
+# Deepest first, so a folder the new build lacks is empty by the time it is removed.
+(cd "$INSTALLED" && find . -mindepth 1 -depth -print0) | while IFS= read -r -d '' item; do
+    if [ ! -e "$APP/$item" ] && [ ! -L "$APP/$item" ]; then
+        rm -rf "${INSTALLED:?}/$item"
+    fi
+done
+if ! codesign --verify --deep --strict "$INSTALLED" >/dev/null 2>&1; then
+    echo "The installed app does not pass its signature check, so it may not open; the build is at $APP:" >&2
+    codesign --verify --deep --strict "$INSTALLED" >&2 || true
     exit 1
 fi
 
