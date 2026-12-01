@@ -118,15 +118,22 @@ import LineupEngine
         #expect(!sheet.rows.isEmpty && !sheet.notRecommended.isEmpty && !sheet.dismissed.isEmpty)
     }
 
-    @Test func everyListedRowCarriesTheEnginesTierRollLinesAndNoOtherRowDoes() throws {
+    @Test func everyRowInAllThreeListsCarriesTheEnginesTierRollLines() throws {
         let model = try ContractsSample.filled()
         let report = try ContractsSample.report(model)
         let sheet = try ContractsSample.sheet(model)
-        for (row, entry) in zip(sheet.rows, report.listed) {
+        let pairs: [(ContractRow, ContractEntry)] = Array(zip(sheet.rows, report.listed))
+            + Array(zip(sheet.notRecommended, report.notRecommended)) + Array(zip(sheet.dismissed, report.dismissed))
+        for (row, entry) in pairs {
             #expect(row.tierRollLines == AdvisorText.tierRollLines(entry), Comment(rawValue: row.name))
             #expect(row.tierRollLines.isEmpty == (entry.tierRoll == nil), Comment(rawValue: row.name))
         }
-        for row in sheet.notRecommended + sheet.dismissed { #expect(row.tierRollLines.isEmpty, Comment(rawValue: row.name)) }
+        // A young player not recommended and one set aside have the lines; one of 25 or over in each list has none.
+        for (rows, entries) in [(sheet.notRecommended, report.notRecommended), (sheet.dismissed, report.dismissed)] {
+            #expect(zip(rows, entries).contains { !$0.tierRollLines.isEmpty && $1.tierRoll != nil })
+        }
+        #expect(zip(sheet.notRecommended, report.notRecommended).contains { $0.tierRollLines.isEmpty && $1.tierRoll == nil })
+        #expect(zip(sheet.rows, report.listed).contains { $0.tierRollLines.isEmpty && $1.tierRoll == nil })
         // The sample shows each kind of reading, and a player of 25 or over without lines.
         let rolls = report.listed.compactMap(\.tierRoll)
         #expect(rolls.contains { if case .stalled = $0 { true } else { false } })

@@ -110,6 +110,17 @@ import Testing
         #expect(FitnessModel.problems(in: .fm27).isEmpty)
     }
 
+    @Test func aCaptaincyLeadershipOutsideOneToTwentyIsReported() {
+        for bad in [0, 21] {
+            var parameters = EngineParameters.fm27
+            var rules = parameters.growthRules.value
+            rules.captaincyLeadership = bad
+            parameters.growthRules = Parameter(rules, .derived, source: "a test")
+            #expect(FitnessModel.problems(in: parameters).filter { $0.contains("captaincyLeadership") }.count == 1)
+        }
+        #expect(FitnessModel.problems(in: .fm27).isEmpty)
+    }
+
     @Test func growthRulesThatCannotBeUsedAreReported() {
         var parameters = EngineParameters.fm27
         var rules = parameters.growthRules.value

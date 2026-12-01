@@ -37,7 +37,7 @@ public struct ContractRow: Equatable, Identifiable, Sendable {
     /// (`AdvisorText.resultsLine`), in all three lists; nil when he has no figure.
     public let resultsLine: String?
     /// The engine's lines on what a new contract does to a young player's growth tier (`AdvisorText.tierRollLines`),
-    /// for a player in the list; empty for an older one, and for a player not in the list.
+    /// in all three lists; empty for a player of 25 or over.
     public let tierRollLines: [String]
     /// The engine's sentence for each reason the tool does not recommend renewing him, in its order, the one that says
     /// to sign a replacement first left out; empty for a player it recommends and for one not being renewed.
@@ -222,7 +222,8 @@ public enum ContractsPresentation {
             let reasons = withReasons ? AdvisorText.contractReasonLines(entry) : (lines: [], replaceFirst: nil)
             return ContractRow(id: entry.player, name: entry.name, detailsText: details(entry),
                                standingLine: AdvisorText.standingLine(entry), timingLine: nil, timingIsCaution: false,
-                               worthLine: nil, resultsLine: entry.results.map(AdvisorText.resultsLine), tierRollLines: [],
+                               worthLine: nil, resultsLine: entry.results.map(AdvisorText.resultsLine),
+                               tierRollLines: AdvisorText.tierRollLines(entry),
                                reasonLines: reasons.lines, replaceFirstText: reasons.replaceFirst,
                                wantedLine: nil, guideLines: [], figureLabel: figureLabel, figureText: "",
                                figureEnteredText: nil, cautionVerdictLine: nil, verdictLines: [])

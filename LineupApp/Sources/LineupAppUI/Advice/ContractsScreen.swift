@@ -270,6 +270,7 @@ private struct NotRecommended: View {
                                 if let results = row.resultsLine {
                                     InkLines(lines: [results])
                                 }
+                                InkLines(lines: row.tierRollLines)
                                 ContractReasons(row: row)
                             }
                             .padding(.leading, Theme.Contracts.rowIndent)
@@ -336,6 +337,7 @@ private struct NotRenewing: View {
                                 if let results = row.resultsLine {
                                     InkLines(lines: [results])
                                 }
+                                InkLines(lines: row.tierRollLines)
                             }
                             .padding(.leading, Theme.Contracts.rowIndent)
                         }

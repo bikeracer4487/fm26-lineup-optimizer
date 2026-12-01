@@ -44,9 +44,11 @@ public struct GrowthRules: Equatable, Sendable {
         }
         for (name, value) in [("neutralFacilities", rules.neutralFacilities), ("stallDays", rules.stallDays),
                               ("stallWithinPoints", rules.stallWithinPoints), ("stallUpToAge", rules.stallUpToAge),
-                              ("abilityKeptDays", rules.abilityKeptDays), ("captaincyLeadership", rules.captaincyLeadership)]
-            where value < 1 {
+                              ("abilityKeptDays", rules.abilityKeptDays)] where value < 1 {
             found.append("growthRules \(name) is \(value), not 1 or more")
+        }
+        if !(1...20).contains(rules.captaincyLeadership) {
+            found.append("growthRules captaincyLeadership is \(rules.captaincyLeadership), not from 1 to 20")
         }
         return found
     }
