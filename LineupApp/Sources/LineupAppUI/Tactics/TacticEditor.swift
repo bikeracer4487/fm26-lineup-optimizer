@@ -41,6 +41,10 @@ struct TacticEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             header
+            Text(TacticDraft.unlearnedTactic)
+                .font(Theme.Typeface.text(Theme.TypeSize.body))
+                .foregroundStyle(Theme.Colour.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
             inspector
                 .frame(minHeight: Theme.Layout.controlRowHeight)
             pitches

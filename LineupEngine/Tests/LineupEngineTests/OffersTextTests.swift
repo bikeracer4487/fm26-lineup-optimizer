@@ -169,6 +169,7 @@ import Testing
         #expect(Self.lines(s, kind: .loan, subject: subject) == [
             "Ask 50% of his wage, a starting place (Regular Starter) and no fee, and keep the recall.",
             "50% is within what the loan rule says a borrower bears: his value ÷ 192 a week (carried over from about FM22, no sample).",
+            "Offer him to clubs directly rather than loan-listing him in the game: being listed can only lower his growth tier (carried over from FM24).",
             "Clubs are reported to open at none of the wage and Squad Player, and to accept more when you propose the terms yourself (carried over from FM24, one report)."])
     }
 
@@ -177,9 +178,10 @@ import Testing
         let left = try Self.proposal(subject, .loan, club: Self.club(budget: nil, wageBudget: 5_000, spent: 4_800))
         #expect(Self.lines(left, kind: .loan, subject: subject, club: "Barnet") == [
             "Ask 40% of his wage, a starting place (First-Choice Goalkeeper) and no fee, and keep the recall.",
-            "40% is within what Barnet have left in their wage budget: £200 a week."])
+            "40% is within what Barnet have left in their wage budget: £200 a week.",
+            "Offer him to clubs directly rather than loan-listing him in the game: being listed can only lower his growth tier (carried over from FM24)."])
         let highest = try Self.proposal(subject, .loan, club: Self.club(budget: nil, wageBudget: 5_000, spent: 3_000, highest: 150))
-        #expect(Self.lines(highest, kind: .loan, subject: subject, club: "Barnet").last == "30% is within the highest wage Barnet can offer: £150 a week.")
+        #expect(Self.lines(highest, kind: .loan, subject: subject, club: "Barnet").dropLast().last == "30% is within the highest wage Barnet can offer: £150 a week.")
         let big = Self.subject(value: 120_000, wage: 500)
         let monthly = try Self.proposal(big, .loan, club: Self.club(budget: nil, wageBudget: 5_000, spent: 4_550))
         #expect(Self.lines(monthly, kind: .loan, subject: big, club: "Barnet", style: Self.monthly).contains(
@@ -374,5 +376,27 @@ import Testing
             #expect(!lower.contains("nan") && !lower.contains("inf"), "\(line)")
         }
         #expect(!all.isEmpty)
+    }
+
+    // MARK: A development loan is not loan-listed
+
+    static let developmentLoanListing = "Offer him to clubs directly rather than loan-listing him in the game: being listed can only lower his growth tier (carried over from FM24)."
+
+    @Test func theDevelopmentLoanListingSentenceIsWhole() {
+        #expect(AdvisorText.developmentLoanListing == Self.developmentLoanListing)
+    }
+    @Test func aDevelopmentLoanSetUpSaysNotToLoanListHim() throws {
+        let asked = Self.lines(try Self.ask(Self.subject(purpose: .development), .loan), kind: .loan, subject: Self.subject(purpose: .development))
+        #expect(asked.filter { $0 == Self.developmentLoanListing }.count == 1)
+        let named = try Self.proposal(Self.subject(purpose: .development), .loan, club: Self.club(wageBudget: 5_000, spent: 3_000))
+        #expect(Self.lines(named, kind: .loan, subject: Self.subject(purpose: .development), club: "Barnet").contains(Self.developmentLoanListing))
+    }
+    @Test func aWageLoanAndASaleDoNotSayIt() throws {
+        let wage = Self.subject(purpose: .wage)
+        #expect(!Self.lines(try Self.ask(wage, .loan), kind: .loan, subject: wage).contains(Self.developmentLoanListing))
+        #expect(!Self.lines(try Self.proposal(wage, .loan, club: Self.club(wageBudget: 5_000, spent: 3_000)), kind: .loan, subject: wage, club: "Barnet").contains(Self.developmentLoanListing))
+        let development = Self.subject(purpose: .development)
+        let sale = Self.lines(try Self.ask(development, .sale), kind: .sale, subject: development)
+        #expect(!sale.contains(Self.developmentLoanListing) && sale.contains { $0.contains("without transfer-listing him") })
     }
 }

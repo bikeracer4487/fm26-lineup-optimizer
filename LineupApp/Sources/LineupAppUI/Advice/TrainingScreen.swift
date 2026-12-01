@@ -86,6 +86,15 @@ private struct RetrainingTab: View {
                     .foregroundStyle(Theme.Colour.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                ForEach(Array(TrainingPresentation.tacticalTraining.enumerated()), id: \.offset) { line in
+                    Text(line.element)
+                        .font(Theme.Typeface.text(Theme.TypeSize.body))
+                        .foregroundStyle(Theme.Colour.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: Theme.Training.columnMaximumWidth, alignment: .leading)
             ForEach(model.trainingParts) { part in
                 TrainingPartView(part: part, model: model)
                     .frame(maxWidth: Theme.Training.columnMaximumWidth, alignment: .leading)

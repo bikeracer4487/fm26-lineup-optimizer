@@ -719,6 +719,15 @@ import LineupEngine
         #expect(lines.first?.contains("a starting place (First-Choice Goalkeeper)") == true)
     }
 
+    @Test func aDevelopmentLoanSaysNotToLoanListHimAndASaleDoesNot() throws {
+        let s = try ready()
+        let lines = try developmentLoanLines(s, s.loanee)
+        #expect(lines.contains(AdvisorText.developmentLoanListing))
+        s.model.setMark(.toSell, for: s.loanee)
+        let sale = try #require(try block(sheet(s.t), s.loanee).general?.lines)
+        #expect(!sale.contains(AdvisorText.developmentLoanListing))
+    }
+
     @Test func anOutfieldPlayerSolidInGoalIsNotAGoalkeeper() throws {
         let s = try ready()
         var players = try #require(s.model.squad.book.current[.firstTeam])

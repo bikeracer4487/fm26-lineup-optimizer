@@ -17,6 +17,10 @@ import Testing
         return try JSONDecoder().decode(Tactic.self, from: data)
     }
 
+    @Test func theSentenceUnderATacticsNameIsTheEnginesTextUnchanged() {
+        #expect(TacticDraft.unlearnedTactic == AdvisorText.unlearnedTacticLine)
+    }
+
     @Test func addingASlotGivesItTheFirstAllowedRole() throws {
         var draft = TacticDraft(try sample())
         draft.toggle(.M_C, in: .inPossession, catalog: catalog)

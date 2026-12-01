@@ -112,6 +112,9 @@ public struct TacticDraft: Equatable, Sendable {
     /// What the editor says while no slot is selected.
     public static let inspectorHint = "Click a place on either pitch to add a slot there, or a filled slot to change its role."
 
+    /// The sentence under a tactic's name, shown as the engine writes it.
+    public static var unlearnedTactic: String { AdvisorText.unlearnedTacticLine }
+
     /// The menu entry while an in-possession slot turns into nothing.
     public static let noTargetYet = "Nothing yet"
 

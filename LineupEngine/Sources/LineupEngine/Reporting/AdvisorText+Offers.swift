@@ -11,6 +11,8 @@ extension AdvisorText {
     public static let offersNobodyMarked = "Nobody is marked to sell or to loan out. Mark a player on Player Removal to get terms for him."
     public static let valueHint = "the lower figure of the value on his profile"
     public static let valueCaution = "Read it before you transfer-list him: once he is listed with an asking price, the game stores that price as his value (carried over from FM26, four players)."
+    /// A line of the terms for a loan that is for his development; never for another purpose or a sale.
+    public static let developmentLoanListing = "Offer him to clubs directly rather than loan-listing him in the game: being listed can only lower his growth tier (carried over from FM24)."
     public static let startingPlaceMeans = "A starting place is Regular Starter or anything the game ranks above it, and First-Choice Goalkeeper for a goalkeeper."
     public static let nothingRecorded = "Nothing is recorded yet. Record what you propose and what clubs answer, and this part will say what your own offers show."
     /// Said where loan terms would be worked out for a player who is out on loan already.
@@ -316,6 +318,8 @@ extension AdvisorText {
             return "Lowered after the last one was turned down or drew no answer (this tool's own step, with no evidence)."
         case .doNotList:
             return "Offer him to clubs without transfer-listing him (carried over from FM24 and FM26, reports only)."
+        case .developmentLoanListing:
+            return developmentLoanListing
         case .noInterestBids:
             return "With no club interested, earlier reports are of no bid, or a bid at \(Display.percent(rules.noInterestBidLow).dropLast()) to \(Display.percent(rules.noInterestBidHigh)) of his value (carried over from FM24, one report)."
         case .clubsOpenLow:

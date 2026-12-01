@@ -323,6 +323,8 @@ public enum ShareLimit: Equatable, Sendable { case all, value, wageLeft(Double),
 public enum OfferNote: Equatable, Sendable {
     case valueIsZero
     case doNotList, noInterestBids, clubsOpenLow
+    /// A loan for his development: offer him to clubs directly rather than loan-listing him in the game.
+    case developmentLoanListing
     /// The club's transfer budget as entered, when the rest of the total is asked later.
     case nothingToSpendNow, restAskedLater(budget: Int)
     case wageLeftUnderHisWage(left: Double), highestWageUnderHisWage(highest: Double)

@@ -335,6 +335,11 @@ import Testing
                 == ["Being retrained", "Turned down"])
     }
 
+    @Test func theTacticalTrainingPassageIsTheEnginesTextUnchanged() {
+        #expect(TrainingPresentation.tacticalTraining == AdvisorText.tacticalTrainingLines)
+        #expect(TrainingPresentation.tacticalTraining.count == 4)
+    }
+
     @Test func theScreensOwnWords() {
         #expect(TrainingPresentation.explanation
                 == "Accepting a retraining records it and reads his familiarity there at each import. Set it up in the game as well.")

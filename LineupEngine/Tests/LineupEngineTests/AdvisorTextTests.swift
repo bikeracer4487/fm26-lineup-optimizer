@@ -997,4 +997,14 @@ import Testing
                 == "Squad pasted for Banbury United on Sun 15 Nov, against yours that day: their best eleven averages "
                     + "74.2 ability, yours 68.5, which reads as Stronger (this tool's estimate)." + ask)
     }
+
+    @Test func theTacticalTrainingPassageAndTheUnlearnedTacticLine() {
+        #expect(AdvisorText.tacticalTrainingLines == [
+            "Keep Chance Creation and Pressing Intensity at 51 or more for every regular starter, then Out-of-Possession Shape. The other five tactical areas matter little (FM27, read from the game's code and simulated).",
+            "Letting either fall to 20 cost about 0.07 points a game in tests; raising them to 80 added at most 0.02.",
+            "Second-hand, from one small test: at least 8 tactical sessions a month for seniors and none for under-18s, run training yourself, and rest the day after a match.",
+            "This app cannot read these values: check them in the game."])
+        #expect(AdvisorText.unlearnedTacticLine
+                == "A tactic the squad has not learned wins about 10 fewer matches in 100 at first, and learning it wins back about 8 (FM27 measured, one club).")
+    }
 }

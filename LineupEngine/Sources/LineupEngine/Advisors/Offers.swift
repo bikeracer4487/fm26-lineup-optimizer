@@ -319,7 +319,7 @@ public enum Offers {
         if let limit { notes.append(.shareLimitedBy(limit)) }
         if terms.feePerMonth > 0 && terms.recall { notes.append(.recallWithFee) }
         switch subject.purpose {
-        case .development: break
+        case .development: notes.append(.developmentLoanListing)
         case .wage:
             let future = rounded(rules.saleLine * Double(subject.value), rules: rules)
             if future > 0 { notes.append(.optionalFutureFee(future)) }

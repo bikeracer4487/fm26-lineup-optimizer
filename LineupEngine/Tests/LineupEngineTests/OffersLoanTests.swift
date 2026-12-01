@@ -35,19 +35,19 @@ import Testing
     @Test func theShareIsWhatTheValueRuleBearsRoundedDownToAStep() throws {
         let s = try Offers.ask(Self.subject(), kind: .loan, earlier: [], parameters: Self.p)
         #expect(terms(s.advice) == LoanTerms(wagePercent: 50, feePerMonth: 0, playingTime: .startingPlace, recall: true, futureFee: nil))
-        #expect(s.notes == [.shareLimitedBy(.value), .clubsOpenLow])
+        #expect(s.notes == [.shareLimitedBy(.value), .developmentLoanListing, .clubsOpenLow])
     }
     @Test func theClubsWageLeftCapsTheShare() throws {
         let s = try Offers.proposal(Self.subject(), kind: .loan, club: Self.club(wageBudget: 5_000, spent: 4_800), rounds: [], parameters: Self.p)
-        #expect(terms(s.advice)?.wagePercent == 40 && s.notes == [.shareLimitedBy(.wageLeft(200))])
+        #expect(terms(s.advice)?.wagePercent == 40 && s.notes == [.shareLimitedBy(.wageLeft(200)), .developmentLoanListing])
     }
     @Test func theWageLeftChangesNothingWhenItIsAmple() throws {
         let s = try Offers.proposal(Self.subject(), kind: .loan, club: Self.club(wageBudget: 5_000, spent: 3_000), rounds: [], parameters: Self.p)
-        #expect(terms(s.advice)?.wagePercent == 50 && s.notes == [.shareLimitedBy(.value)])
+        #expect(terms(s.advice)?.wagePercent == 50 && s.notes == [.shareLimitedBy(.value), .developmentLoanListing])
     }
     @Test func theHighestWageCapsTheShareWhenEnteredAndIsIgnoredWhenNot() throws {
         let capped = try Offers.proposal(Self.subject(), kind: .loan, club: Self.club(highest: 150), rounds: [], parameters: Self.p)
-        #expect(terms(capped.advice)?.wagePercent == 30 && capped.notes == [.shareLimitedBy(.highestWage(150))])
+        #expect(terms(capped.advice)?.wagePercent == 30 && capped.notes == [.shareLimitedBy(.highestWage(150)), .developmentLoanListing])
         let none = try Offers.proposal(Self.subject(), kind: .loan, club: Self.club(highest: nil), rounds: [], parameters: Self.p)
         #expect(terms(none.advice)?.wagePercent == 50)
     }
@@ -58,12 +58,12 @@ import Testing
     @Test func aTieBetweenLimitsNamesTheValueFirstThenTheWageLeft() throws {
         // value limit 260.4 / 500; wage left 260.4 is not a whole figure, so tie the two club limits instead
         let s = try Offers.proposal(Self.subject(), kind: .loan, club: Self.club(wageBudget: 5_000, spent: 4_850, highest: 150), rounds: [], parameters: Self.p)
-        #expect(s.notes == [.shareLimitedBy(.wageLeft(150))])
+        #expect(s.notes == [.shareLimitedBy(.wageLeft(150)), .developmentLoanListing])
     }
     @Test func aFeeIsAskedOnlyAtTheWholeWageAndIsTheRest() throws {
         let s = try Offers.ask(Self.subject(value: 120_000), kind: .loan, earlier: [], parameters: Self.p)
         #expect(terms(s.advice) == LoanTerms(wagePercent: 100, feePerMonth: 500, playingTime: .startingPlace, recall: true, futureFee: nil))
-        #expect(s.notes == [.shareLimitedBy(.all), .recallWithFee, .clubsOpenLow])
+        #expect(s.notes == [.shareLimitedBy(.all), .recallWithFee, .developmentLoanListing, .clubsOpenLow])
     }
     @Test func theClubsWageLeftCapsTheFeeToo() throws {
         let some = try Offers.proposal(Self.subject(value: 120_000), kind: .loan, club: Self.club(wageBudget: 5_000, spent: 4_450), rounds: [], parameters: Self.p)
@@ -90,7 +90,7 @@ import Testing
     @Test func aPlayerWithNoWageHasNoShareAndTheFeeRuleStillApplies() throws {
         let s = try Offers.ask(Self.subject(value: 19_200, wage: 0), kind: .loan, earlier: [], parameters: Self.p)
         #expect(terms(s.advice)?.wagePercent == 0 && terms(s.advice)?.feePerMonth == 400)
-        #expect(s.notes == [.recallWithFee, .clubsOpenLow])
+        #expect(s.notes == [.recallWithFee, .developmentLoanListing, .clubsOpenLow])
     }
     @Test func aNegativeValueOrWageIsRefused() {
         #expect(throws: OfferError.negative(.value)) { try Offers.ask(Self.subject(value: -1), kind: .loan, earlier: [], parameters: Self.p) }
@@ -141,7 +141,7 @@ import Testing
     }
     @Test func aRefusalDropsTheFeeFirstThenAStepOfTheShare() throws {
         let a = try next(.development, [Self.mine(100, fee: 500, .refused)], value: 120_000)
-        #expect(terms(a.advice)?.wagePercent == 100 && terms(a.advice)?.feePerMonth == 0 && a.notes == [.steppedDown])
+        #expect(terms(a.advice)?.wagePercent == 100 && terms(a.advice)?.feePerMonth == 0 && a.notes == [.steppedDown, .developmentLoanListing])
         let b = try next(.development, [Self.mine(100, fee: 500, .refused), Self.mine(100, .noReply)], value: 120_000)
         #expect(terms(b.advice)?.wagePercent == 90)
     }
@@ -176,7 +176,7 @@ import Testing
     @Test func anAskStillWaitingLowersNothingAndFollowsThePresentSuggestion() throws {
         for earlier in [[Self.ask(90, noBid: false)], [Self.ask(50, noBid: true), Self.ask(90, noBid: false)]] {
             let s = try asks(earlier)
-            #expect(terms(s.advice)?.wagePercent == 50 && s.notes == [.shareLimitedBy(.value), .clubsOpenLow])
+            #expect(terms(s.advice)?.wagePercent == 50 && s.notes == [.shareLimitedBy(.value), .developmentLoanListing, .clubsOpenLow])
         }
     }
     @Test func aSaleAskAnywhereInTheListIsWrongKindForALoanEvenWhenWaiting() {
@@ -197,5 +197,16 @@ import Testing
     static func saleAsk() -> OfferAsk {
         OfferAsk(id: UUID(), player: PlayerID(key: "fmrte:1"), playerName: "A", kind: .sale, day: day,
                  terms: .sale(SaleTerms(now: 1, later: 0, nextFeePercent: 0)), value: 1, wagePerWeek: 1, noBidCame: false)
+    }
+
+    @Test func aDevelopmentLoanCarriesTheLoanListingNoteAndAWageLoanDoesNot() throws {
+        let development = try Offers.ask(Self.subject(purpose: .development), kind: .loan, earlier: [], parameters: Self.p)
+        #expect(development.notes.contains(.developmentLoanListing))
+        let named = try Offers.proposal(Self.subject(purpose: .development), kind: .loan, club: Self.club(wageBudget: 5_000, spent: 3_000), rounds: [], parameters: Self.p)
+        #expect(named.notes.contains(.developmentLoanListing))
+        let wage = try Offers.ask(Self.subject(purpose: .wage), kind: .loan, earlier: [], parameters: Self.p)
+        #expect(!wage.notes.contains(.developmentLoanListing))
+        let sale = try Offers.ask(Self.subject(purpose: .development), kind: .sale, earlier: [], parameters: Self.p)
+        #expect(!sale.notes.contains(.developmentLoanListing))
     }
 }

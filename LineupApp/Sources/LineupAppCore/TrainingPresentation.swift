@@ -171,6 +171,8 @@ public enum TrainingPart: Identifiable, Equatable, Sendable {
 }
 
 public enum TrainingPresentation {
+    /// The passage on tactical training, shown as the engine writes it.
+    public static var tacticalTraining: [String] { AdvisorText.tacticalTrainingLines }
     public static let explanation =
         "Accepting a retraining records it and reads his familiarity there at each import. Set it up in the game as well."
     public static let familiarityLabel = "Familiarity now"
