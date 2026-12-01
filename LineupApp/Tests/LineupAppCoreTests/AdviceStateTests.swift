@@ -145,7 +145,7 @@ import LineupEngine
         #expect(AppModel.failedAdvice(missing) == .failed([ErrorDescriptions.describe(missing)], fix: .squad))
         let attribute = RatingError.missingAttribute(player: "Alice Smith", attribute: .naturalFitness)
         #expect(AppModel.failedAdvice(attribute) == .failed([ErrorDescriptions.describe(attribute)], fix: .squad))
-        let parameters = PlanError.badParameters(["conditionCurve is empty"])
+        let parameters = PlanError.badParameters(["conditionCost is empty"])
         #expect(AppModel.failedAdvice(parameters) == .failed([ErrorDescriptions.describe(parameters)], fix: .settings))
     }
 

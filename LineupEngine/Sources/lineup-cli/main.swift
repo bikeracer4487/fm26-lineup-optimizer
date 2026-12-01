@@ -329,7 +329,10 @@ do {
         guard let profile = available.first(where: { $0.id == id }) else { fail("no rating profile has the id \(id)") }
         return profile
     }
-    let header = Report.Header(imports: imports, moves: moves, book: book, ownClub: ownClub, override: options.ownClub, tactic: tactic)
+    let pointScale = try LineupSelector(catalog: catalog, profile: profiles[0], parameters: .fm27)
+        .pointScale(tactic: tactic, players: book.allPlayers, ownClub: ownClub, depth: FitnessModel.scaleDepth(for: .fm27))
+    let header = Report.Header(imports: imports, moves: moves, book: book, ownClub: ownClub, override: options.ownClub, tactic: tactic,
+                               pointScale: pointScale)
 
     switch options.command {
     case .select:

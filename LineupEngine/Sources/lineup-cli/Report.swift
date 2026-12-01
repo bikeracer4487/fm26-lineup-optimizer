@@ -11,6 +11,7 @@ enum Report {
         let ownClub: String?
         let override: String?
         let tactic: Tactic
+        let pointScale: PointScale
     }
 
     /// The import summary, then each profile's lineup under its name, then a comparison when there are two.
@@ -436,6 +437,7 @@ enum Report {
             if case .loanedOut(let club) = book.loanStatus(of: player, override: override) { "\(player.name) (at \(club))" } else { nil }
         }
         out.append("Out on loan: \(loans.isEmpty ? "none" : loans.joined(separator: ", "))")
+        out.append(AdvisorText.pointScale(header.pointScale))
         return out
     }
 

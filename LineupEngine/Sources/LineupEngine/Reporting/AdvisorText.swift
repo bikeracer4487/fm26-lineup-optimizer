@@ -20,6 +20,14 @@ public enum AdvisorText {
         return "\(parts[2]) \(months[parts[1] - 1]) \(parts[0])"
     }
 
+    /// What one attribute point is worth in this squad: "In this squad one point on every attribute is worth 10.2% of a
+    /// starter's rating." With nobody to measure on, the scale holds one point only and the sentence says so.
+    public static func pointScale(_ scale: PointScale) -> String {
+        guard scale.shares.count > 1 else { return "There is nobody to measure what an attribute point is worth on." }
+        let percent = ((1 - scale.shares[1]) * 1000).rounded() / 10
+        return "In this squad one point on every attribute is worth \(String(format: "%.1f", percent))% of a starter's rating."
+    }
+
     public static func name(_ level: RestLevel) -> String {
         switch level {
         case .holiday: "Holiday"

@@ -537,7 +537,7 @@ import Testing
         #expect(fix(PlanError.duplicateFixtureID(FixtureID("a"))) == .some(nil))
         // The settings, and the engine's parameters, which only the condition floor in Settings changes.
         #expect(fix(PlanError.badSettings(["Development must be between 0 and 1, but is 2.0"])) == .settings)
-        #expect(fix(PlanError.badParameters(["conditionCurve is empty"])) == .settings)
+        #expect(fix(PlanError.badParameters(["conditionCost is empty"])) == .settings)
     }
 
     @Test func aPlayersDataPointsToTheSameScreenForThePlanAndTheAdvice() {

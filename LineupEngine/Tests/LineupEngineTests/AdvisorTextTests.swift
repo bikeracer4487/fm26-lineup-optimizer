@@ -4,6 +4,11 @@ import Testing
 @Suite struct AdvisorTextTests {
     let parameters = EngineParameters.fm27
 
+    @Test func thePointScalesSentence() {
+        #expect(AdvisorText.pointScale(PointScale(shares: [1, 0.898, 0.791])) == "In this squad one point on every attribute is worth 10.2% of a starter's rating.")
+        #expect(AdvisorText.pointScale(PointScale(shares: [1])) == "There is nobody to measure what an attribute point is worth on.")
+    }
+
     @Test func levelsActionsAndVerdicts() {
         #expect(RestLevel.allCases.map { AdvisorText.name($0) } == ["Holiday", "Rest", "Watch"])
         #expect(RemovalLevel.allCases.map { AdvisorText.name($0) } == ["Critical", "High", "Medium", "Keep"])
