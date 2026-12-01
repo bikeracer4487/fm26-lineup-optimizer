@@ -221,3 +221,73 @@ Each research document says what it could not read. The gaps a recapture could f
 - **Using current ability or average match ratings** (source 8). Current ability does nothing in play, and the thread shows ratings misleading. The app uses neither for worth, beyond the known proxies (the goalkeeper's weak line in Scouting, a young player's reach against a rival's ability).
 - **Judging tactics** (source 9). The top test tactics share a back five, a deep line with a high press and a direct, narrow attack, but their points differ inside the noise band, and the app does not judge tactics.
 - **The pack-to-pack luck of a match** (source 4). A yardstick for later research: a difference of a few points from 200 matches on one pack means nothing.
+
+## From the lab: FM27 Match Lab's findings (1 December 2026)
+
+The owner ran Studies 31 to 33 in FM27 Match Lab (`~/Github/Fm-Match-Lab`) and wrote each up for this app in `docs/app-findings/` there, one file per finding, naming the app's parameters. Read on 1 December 2026, with each file's "Now (app)" column checked against `EngineParameters.fm27` and found right. **Nothing here is built or decided.** The design for the first study is `docs/superpowers/specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`; its section 7 says how results change the app and which calls are the owner's.
+
+| # | Finding (in the lab's `docs/app-findings/`) | Study |
+|---|---|---|
+| L1 | `2026-12-01-condition-sharpness.md`, final | 31: seven runs, six on levelled squads and one of 15,000 replays on the owner's own squad |
+| L2 | `2026-12-01-jadedness.md`, final for the cost in a match | 32: one run, the whole squad set to each level |
+| L3 | `2026-12-01-position-familiarity.md`, final for a player's rating in his own slot | 33: one run of 10,000 replays; Study 17b agrees |
+
+**The unit.** Each finding gives a cost as E: how many points lower on every attribute a starter would have to be to cost the same. The app's factor is `1 − E × ΔR / R̄`, where ΔR is how much a slot rating rises when every attribute is one point higher and R̄ is the starting eleven's average slot rating. The findings' "Suggested" columns assume a rating on 0 to 100 with a straight line per attribute (ΔR 5.26, R̄ 50 or 60). **The app's standard rating is not on that scale** (a first-team starter on the captured squad rates about 106 under the four-tactic profile, whose curves are in bands), so those columns cannot be copied: the engine has to work ΔR / R̄ out from its own `RatingProfile`. That figure is not yet known, and it sizes all three proposals.
+
+### P11. Condition and sharpness: the curves from the lab's measured costs
+
+- **Source:** L1. FM27 measured (FM27 Match Lab, Study 31).
+- **Now:** `conditionCurve` is ×0.94 at 90%, ×0.82 at 80%, ×0.58 at 60% and ×0.30 at 0; `sharpnessCurve` is ×0.92 at 75%, ×0.78 at 50% and ×0.70 at 35% and below. Both are labelled derived, anchored on two whole-squad lab figures each.
+- **Evidence:** E is the same in all seven runs (ability 8, 12 and 16, three tactics, the owner's squad). Condition: 1.1 at 90%, 1.7 at 85%, 2.1 at 80%, 3.2 at 70%, 4.3 at 60%. Sharpness: 0.2 at 90%, 1.0 at 75%, 1.7 at 60%, 2.1 at 50%, 2.7 at 35%. Standard errors are 0.05 to 0.17. No position has its own curve. Below 60% condition and 35% sharpness was not tested.
+- **Change:** new points on both curves (85% and 70% condition; 90% and 60% sharpness), each value from E through the app's own ΔR / R̄, labelled FM27 measured. The untested ends stay derived. A goalkeeper uses the same curves.
+- **Would change:** every pick's condition and sharpness lines, who the planner rotates, Rest and the sharpness fixture. On the lab's scale the present curve is too lenient at 90% condition and a little harsh at 35% to 50% sharpness for a squad like the owner's.
+- **Also in L1:**
+  - `conditionFloor` (0.85, carried over): 85% costs 1.7 attribute points, so a fully fit backup more than about 1.7 points worse on the slot's attributes is the worse choice for that one match. The floor is a rule in `RiskRules`, not a factor.
+  - `assumedMinutes` (90, derived): starters at 100% play 93.8 minutes with stoppage time, and 82.7 at 60% condition.
+  - The owner's tactic pays about 0.02 to 0.03 points a game more for sharpness of 60% to 90% than the two presets.
+
+### P12. Jadedness: far smaller factors above 400
+
+- **Source:** L2. FM27 measured (FM27 Match Lab, Study 32).
+- **Now:** `jadednessSteps` is ×1.00 up to 400 and ×0.70 up to 700; `jadednessAbove` is ×0.40. A player above 400 is left out of everything but high-importance matches.
+- **Evidence:** no cost at −500, 0, 200 or 400. Then E per player is 0.2 at 500, 0.7 at 600, 0.9 at 700, 1.3 at 850 and 1.8 at 1,000. A starter at 700 costs about what 90% condition costs. The lab puts the present ×0.70 at about 2.9 attribute points and ×0.40 at about 5.7 on its scale, three to six times the measured cost.
+- **Change:** steps at 500, 600, 700, 850 and 1,000 (or a curve through them), each from E through the app's ΔR / R̄; ×1.00 up to 400 becomes FM27 measured.
+- **Would change:** the jadedness line on picks, and how readily the planner plays a jaded player.
+- **Open:**
+  - The cost was measured with the whole squad at each level and divided by 11. That the costs add up over players was checked for condition and sharpness, not for jadedness.
+  - The rule that leaves a player above 400 out of lesser matches, and Rest's advice, rest on recovery and injury, which a single match cannot measure. The finding says only that the cost in the match is small until about 600.
+
+### P13. Position familiarity: far milder steps below 15
+
+- **Source:** L3. FM27 measured (FM27 Match Lab, Study 33; Study 17b agrees).
+- **Now:** `familiaritySteps` is ×1.00 from 18, ×0.95 from 15, ×0.90 from 13, ×0.80 from 10, ×0.60 from 8, ×0.35 from 5 and ×0.10 below (carried over). `outOfPositionBelow` is 10.
+- **Evidence:** a straight line, 0.07 attribute points for each rating point below 20: E is 0.35 at 15, 0.5 at 13, 0.7 at 10, 0.8 at 8 and 1.0 at 5. One starter at 10 in every game costs about 1 expected point a season. A better player loses no more than a weaker one. No position differs.
+- **Change:** the steps follow the line (the finding says to use the line, not the single levels: 13 measured worse than 10, which is noise). Below 5 was not tested and would be labelled derived.
+- **Would change:** every rating at a slot the player is not natural in, so the elevens, Depth, Training's retraining, Scouting's verdicts and the picker. Players the app now treats as unusable out of position would rate close to their natural rating.
+- **Open:**
+  - **The measured cost is a floor, not the whole cost.** Only the slot's own rating was lowered. A real player out of position usually has low ratings for the positions around his slot too, and Study 17b found capping every position rating costs three times as much as capping only the slot's. How much of that falls on one player is not measured.
+  - Not for goalkeepers: a goalkeeper at 10 concedes about 0.7 more goals a game (Studies 17b and 21).
+  - This bears on Q1 above (does out-of-possession familiarity count): the run lowered the rating in and out of possession together.
+
+### What the owner decided (1 December 2026)
+
+- **P11 and P12 are to be built**, before the clean-up.
+- **P13 is held.** Familiarity stays as it is until the lab has measured a player's ratings for the positions around his slot. That study is designed in `docs/superpowers/specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md` and not yet run. Q6 is settled by this.
+- **Q3 is answered.** On the captured squad, under the standard profile, one point lower on every attribute takes an outfield starter's rating to ×0.898 (×0.88 to ×0.91 by player), two to ×0.791, three to ×0.679, four to ×0.569 and five to ×0.462: about 10.5% a point. That is close to the lab's "R̄ = 50" column. Worked out with a throwaway calculation, not kept; the inputs and the eleven are in `docs/superpowers/specs/2026-12-01-fm27-lab-fitness-costs-design.md`, section 7.2, which the owner chose to build by its approach B (the engine converts).
+
+### Questions these raise
+
+- **Q3. The app's own ΔR / R̄.** To be worked out from the standard profile on the captured squad before anything else. With it, the present and proposed factors can be set side by side.
+- **Q4. One factor per level for every squad, or one worked out from the eleven's average rating?** The lab found E the same at every ability, so a stronger squad gets milder factors. A parameter that depends on the squad's ratings is a new shape; a fixed curve worked out for the owner's squad is the smaller change and would drift as his squad improves.
+- **Q5. Multiplier or fixed cost.** For condition and sharpness the truth is about half-way between (a better player loses more, but half as much more as a multiplier says); for familiarity a fixed cost fits as well. The difference is 0.01 to 0.02 points a game for a starter two points above his team-mates. The study's design names this as the owner's call.
+- **Q6. How far to take P13 given its caveat.** Options: the measured line as it is; the line made steeper by a stated allowance for the neighbouring positions (this tool's estimate, labelled so); or wait for a run that measures them.
+- **Q7. Whether P12 changes the rule that rests a jaded player**, or only the factor.
+
+### What the lab's findings mean for the list above
+
+- "Changing the condition and sharpness curves", under "Considered and not proposed", was set aside on a forum thread's figures. L1 measures the curves directly and replaces that judgement: see P11.
+- The research document the study's design asks for, `docs/Research/fm27-condition-and-sharpness-per-player.md`, is not yet written. The lab's findings files and study pages hold the figures.
+
+### Not answered by the lab
+
+Condition lost during a match (`matchConditionCost`, `staminaCostPerPoint`, `positionConditionLoad`), recovery and sharpness between matches, jadedness's effect on recovery and injury (`conditionRecoveryByJadedness`, `jadednessPerMatch`, `jadednessRecoveryPerDay`), how quickly a position is learned (`learnabilityRules`), and whether a high-Stamina player loses less at the same condition.
