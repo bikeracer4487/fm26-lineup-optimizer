@@ -146,6 +146,36 @@ public struct LineupSelector: Sendable {
         self.parameters = parameters
     }
 
+    /// The scale for this tactic and squad, measured on the outfield starters of the ideal eleven (as `select` defines
+    /// it: players by id key, those out on loan left out, no exclusions). With no outfield starter, on its goalkeeper;
+    /// with an empty eleven, on every player handed in, loans included, each in the slot he rates highest in (ties to
+    /// the earlier slot); with no players, one point. The starters are measured in slot order.
+    public func pointScale(tactic: Tactic, players: [Player], ownClub: String?, depth: Int) throws -> PointScale {
+        let assignments = try tactic.assignments(catalog: catalog)
+        var seen = Set<PlayerID>()
+        let sorted = players.filter { seen.insert($0.id).inserted }.sorted { $0.id.key < $1.id.key }
+        let ratings: [[Double?]] = try assignments.map { assignment in
+            try sorted.map { player in
+                if case .loanedOut = LoanStatus.of(player, ownClub: ownClub) { nil } else { try engine.rating(for: player, in: assignment).value }
+            }
+        }
+        let ideal = AssignmentSolver.maximise(values: ratings)
+        let starters = assignments.indices.compactMap { s in ideal[s].map { (player: sorted[$0], assignment: assignments[s]) } }
+        var measured = starters.filter { $0.assignment.ipPosition != .goalkeeper }
+        if measured.isEmpty { measured = starters }
+        if measured.isEmpty {
+            for player in sorted {
+                var best: (assignment: SlotAssignment, value: Double)?
+                for assignment in assignments {
+                    let value = try engine.rating(for: player, in: assignment).value
+                    if best == nil || value > best!.value { best = (assignment, value) }
+                }
+                if let best { measured.append((player: player, assignment: best.assignment)) }
+            }
+        }
+        return try PointScale.measure(over: measured, engine: engine, depth: depth)
+    }
+
     /// Throws `TacticError` for an unusable tactic and `RatingError` for a player with missing data.
     public func select(_ request: SelectionRequest) throws -> Lineup {
         let assignments = try request.tactic.assignments(catalog: catalog)
