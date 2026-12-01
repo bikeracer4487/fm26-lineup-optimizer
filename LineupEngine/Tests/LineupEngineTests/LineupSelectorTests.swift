@@ -154,17 +154,25 @@ import Testing
     }
 
     @Test func sharpnessIsTheLimitWhenItTiesJadednessBelowCondition() throws {
-        // Condition 90% (0.94); sharpness 30% and jadedness 500 both 0.70. A high fixture, so 500 is not excluded.
+        // Condition 95% (0.55 points, ×0.945); sharpness 75% (1.0 point) and jadedness 300 (1.0 point on the cost from
+        // 200) both exactly ×0.90 on a tenth a point. 300 is under the 400 line, so a medium fixture does not exclude him,
+        // and ×0.945 × 0.90 × 0.90 leaves him below the rival's 0.95.
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.90; $0.sharpness = 0.30; $0.jadedness = 500 }
-        let lineup = try selector.select(request(players, importance: .high))
-        let omission = try #require(lineup.omissions.first)
-        guard case .lowerMatchDayValue(let ideal, let today, let limiting) = omission.cause else {
-            Issue.record("expected lowerMatchDayValue, got \(omission.cause)"); return
+        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.95; $0.sharpness = 0.75; $0.jadedness = 300 }
+        let lineup = try selectorWithAMarkDownFrom200().select(request(players, importance: .medium))
+        let striker = try #require(lineup.omissions.first)
+        #expect(striker.player == id("Striker"))
+        let fitness = try selectorWithAMarkDownFrom200()
+            .worth(of: try #require(players.first { $0.id == id("Striker") }), in: try assignment(.ST_C), request(players)).fitness
+        // A tie: the two factors are equal, and both below condition's.
+        #expect(fitness.sharpness == fitness.jadedness)
+        #expect(abs(fitness.sharpness - 0.90) < 1e-9 && abs(fitness.condition - 0.945) < 1e-9)
+        guard case .lowerMatchDayValue(let ideal, let today, let limiting) = striker.cause else {
+            Issue.record("expected lowerMatchDayValue, got \(striker.cause)"); return
         }
         #expect(limiting == .sharpness)
-        #expect(omission.reason == "Left out: fitness lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today))"
-            + " (condition 90%, sharpness 30%, jadedness 500)")
+        #expect(striker.reason == "Left out: fitness lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today))"
+            + " (condition 95%, sharpness 75%, jadedness 300)")
     }
 
     // MARK: - The point scale
@@ -248,7 +256,7 @@ import Testing
 
     @Test func lowSharpnessAloneCostsAStart() throws {
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        // Sharpness 50% is a factor of 0.78, below the rival's 0.95.
+        // Sharpness 50% costs 2.1 points, a factor of 0.79, below the rival's 0.95.
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.sharpness = 0.50 }))
         #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
         let omission = try #require(lineup.omissions.first)
@@ -339,7 +347,7 @@ import Testing
 
     @Test(arguments: Importance.allCases)
     func belowTheFloorDoesNotStartAtAnyImportance(_ importance: Importance) throws {
-        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.88).
+        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.83, for 1.7 points).
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
         let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.84 }, importance: importance))
         #expect(!picked(lineup, "Striker"))
@@ -352,7 +360,7 @@ import Testing
 
     @Test(arguments: Importance.allCases)
     func atTheFloorHeStillStarts(_ importance: Importance) throws {
-        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.88).
+        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.83, for 1.7 points).
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
         let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.85 }, importance: importance))
         #expect(pick(lineup, .ST_C)?.player == id("Striker"))
