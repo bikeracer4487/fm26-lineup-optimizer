@@ -232,7 +232,9 @@ import Testing
         #expect(plan.fixtures[2].selection.pointScale == other)
     }
 
-    @Test func theScaleIsMeasuredOnTheSquadAsImportedNotAsProjected() throws {
+    @Test func everyFixtureOfATacticCarriesTheScaleOfTheSquadHandedIn() throws {
+        // Ratings do not depend on fitness, so this cannot tell imported from projected: it pins that every fixture of
+        // one tactic carries one scale, equal to the scale measured on the squad handed to the planner.
         let fixtures = [fixture("a", day: 1), fixture("b", day: 3), fixture("c", day: 5)]
         let plan = try planner.plan(request(fixtures, players: unevenSquad()))
         let first = try #require(plan.fixtures.first)

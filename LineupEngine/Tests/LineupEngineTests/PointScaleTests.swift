@@ -64,11 +64,11 @@ import Testing
         #expect(scale.shares[1] < 1)
     }
 
-    @Test func withEveryoneOutOnLoanItIsMeasuredOnThem() throws {
+    @Test func withEveryoneOutOnLoanThereIsNobodyToMeasureOn() throws {
         let players = ["One", "Two"].map { Player.fixture(name: $0, all: 14, loanedTo: "Elsewhere FC") }
         let scale = try PointScaleFixture.selector().pointScale(tactic: PointScaleFixture.tactic(), players: players,
                                                                 ownClub: PointScaleFixture.ownClub, depth: 3)
-        #expect(scale.shares[1] < 1)
+        #expect(scale.shares == [1])
     }
 
     @Test func withNobodyItHasOnePoint() throws {

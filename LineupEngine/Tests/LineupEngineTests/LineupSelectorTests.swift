@@ -895,6 +895,15 @@ import Testing
         #expect(pick(carried, .GK)?.rating != pick(fm27, .GK)?.rating)
     }
 
+    @Test func aSquadWhollyOutOnLoanStillGivesAnUnfilledLineup() throws {
+        var broken = Player.fixture(name: "Away Two", all: 12, loanedTo: "Wallingford")
+        broken.attributes = [:]
+        let players = [Player.fixture(name: "Away One", all: 12, loanedTo: "Wallingford"), broken]
+        let lineup = try selector.select(request(players, scale: nil))
+        #expect(lineup.picks.isEmpty)
+        #expect(lineup.unfilled == SlotID.allCases.filter { tactic.inPossession[$0] != nil })
+    }
+
     @Test func missingPlayerDataThrows() throws {
         let players = changing("Striker", in: squad()) { $0.attributes = [:] }
         #expect(throws: RatingError.self) { try selector.select(request(players)) }

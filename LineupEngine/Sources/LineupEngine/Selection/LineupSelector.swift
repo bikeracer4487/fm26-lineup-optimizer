@@ -154,8 +154,8 @@ public struct LineupSelector: Sendable {
 
     /// The scale for this tactic and squad, measured on the outfield starters of the ideal eleven (as `select` defines
     /// it: players by id key, those out on loan left out, no exclusions). With no outfield starter, on its goalkeeper;
-    /// with an empty eleven, on every player handed in, loans included, each in the slot he rates highest in (ties to
-    /// the earlier slot); with no players, one point. The starters are measured in slot order.
+    /// with an empty eleven (no players, or all out on loan) there is nobody to value: one point, and nobody is rated.
+    /// The starters are measured in slot order.
     public func pointScale(tactic: Tactic, players: [Player], ownClub: String?, depth: Int) throws -> PointScale {
         let assignments = try tactic.assignments(catalog: catalog)
         let sorted = Self.distinct(players)
@@ -188,16 +188,7 @@ public struct LineupSelector: Sendable {
         let starters = assignments.indices.compactMap { s in ideal[s].map { (player: sorted[$0], assignment: assignments[s]) } }
         var measured = starters.filter { $0.assignment.ipPosition != .goalkeeper }
         if measured.isEmpty { measured = starters }
-        if measured.isEmpty {
-            for player in sorted {
-                var best: (assignment: SlotAssignment, value: Double)?
-                for assignment in assignments {
-                    let value = try engine.rating(for: player, in: assignment).value
-                    if best == nil || value > best!.value { best = (assignment, value) }
-                }
-                if let best { measured.append((player: player, assignment: best.assignment)) }
-            }
-        }
+        if measured.isEmpty { return PointScale(shares: [1]) }
         return try PointScale.measure(over: measured, engine: engine, depth: depth)
     }
 
