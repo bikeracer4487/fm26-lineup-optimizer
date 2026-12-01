@@ -716,7 +716,7 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 - [x] **Step 1:** `docs/notes/proposed-changes-from-research.md`: mark each of P1 to P10 built, with its task, and Q1 as left open. `CLAUDE.md`: test counts for both packages, the `--profile` sentence, and the forum-research line in "Design and plans" now naming the plan and that it is built.
 - [x] **Step 2:** This plan's closing sections, as the earlier plans have: the decisions that changed during the build, and the limits and small faults left.
 - [x] **Step 3:** Run `cd LineupEngine && swift test` and, in the background, `cd LineupApp && swift test` (the unoptimized run, eight to twelve minutes). Expected: both pass with no warnings.
-- [ ] **Step 4 (awaits the owner's word; not run by this task):** Ask the owner before running `tools/build_app.sh`: it closes the open app and replaces `/Applications/FM27 Lineup Optimizer.app`. Say what was not checked in the running app.
+- [x] **Step 4 (run on 30 November 2026, after the owner ran the script himself and then restored his administrator's rights; the reviewed build is installed):** Ask the owner before running `tools/build_app.sh`: it closes the open app and replaces `/Applications/FM27 Lineup Optimizer.app`. Say what was not checked in the running app.
 - [x] **Step 5: Commit.** "Close the forum-research plan: notes, counts and what is left"
 
 
