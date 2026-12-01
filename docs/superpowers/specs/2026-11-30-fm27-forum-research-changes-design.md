@@ -1,7 +1,7 @@
 # FM27 Lineup Optimizer: the changes from the forum research
 
 Date: 30 November 2026
-Status: approved by the owner on 30 November 2026 ("Points, approved"), after a reviewer read it as a builder would and its points were folded in. Nothing here is built. The plan is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`.
+Status: approved by the owner on 30 November 2026 ("Points, approved"), after a reviewer read it as a builder would and its points were folded in. Built on 30 November 2026 to the plan, whose closing sections list what changed during the build and what is left. The plan is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`.
 
 It takes up every proposal in `docs/notes/proposed-changes-from-research.md` (P1 to P10, Q1 and Q2) and one addition the owner made while going through them: a figure for what a signing or a renewal is worth to results. Where it differs from that list, this document wins.
 

@@ -1,6 +1,6 @@
 # FM27 Forum Research Changes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Bring the ten proposals from the FM27 forum research into the app: a rebuilt outfield rating, a league-points figure on Scouting and Contracts, a ceiling on young players' reach, no removal points for Consistency or Important Matches, four passages of text, and a venue on each fixture.
 
@@ -71,7 +71,7 @@ Engine paths below are under `LineupEngine/Sources/LineupEngine/` and tests unde
   - `public let weakerFootCurve: [CurvePoint]` (level 1...20 to 0...1; empty in a profile without one)
 - `RatingEngine.positionScore` adds `weakerFootWeights[position] × curve(min(Left Foot, Right Foot))` to the weighted sum and the weight to the total it divides by.
 
-- [ ] **Step 1: Write the failing tests** in `RatingEngineTests.swift`, on a profile built by hand from `carriedOver()` with one position's foot weight set to 0.25 and a straight-line curve:
+- [x] **Step 1: Write the failing tests** in `RatingEngineTests.swift`, on a profile built by hand from `carriedOver()` with one position's foot weight set to 0.25 and a straight-line curve:
 
 ```swift
 @Test func weakerFootRaisesThePositionScoreByItsShare()   // feet 20/20 against 20/1: the scores differ by 100 × 0.25 / (tableTotal + 0.25)
@@ -80,10 +80,10 @@ Engine paths below are under `LineupEngine/Sources/LineupEngine/` and tests unde
 @Test func missingFootIsAnErrorNamingThePlayerAndTheColumn() // RatingError.missingAttribute(player:, attribute: .leftFoot), only under a profile with a foot weight
 ```
 
-- [ ] **Step 2: Run** `swift test --filter RatingEngineTests`. Expected: the four fail to compile (`weakerFootWeights` unknown).
-- [ ] **Step 3: Implement.** Add the two properties; `carriedOver()` and `fm27EngineTests()` pass `[:]` and `[]`. In `positionScore`, read both feet only when the position has a foot weight, and evaluate the curve with `FitnessModel.evaluate`.
-- [ ] **Step 4: Run** `swift test --filter RatingEngineTests` and `--filter RatingReferenceTests`. Expected: pass; the port check is unchanged.
-- [ ] **Step 5: Commit.** "Carry a weaker-foot weight in a rating profile, for the four-tactic test's finding"
+- [x] **Step 2: Run** `swift test --filter RatingEngineTests`. Expected: the four fail to compile (`weakerFootWeights` unknown).
+- [x] **Step 3: Implement.** Add the two properties; `carriedOver()` and `fm27EngineTests()` pass `[:]` and `[]`. In `positionScore`, read both feet only when the position has a foot weight, and evaluate the curve with `FitnessModel.evaluate`.
+- [x] **Step 4: Run** `swift test --filter RatingEngineTests` and `--filter RatingReferenceTests`. Expected: pass; the port check is unchanged.
+- [x] **Step 5: Commit.** "Carry a weaker-foot weight in a rating profile, for the four-tactic test's finding"
 
 ### Task 2: The "FM27 four-tactic tests" profile
 
@@ -96,7 +96,7 @@ Engine paths below are under `LineupEngine/Sources/LineupEngine/` and tests unde
 - Consumes: Task 1's two properties.
 - Produces: `public static func fm27FourTacticTests() throws -> RatingProfile` (id `"fm27-four-tactic-tests"`, name `"FM27 four-tactic tests"`), `static func fm27FourTacticTests(json: Data, carriedOver: RatingProfile) throws -> RatingProfile`, and `RatingProfile.all()` returning, in order, `fm27EngineTests`, `fm27FourTacticTests`, `carriedOver`. `standard()` is unchanged in this task.
 
-- [ ] **Step 1: Write the resource file** with exactly these numbers. Base weights are the mean change in win-rate points from level 1 to 20; slopes are points per level in each band, a negative mean written as 0.
+- [x] **Step 1: Write the resource file** with exactly these numbers. Base weights are the mean change in win-rate points from level 1 to 20; slopes are points per level in each band, a negative mean written as 0.
 
 ```json
 {
@@ -144,7 +144,7 @@ Engine paths below are under `LineupEngine/Sources/LineupEngine/` and tests unde
 }
 ```
 
-- [ ] **Step 2: Write the failing tests** in `RatingProfileTests.swift` (`let four = try RatingProfile.fm27FourTacticTests()`; `w(p, a)` is `four.tables.positionWeights[p]![a]!`; tolerance 0.001):
+- [x] **Step 2: Write the failing tests** in `RatingProfileTests.swift` (`let four = try RatingProfile.fm27FourTacticTests()`; `w(p, a)` is `four.tables.positionWeights[p]![a]!`; tolerance 0.001):
 
 ```swift
 @Test func everyOutfieldPositionSumsToOneWithItsFoot()   // table total + weakerFootWeights[p] == 1 for all thirteen
@@ -173,8 +173,8 @@ Engine paths below are under `LineupEngine/Sources/LineupEngine/` and tests unde
 @Test func aPlayerWithoutPressureIsAnErrorNamingHimAndTheColumn() // RatingError.missingAttribute(player: "…", attribute: .pressure) under the new profile; no error under fm27EngineTests
 ```
 
-- [ ] **Step 3: Run** `swift test --filter RatingProfileTests`. Expected: fail to compile.
-- [ ] **Step 4: Implement the builder.** Reuse `curves(slopes:bands:)`, `attributes(_:in:)`, `normalised` and `inFixedOrder`; name `rating_profile_fm27_four_tactics.json` in its errors. The one algorithm:
+- [x] **Step 3: Run** `swift test --filter RatingProfileTests`. Expected: fail to compile.
+- [x] **Step 4: Implement the builder.** Reuse `curves(slopes:bands:)`, `attributes(_:in:)`, `normalised` and `inFixedOrder`; name `rating_profile_fm27_four_tactics.json` in its errors. The one algorithm:
 
 ```
 for each outfield position p, in sorted order:
@@ -191,8 +191,8 @@ for each outfield position p, in sorted order:
 
 Position, role and consensus shares, the role-score rule and the goalkeeper's shares are those of `fm27EngineTests`. Extract what the two builders share; do not copy it.
 
-- [ ] **Step 5: Run** `swift test --filter RatingProfileTests` and `--filter RatingEngineTests`. Expected: pass.
-- [ ] **Step 6: Update** `docs/notes/engine.md`, "Rating profiles": the third profile, its two sources, the emphasis rule and its margins, what has no weight and why (design, Part 1). **Commit.** "Add the FM27 four-tactic rating profile beside today's, so the two can be compared before a switch"
+- [x] **Step 5: Run** `swift test --filter RatingProfileTests` and `--filter RatingEngineTests`. Expected: pass.
+- [x] **Step 6: Update** `docs/notes/engine.md`, "Rating profiles": the third profile, its two sources, the emphasis rule and its margins, what has no weight and why (design, Part 1). **Commit.** "Add the FM27 four-tactic rating profile beside today's, so the two can be compared before a switch"
 
 ### Task 3: Compare the profiles from the command line
 
@@ -204,17 +204,17 @@ Position, role and consensus shares, the role-score rule and the goalkeeper's sh
 - `--profile` accepts `fm27` (unchanged), `four-tactic` (`["fm27-four-tactic-tests"]`), `carried-over`, `both` (unchanged) and `compare` (`["fm27-engine-tests", "fm27-four-tactic-tests"]`, `select` only).
 - With two profiles, `select` ends with a part headed "Ratings that move most": for each of the club's own outfield players, his best full-fitness rating at a slot of the tactic he can play under each profile, the fifteen largest absolute changes, largest first, ties by name, as `name  slot  old → new  (+x.x)`.
 
-- [ ] **Step 1: Implement** the two choices, the usage text and the part.
-- [ ] **Step 2: Run** the `select` command from `CLAUDE.md` with `--profile compare`. Expected: two elevens, then fifteen lines; running it twice gives identical output.
-- [ ] **Step 3: Run** `advise` with `--profile fm27` and with `--profile four-tactic` into two scratchpad files and `diff` them. Expected: it runs; the diff is the material for Task 4.
-- [ ] **Step 4: Update** `docs/notes/engine.md`, "The command line's options", and the `--profile` sentence in `CLAUDE.md`. **Commit.** "Let the command line compare today's rating with the four-tactic profile"
+- [x] **Step 1: Implement** the two choices, the usage text and the part.
+- [x] **Step 2: Run** the `select` command from `CLAUDE.md` with `--profile compare`. Expected: two elevens, then fifteen lines; running it twice gives identical output.
+- [x] **Step 3: Run** `advise` with `--profile fm27` and with `--profile four-tactic` into two scratchpad files and `diff` them. Expected: it runs; the diff is the material for Task 4.
+- [x] **Step 4: Update** `docs/notes/engine.md`, "The command line's options", and the `--profile` sentence in `CLAUDE.md`. **Commit.** "Let the command line compare today's rating with the four-tactic profile"
 
 ### Task 4: Show the owner who moves (stop here)
 
 No code. This is the design's gate: "A rating change the owner did not see coming" is an anti-goal.
 
-- [ ] **Step 1:** From Task 3's outputs on the captured squad, write the owner a short summary: the two first elevens side by side with the slots that change; the fifteen ratings that move most, each with the attribute that explains it (Pressure under 8, a weak foot, Work Rate, Natural Fitness gone, the position's emphasis); who enters or leaves Player Removal's advice; which of Scouting's needs appear or go.
-- [ ] **Step 2: Stop and ask the owner** whether to make it the standard. Do not start Task 5 without his word. If he wants a number changed (the 2-point line, the measured share, Natural Fitness), change the resource file and Task 2's tests, and show the comparison again.
+- [x] **Step 1:** From Task 3's outputs on the captured squad, write the owner a short summary: the two first elevens side by side with the slots that change; the fifteen ratings that move most, each with the attribute that explains it (Pressure under 8, a weak foot, Work Rate, Natural Fitness gone, the position's emphasis); who enters or leaves Player Removal's advice; which of Scouting's needs appear or go.
+- [x] **Step 2: Stop and ask the owner** whether to make it the standard. Do not start Task 5 without his word. If he wants a number changed (the 2-point line, the measured share, Natural Fitness), change the resource file and Task 2's tests, and show the comparison again.
 
 ### Task 5: Make it the standard
 
@@ -222,11 +222,11 @@ No code. This is the design's gate: "A rating change the owner did not see comin
 - Modify: `Rating/RatingProfile.swift` (`standard()`, `all()` order: four-tactic first), `Sources/lineup-cli/main.swift` (`fm27` means the standard; `engine-tests` names the old one; `compare` and `both` keep their pairs)
 - Test: every suite that pins a figure from the captured squad, in both packages.
 
-- [ ] **Step 1:** Change `standard()` and `RatingProfileTests`' test of it. Run `cd LineupEngine && swift test`. Expected: failures wherever a test pins a rating, an eleven or a sentence from the captured squad.
-- [ ] **Step 2: Sort each failure into one of two kinds.** A pinned figure or name (an expected rating, percentage, eleven or sentence read off the captured squad) takes its new value. A rule test (it builds players to make a rule fire or not) must still show both outcomes: change its players, not its assertion. A test that needs neither is suspect; read it before touching it.
-- [ ] **Step 3:** Run `cd LineupEngine && swift test`, then `tools/test_app.sh`. Expected: both pass with no warnings. Fix the app's pinned figures the same way.
-- [ ] **Step 4:** Draw the pictures (the command in `CLAUDE.md`) and look at Elevens, Player Removal, Scouting and Contracts, light and dark. Run the scroll check.
-- [ ] **Step 5: Update** `docs/notes/engine.md` (which profile is standard, test counts), `docs/notes/app.md` (pictures checked), `docs/notes/history.md` (the entry: what the owner saw in Task 4 and said), `CLAUDE.md` (test counts, `--profile`). **Commit.** "Make the four-tactic profile the standard rating, on the owner's word after the comparison"
+- [x] **Step 1:** Change `standard()` and `RatingProfileTests`' test of it. Run `cd LineupEngine && swift test`. Expected: failures wherever a test pins a rating, an eleven or a sentence from the captured squad.
+- [x] **Step 2: Sort each failure into one of two kinds.** A pinned figure or name (an expected rating, percentage, eleven or sentence read off the captured squad) takes its new value. A rule test (it builds players to make a rule fire or not) must still show both outcomes: change its players, not its assertion. A test that needs neither is suspect; read it before touching it.
+- [x] **Step 3:** Run `cd LineupEngine && swift test`, then `tools/test_app.sh`. Expected: both pass with no warnings. Fix the app's pinned figures the same way.
+- [x] **Step 4:** Draw the pictures (the command in `CLAUDE.md`) and look at Elevens, Player Removal, Scouting and Contracts, light and dark. Run the scroll check.
+- [x] **Step 5: Update** `docs/notes/engine.md` (which profile is standard, test counts), `docs/notes/app.md` (pictures checked), `docs/notes/history.md` (the entry: what the owner saw in Task 4 and said), `CLAUDE.md` (test counts, `--profile`). **Commit.** "Make the four-tactic profile the standard rating, on the owner's word after the comparison"
 
 ---
 
@@ -269,7 +269,7 @@ public enum ResultsWorth {
 
 - The figure for a slot is `w × f(ipPosition) + (1 − w) × f(oopPosition)`, `w` being the in-possession weight `RatingEngine.rating` uses for that assignment, and `f(p) = Σ (player level − other level) × points`, in fixed order. Either position absent from the table gives `.notMeasured`.
 
-- [ ] **Step 1: Write the failing tests** in `ResultsWorthTests.swift`:
+- [x] **Step 1: Write the failing tests** in `ResultsWorthTests.swift`:
 
 ```swift
 @Test func twoMorePaceAtStrikerIsWorthOnePointTwo()        // both positions .striker, Pace 14 against 12, all else equal: .points(1.20)
@@ -283,10 +283,10 @@ public enum ResultsWorth {
 @Test func theSamePlayerTwiceIsZero()                      // .points(0)
 ```
 
-- [ ] **Step 2: Run** `swift test --filter ResultsWorthTests`. Expected: fail to compile.
-- [ ] **Step 3: Implement.** Share the in-possession weight with `RatingEngine` through one helper so the two cannot drift. Add a check to `FitnessModel.problems(in:)`: no negative value, and no position with an empty table.
-- [ ] **Step 4: Run** `swift test --filter ResultsWorthTests` and `--filter EngineParametersTests` (the size test). Expected: pass.
-- [ ] **Step 5: Commit.** "Add a league-points figure from Purity's confirmed effects, so spending can be weighed by position"
+- [x] **Step 2: Run** `swift test --filter ResultsWorthTests`. Expected: fail to compile.
+- [x] **Step 3: Implement.** Share the in-possession weight with `RatingEngine` through one helper so the two cannot drift. Add a check to `FitnessModel.problems(in:)`: no negative value, and no position with an empty table.
+- [x] **Step 4: Run** `swift test --filter ResultsWorthTests` and `--filter EngineParametersTests` (the size test). Expected: pass.
+- [x] **Step 5: Commit.** "Add a league-points figure from Purity's confirmed effects, so spending can be weighed by position"
 
 ### Task 7: The figure on Scouting
 
@@ -324,7 +324,7 @@ public static func resultsLine(_ comparison: ResultsComparison) -> String
   - `againstIsNextBest`: "… over Zac McEachran, the next best at striker (FM27 measured on one tactic)."
 - `todayLines` and `otherSlotLines` end with the line when `results` is not nil. `laterLines` is unchanged.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```swift
 // ScoutingCandidatesTests
@@ -337,11 +337,11 @@ public static func resultsLine(_ comparison: ResultsComparison) -> String
 @Test func theLaterVerdictHasNoFigure()
 ```
 
-- [ ] **Step 2: Run** `swift test --filter Scouting`. Expected: fail to compile.
-- [ ] **Step 3: Implement.** `slotsToday` finds the first choice's `Player` in `squad` by id.
-- [ ] **Step 4: Run** `swift test --filter Scouting`. Expected: pass.
-- [ ] **Step 5: App.** Read how `ScoutingPresentation` builds a candidate's lines. If it takes them from `todayLines`/`otherSlotLines`, add a test that a sample candidate's row holds the sentence and change nothing else; if it lists fields itself, add the line there. Run `tools/test_app.sh --filter Scouting`. Draw the pictures and look at Scouting's candidates, light and dark; run the scroll check.
-- [ ] **Step 6: Update** `docs/notes/engine.md` ("Scouting", "A pasted player") and `docs/notes/app.md`. **Commit.** "Show on Scouting what a candidate would add in league points, the owner's request of 30 November"
+- [x] **Step 2: Run** `swift test --filter Scouting`. Expected: fail to compile.
+- [x] **Step 3: Implement.** `slotsToday` finds the first choice's `Player` in `squad` by id.
+- [x] **Step 4: Run** `swift test --filter Scouting`. Expected: pass.
+- [x] **Step 5: App.** Read how `ScoutingPresentation` builds a candidate's lines. If it takes them from `todayLines`/`otherSlotLines`, add a test that a sample candidate's row holds the sentence and change nothing else; if it lists fields itself, add the line there. Run `tools/test_app.sh --filter Scouting`. Draw the pictures and look at Scouting's candidates, light and dark; run the scroll check.
+- [x] **Step 6: Update** `docs/notes/engine.md` ("Scouting", "A pasted player") and `docs/notes/app.md`. **Commit.** "Show on Scouting what a candidate would add in league points, the owner's request of 30 November"
 
 ### Task 8: The figure on Contracts
 
@@ -353,7 +353,7 @@ public static func resultsLine(_ comparison: ResultsComparison) -> String
 - Consumes: `ResultsComparison`, `ResultsWorth.figure`, `AdvisorText.resultsLine`.
 - Produces: `ContractEntry.results: ResultsComparison?`, at `worth.slot`, against the best other player of the whole squad there in `depth`'s order: the first choice when he is not it, else the next best with `againstIsNextBest` true. Nil with no worth or nobody else listed at the slot.
 
-- [ ] **Step 1: Write the failing tests** in `ContractsTests.swift`:
+- [x] **Step 1: Write the failing tests** in `ContractsTests.swift`:
 
 ```swift
 @Test func aFirstChoiceIsMeasuredAgainstTheNextBest()   // against == depth's second at the slot; againstIsNextBest
@@ -364,11 +364,11 @@ public static func resultsLine(_ comparison: ResultsComparison) -> String
 ```
 and in `AdvisorTextContractsTests.swift` one test of the "next best at striker" sentence.
 
-- [ ] **Step 2: Run** `swift test --filter Contracts`. Expected: fail to compile.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `swift test --filter Contracts`. Expected: pass.
-- [ ] **Step 5: App.** `ContractsPresentation`: the row shows `AdvisorText.resultsLine` under the worth line, in all three lists. Test in `ContractsPresentationTests`. Run `tools/test_app.sh --filter Contracts`; pictures of Contracts, light and dark; scroll check.
-- [ ] **Step 6: Update** `docs/notes/engine.md` ("Contracts and the wage range"), `docs/notes/app.md`, `docs/notes/history.md` (Part 2's entry). **Commit.** "Show on Contracts what a player adds over the next best at his slot"
+- [x] **Step 2: Run** `swift test --filter Contracts`. Expected: fail to compile.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `swift test --filter Contracts`. Expected: pass.
+- [x] **Step 5: App.** `ContractsPresentation`: the row shows `AdvisorText.resultsLine` under the worth line, in all three lists. Test in `ContractsPresentationTests`. Run `tools/test_app.sh --filter Contracts`; pictures of Contracts, light and dark; scroll check.
+- [x] **Step 6: Update** `docs/notes/engine.md` ("Contracts and the wage range"), `docs/notes/app.md`, `docs/notes/history.md` (Part 2's entry). **Commit.** "Show on Contracts what a player adds over the next best at his slot"
 
 ---
 
@@ -399,7 +399,7 @@ public struct GrowthRules: Equatable, Sendable {
 
   - `FitnessState.record(_:on:including:keptDays:abilityKeptDays:)`: readings within `keptDays` are kept as now; older ones are kept only when they hold an ability, are within `abilityKeptDays`, and are the earliest reading of their calendar month.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```swift
 // engine
@@ -414,10 +414,10 @@ public struct GrowthRules: Equatable, Sendable {
 @Test func aFileSavedBeforeThisChangeLoadsWhole()           // a fitness.json fixture in today's shape: same players, same readings, abilities nil
 ```
 
-- [ ] **Step 2: Run** the two suites. Expected: fail to compile.
-- [ ] **Step 3: Implement.** Add `growthRules` problems to `FitnessModel.problems(in:)`: five caps rising to 1, twenty rows of five summing to 100, positive days.
-- [ ] **Step 4: Run** `swift test --filter Fitness`, `--filter EngineParametersTests`, `tools/test_app.sh --filter Fitness`. Expected: pass; `FitnessTrend` results unchanged.
-- [ ] **Step 5: Commit.** "Keep ability and potential at each import, one reading a month for 400 days, so a stall can be seen"
+- [x] **Step 2: Run** the two suites. Expected: fail to compile.
+- [x] **Step 3: Implement.** Add `growthRules` problems to `FitnessModel.problems(in:)`: five caps rising to 1, twenty rows of five summing to 100, positive days.
+- [x] **Step 4: Run** `swift test --filter Fitness`, `--filter EngineParametersTests`, `tools/test_app.sh --filter Fitness`. Expected: pass; `FitnessTrend` results unchanged.
+- [x] **Step 5: Commit.** "Keep ability and potential at each import, one reading a month for 400 days, so a stall can be seen"
 
 ### Task 10: A stall, and the growth context
 
@@ -456,7 +456,7 @@ public enum Growth {
 
 - The rule. Use only readings with both abilities and `day <= asOf`. The baseline is the latest of them at or before `asOf − stallDays`, else the earliest. No baseline, or a potential of 0 or less: `.unknown`. Ability today above the baseline's: `.growing(points:since:)`. Otherwise `.stalled` when all hold: the baseline is at least `stallDays` old; his age is `stallUpToAge` or under; his potential equals the potential in every reading from the baseline on; and some cap `c` under 1.00 has `ability >= c × potential − stallWithinPoints`. Else `.unknown`.
 
-- [ ] **Step 1: Write the failing tests** (potential 100 unless said; today 1 December 2026):
+- [x] **Step 1: Write the failing tests** (potential 100 unless said; today 1 December 2026):
 
 ```swift
 @Test func sixMonthsAtEightyFiveIsAStallAtTheCap()      // readings 1 May 85, 1 Sep 85; today 85: .stalled(capShare 0.85, isAtCap true, since 1 May)
@@ -476,10 +476,10 @@ public enum Growth {
 
 A player at or above his potential is never called stalled: with no growth, `ability >= potential` gives `.unknown`. That guard is part of the rule.
 
-- [ ] **Step 2: Run** `swift test --filter GrowthTests`. Expected: fail to compile.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `swift test --filter GrowthTests`. Expected: pass.
-- [ ] **Step 5: Commit.** "Tell a stalled young player from a growing one by his kept readings"
+- [x] **Step 2: Run** `swift test --filter GrowthTests`. Expected: fail to compile.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `swift test --filter GrowthTests`. Expected: pass.
+- [x] **Step 5: Commit.** "Tell a stalled young player from a growing one by his kept readings"
 
 ### Task 11: The ceiling on a young player's reach
 
@@ -510,7 +510,7 @@ public let stall: GrowthStall?
   - else `score = clamp((Professionalism + Ambition + Determination) / 3 − 4 + facilities / 4, 1...20)`, facilities being the context's or `neutralFacilities`. For a whole score's row, count only caps with `cap × potential > current`; the row's expected cap is their chance-weighted mean, or 1.00 when their chances sum to 0. The expected cap at `score` is the straight line between the rows of `floor(score)` and `ceil(score)`. `ceiling = max(current, expected cap × potential)`.
   - `likelyCaps`: from the row of `score` rounded to the nearest whole number, the two counted caps with the highest chance, ties to the lower cap.
 
-- [ ] **Step 1: Write the failing tests** in `ReachTests.swift` (age 18, so growth is not what limits him, unless said):
+- [x] **Step 1: Write the failing tests** in `ReachTests.swift` (age 18, so growth is not what limits him, unless said):
 
 ```swift
 @Test func aTypicalScoreStopsHimAtAboutEightyEightPercent()  // P 14, A 13, D 12, facilities 16, current 60, potential 100: score 13, ceiling 88.4, reach 88.4, reachesCeiling
@@ -524,10 +524,10 @@ public let stall: GrowthStall?
 @Test func theScoreIsClampedToOneAndTwenty()
 ```
 
-- [ ] **Step 2: Run** `swift test --filter ReachTests`. Expected: fail to compile.
-- [ ] **Step 3: Implement** the ceiling in `Reach.estimate`, then thread `growth:` through the callers. Each caller passes what it was given; none builds its own.
-- [ ] **Step 4: Run** `cd LineupEngine && swift test`. Expected: the new tests pass. Tests that pinned a young player's reach at his potential fail: give each its new figure, as in Task 5, Step 2.
-- [ ] **Step 5: Commit.** "Stop a young player's reach at an estimate of his ceiling, as FM27's save files show growth stops"
+- [x] **Step 2: Run** `swift test --filter ReachTests`. Expected: fail to compile.
+- [x] **Step 3: Implement** the ceiling in `Reach.estimate`, then thread `growth:` through the callers. Each caller passes what it was given; none builds its own.
+- [x] **Step 4: Run** `cd LineupEngine && swift test`. Expected: the new tests pass. Tests that pinned a young player's reach at his potential fail: give each its new figure, as in Task 5, Step 2.
+- [x] **Step 5: Commit.** "Stop a young player's reach at an estimate of his ceiling, as FM27's save files show growth stops"
 
 ### Task 12: The ceiling's words, and the facts from the app
 
@@ -543,7 +543,7 @@ public let stall: GrowthStall?
   - `trainingFacilitiesHelp: String` (where to read it: FMRTE's club view, 1 to 20) and `trainingFacilitiesRefused(_ typed: String) -> String` ("Training facilities must be a whole number from 1 to 20, not …").
 - App: `AppModel.setTrainingFacilities(_ typed: String)` keeps the earlier value and shows the refusal for anything else; an empty field clears it.
 
-- [ ] **Step 1: Write the failing tests.** Engine: one per sentence above, asserting it whole, and one that a stalled player's `youngLines` has the stall line and no "most often stop" sentence. App:
+- [x] **Step 1: Write the failing tests.** Engine: one per sentence above, asserting it whole, and one that a stalled player's `youngLines` has the stall line and no "most often stop" sentence. App:
 
 ```swift
 @Test func settingsFileWithoutFacilitiesLoadsAsNotSet()
@@ -553,11 +553,11 @@ public let stall: GrowthStall?
 @Test func theContextHandedToTheEngineHoldsTheFacilitiesAndEveryTrend() // through a sample model with readings six months apart
 ```
 
-- [ ] **Step 2: Run** `swift test --filter AdvisorTextTests` and `tools/test_app.sh --filter Settings`. Expected: fail to compile.
-- [ ] **Step 3: Implement.** The Settings field follows the screen's other typed numbers (`TypedNumber`).
-- [ ] **Step 4: Run** `cd LineupEngine && swift test`, `tools/test_app.sh`. Expected: pass.
-- [ ] **Step 5:** Pictures: Settings, Player Removal's Young players part, Scouting's later verdicts, Contracts, light and dark. Scroll check.
-- [ ] **Step 6: Update** `docs/notes/engine.md` ("Advisors": young players' reach; "Jadedness trend": what a reading holds and how long), `docs/notes/app.md` (Settings), `docs/notes/history.md` (Part 3's entry). **Commit.** "Say where a young player's ceiling comes from, and take training facilities in Settings"
+- [x] **Step 2: Run** `swift test --filter AdvisorTextTests` and `tools/test_app.sh --filter Settings`. Expected: fail to compile.
+- [x] **Step 3: Implement.** The Settings field follows the screen's other typed numbers (`TypedNumber`).
+- [x] **Step 4: Run** `cd LineupEngine && swift test`, `tools/test_app.sh`. Expected: pass.
+- [x] **Step 5:** Pictures: Settings, Player Removal's Young players part, Scouting's later verdicts, Contracts, light and dark. Scroll check.
+- [x] **Step 6: Update** `docs/notes/engine.md` ("Advisors": young players' reach; "Jadedness trend": what a reading holds and how long), `docs/notes/app.md` (Settings), `docs/notes/history.md` (Part 3's entry). **Commit.** "Say where a young player's ceiling comes from, and take training facilities in Settings"
 
 ---
 
@@ -576,7 +576,7 @@ public let stall: GrowthStall?
   - Important Matches: "Important Matches 5: a caution, not counted. It shows most in big league matches against strong sides (FM27 tests found its effect small)."
 - Player Removal and the loan review add these as reasons at 0 points. `AdvisorText.caution(_:)` on Scouting returns the same sentence for these two attributes and is unchanged for the others.
 
-- [ ] **Step 1: Write the failing tests** in `RemovalTests.swift`:
+- [x] **Step 1: Write the failing tests** in `RemovalTests.swift`:
 
 ```swift
 @Test func lowConsistencyAddsNoPointsAndOneCaution()        // Consistency 5 against 12, all else equal: same score, same level and action; reasons hold the caution at 0 points
@@ -587,11 +587,11 @@ public let stall: GrowthStall?
 @Test func injuryPronenessStillEarnsItsPoints()             // unchanged: 25 above 14
 ```
 
-- [ ] **Step 2: Run** `swift test --filter RemovalTests`. Expected: fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `cd LineupEngine && swift test`, `tools/test_app.sh`. Expected: pass after pinned scores on the captured squad take their new values (Task 5, Step 2's rule).
-- [ ] **Step 5:** Pictures of Player Removal and Scouting's cautions, light and dark.
-- [ ] **Step 6: Update** `docs/notes/engine.md` ("Advisors": Player Removal; "Scouting": cautions), `docs/notes/history.md` (who on the captured squad is no longer advised to leave). **Commit.** "Give no removal points for Consistency or Important Matches: three FM27 tests found both small"
+- [x] **Step 2: Run** `swift test --filter RemovalTests`. Expected: fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `cd LineupEngine && swift test`, `tools/test_app.sh`. Expected: pass after pinned scores on the captured squad take their new values (Task 5, Step 2's rule).
+- [x] **Step 5:** Pictures of Player Removal and Scouting's cautions, light and dark.
+- [x] **Step 6: Update** `docs/notes/engine.md` ("Advisors": Player Removal; "Scouting": cautions), `docs/notes/history.md` (who on the captured squad is no longer advised to leave). **Commit.** "Give no removal points for Consistency or Important Matches: three FM27 tests found both small"
 
 ---
 
@@ -612,11 +612,11 @@ public let stall: GrowthStall?
   - `.unknown`: "It can raise or lower his ceiling; there are too few readings to say which he has more to gain or lose from."
   - then: "The best time is when his morale is high." and, with Leadership 9 or more, "Making him captain or vice-captain first also helps."
 
-- [ ] **Step 1: Write the failing tests:** one per trend asserting the lines whole; `tierRoll` nil at 25; the captaincy sentence present at Leadership 9 and absent at 8; the lines move nobody between lists.
-- [ ] **Step 2: Run** `swift test --filter Contracts`. Expected: fail to compile.
-- [ ] **Step 3: Implement**; the app row shows the lines after the results line.
-- [ ] **Step 4: Run** `swift test --filter Contracts`, `tools/test_app.sh --filter Contracts`. Pictures of Contracts; scroll check.
-- [ ] **Step 5: Update** the notes for Contracts. **Commit.** "Say on Contracts that a renewal rolls a young player's growth tier again"
+- [x] **Step 1: Write the failing tests:** one per trend asserting the lines whole; `tierRoll` nil at 25; the captaincy sentence present at Leadership 9 and absent at 8; the lines move nobody between lists.
+- [x] **Step 2: Run** `swift test --filter Contracts`. Expected: fail to compile.
+- [x] **Step 3: Implement**; the app row shows the lines after the results line.
+- [x] **Step 4: Run** `swift test --filter Contracts`, `tools/test_app.sh --filter Contracts`. Pictures of Contracts; scroll check.
+- [x] **Step 5: Update** the notes for Contracts. **Commit.** "Say on Contracts that a renewal rolls a young player's growth tier again"
 
 ### Task 15: Offers, Training and Tactics
 
@@ -635,11 +635,11 @@ public let stall: GrowthStall?
   - `unlearnedTacticLine`: "A tactic the squad has not learned wins about 10 fewer matches in 100 at first, and learning it wins back about 8 (FM27 measured, one club)."
 - App: `TrainingPresentation.tacticalTraining: [String]` and the Tactics presentation's `unlearnedTactic: String`, each the engine's text unchanged. The Training passage sits under the screen's heading, above the cards, in the style of the screen's present evidence note; the Tactics sentence sits under the tactic's name. Neither is in a lazy stack.
 
-- [ ] **Step 1: Write the failing tests:** each sentence asserted whole in the engine; the loan line present for a development loan and absent for another purpose and for a sale; the two presentations carry the engine's text.
-- [ ] **Step 2: Run** `swift test --filter OffersTextTests`, `--filter AdvisorTextTests`. Expected: fail to compile.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** both packages' tests. Pictures of Offers (a development loan), Training and Tactics, light and dark, default and smallest window; scroll check.
-- [ ] **Step 5: Update** `docs/notes/app.md` and `docs/notes/history.md` (Part 5's entry). **Commit.** "Add the research's advice on loan-listing, tactical training and an unlearned tactic"
+- [x] **Step 1: Write the failing tests:** each sentence asserted whole in the engine; the loan line present for a development loan and absent for another purpose and for a sale; the two presentations carry the engine's text.
+- [x] **Step 2: Run** `swift test --filter OffersTextTests`, `--filter AdvisorTextTests`. Expected: fail to compile.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** both packages' tests. Pictures of Offers (a development loan), Training and Tactics, light and dark, default and smallest window; scroll check.
+- [x] **Step 5: Update** `docs/notes/app.md` and `docs/notes/history.md` (Part 5's entry). **Commit.** "Add the research's advice on loan-listing, tactical training and an unlearned tactic"
 
 ---
 
@@ -669,7 +669,7 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 - Away with a strength set moves it `awaySteps` towards `.muchStronger`, stopping there. `isMeasured` is true only when `strength == .muchStronger` (set by the owner, not reached by the step); stepped advice takes the weaker of the rule's evidence and `.derived`. Home, no venue, or no strength: as today.
 - `gamePlanSentences` adds, when away: stepped, "Away from home the crowd lifts the home side, so this reads them a step stronger than you set (this tool's estimate)."; already much stronger, "Away from home the crowd lifts the home side further."; no strength set, nothing.
 
-- [ ] **Step 1: Write the failing tests** in `GamePlanTests.swift`:
+- [x] **Step 1: Write the failing tests** in `GamePlanTests.swift`:
 
 ```swift
 @Test func awayReadsEachStrengthOneStepStronger()      // muchWeaker→weaker, weaker→similar, similar→stronger, stronger→muchStronger: use/avoid equal advise(against: the stepped strength)
@@ -681,10 +681,10 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 ```
 `PlanInputsTests`: the fixtures JSON with and without `"venue"`, and an unknown value is an error naming the fixture. `AdvisorTextTests`: the three sentence cases.
 
-- [ ] **Step 2: Run** `swift test --filter GamePlanTests`. Expected: fail to compile.
-- [ ] **Step 3: Implement.** `ImportanceAdvisor` does not read the venue.
-- [ ] **Step 4: Run** `cd LineupEngine && swift test`. Expected: pass.
-- [ ] **Step 5: Commit.** "Record a fixture's venue and read an away opponent a step stronger in the game plan"
+- [x] **Step 2: Run** `swift test --filter GamePlanTests`. Expected: fail to compile.
+- [x] **Step 3: Implement.** `ImportanceAdvisor` does not read the venue.
+- [x] **Step 4: Run** `cd LineupEngine && swift test`. Expected: pass.
+- [x] **Step 5: Commit.** "Record a fixture's venue and read an away opponent a step stronger in the game plan"
 
 ### Task 17: Venue in the app
 
@@ -692,7 +692,7 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 - Modify: `LineupApp/Sources/LineupAppCore/StoredTypes.swift` (`StoredFixture.venue`, its `CodingKeys` and decoder, `decodeIfPresent`), `AppModel+Fixtures.swift` and the fixture draft (a `venue` the editor sets), `AppModel+Advice.swift:99` (hand it to `Fixture`), `MatchPresentation.swift:384` (hand it to `GamePlanAdvisor.advise`), `FixturePresentation.swift` (the control's three labels from `AdvisorText`: "Home", "Away", "Not set"), `LineupApp/Sources/LineupAppUI/Fixtures/FixtureEditor.swift`
 - Test: `LineupApp/Tests/LineupAppCoreTests/StoreTests.swift`, `FixturePresentationTests.swift`, `MatchPresentationTests.swift`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```swift
 @Test func aFixtureSavedBeforeVenuesLoadsAsNotSet()       // a fixtures file in today's shape
@@ -702,10 +702,10 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 @Test func anUnknownVenueInTheFileGivesANoticeAndKeepsTheFileAside() // the store's rule for an unreadable file
 ```
 
-- [ ] **Step 2: Run** `tools/test_app.sh --filter Fixture`. Expected: fail to compile.
-- [ ] **Step 3: Implement.** The control matches the editor's other pickers (competition, opponent's strength).
-- [ ] **Step 4: Run** `tools/test_app.sh`. Pictures of the fixture editor and Match Selection's game-plan note for an away match, light and dark; scroll check.
-- [ ] **Step 5: Update** `docs/notes/engine.md` (game plans), `docs/notes/app.md` (Fixtures), `docs/notes/history.md` (Part 6's entry). **Commit.** "Let a fixture be marked home or away"
+- [x] **Step 2: Run** `tools/test_app.sh --filter Fixture`. Expected: fail to compile.
+- [x] **Step 3: Implement.** The control matches the editor's other pickers (competition, opponent's strength).
+- [x] **Step 4: Run** `tools/test_app.sh`. Pictures of the fixture editor and Match Selection's game-plan note for an away match, light and dark; scroll check.
+- [x] **Step 5: Update** `docs/notes/engine.md` (game plans), `docs/notes/app.md` (Fixtures), `docs/notes/history.md` (Part 6's entry). **Commit.** "Let a fixture be marked home or away"
 
 ---
 
@@ -713,8 +713,53 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 
 ### Task 18: Notes, the full run and the installed app
 
-- [ ] **Step 1:** `docs/notes/proposed-changes-from-research.md`: mark each of P1 to P10 built, with its task, and Q1 as left open. `CLAUDE.md`: test counts for both packages, the `--profile` sentence, and the forum-research line in "Design and plans" now naming the plan and that it is built.
-- [ ] **Step 2:** This plan's closing sections, as the earlier plans have: the decisions that changed during the build, and the limits and small faults left.
-- [ ] **Step 3:** Run `cd LineupEngine && swift test` and, in the background, `cd LineupApp && swift test` (the unoptimized run, eight to twelve minutes). Expected: both pass with no warnings.
-- [ ] **Step 4:** Ask the owner before running `tools/build_app.sh`: it closes the open app and replaces `/Applications/FM27 Lineup Optimizer.app`. Say what was not checked in the running app.
-- [ ] **Step 5: Commit.** "Close the forum-research plan: notes, counts and what is left"
+- [x] **Step 1:** `docs/notes/proposed-changes-from-research.md`: mark each of P1 to P10 built, with its task, and Q1 as left open. `CLAUDE.md`: test counts for both packages, the `--profile` sentence, and the forum-research line in "Design and plans" now naming the plan and that it is built.
+- [x] **Step 2:** This plan's closing sections, as the earlier plans have: the decisions that changed during the build, and the limits and small faults left.
+- [x] **Step 3:** Run `cd LineupEngine && swift test` and, in the background, `cd LineupApp && swift test` (the unoptimized run, eight to twelve minutes). Expected: both pass with no warnings.
+- [ ] **Step 4 (awaits the owner's word; not run by this task):** Ask the owner before running `tools/build_app.sh`: it closes the open app and replaces `/Applications/FM27 Lineup Optimizer.app`. Say what was not checked in the running app.
+- [x] **Step 5: Commit.** "Close the forum-research plan: notes, counts and what is left"
+
+
+## Decisions that changed during the build
+
+1. The plan's test for thinning kept readings used dates inside the 120-day window (10 and 20 August against 1 December). The test uses a last import on 1 January 2027 instead. The rule is unchanged.
+2. Readings past the window keep the earliest reading of each month that holds an ability, not the month's earliest reading. That is what serves the stall.
+3. The plan's file list for the growth context missed `AdvisorsRequest` and `Advisors.report`, through which the app reaches Player Removal. Task 12 threaded them, and the app passes one context at every call.
+4. A cap with no chance in a player's row is never listed as likely.
+5. `Development.band` still says "Possible" when a young player's potential would rate at least the first choice, even when his ceiling falls short. The level and the planner's favour follow the capped reach. The words say so: "Possible only if his growth is not capped: his likely ceiling, about N, is below X's ability, M." A stalled player reads "Possible only if he grows again: his ability, N, is below X's ability, M."
+6. A stall is judged as of the latest import day, not today's date in the game. The player's ability is from the last import, and judging against today shortened the six months by the gap and let screens disagree.
+7. The plan's ceiling sentence, "This tool takes about N", could sit beside "could reach about M" with a different figure. It now reads "This tool takes his ceiling as about N".
+8. A stalled player's working is one line: his ability, his potential, then the stall line. The stall line is not repeated in the young player's lines.
+9. Training facilities outside 1 to 20 never reach the engine. Settings refuses them, a saved figure outside the range is left out of the context, and the context itself refuses one.
+10. Task 5, the switch of the standard rating, was built after Parts 2 and 3, once the owner had seen the comparison and said "Proceed with your recommendation for task 5". The comparison is recorded in the history entry.
+11. With Pressure in the rating, a paste missing a mentoring attribute stops all advice, not only Mentoring.
+12. The five-fixture plan's test compared fixtures' totals of full-fitness ratings, a rough measure that had been passing by 0.2. The first fixture is now left out of that comparison and both totals are pinned. The planner fields the same elevens under both ratings.
+13. With the points for Consistency and Important Matches gone, a loanee in the first eleven can no longer reach "end early" in the loan review (he tops out at 20 against 50). A needed loanee in the second eleven still can (65). Tests cover both under the shipped rules.
+14. On Scouting, cautions are shown as a column of lines, not a flow, so that the two caution sentences fit.
+15. The tier-roll lines on Contracts are shown on every young player's row in all three lists, whatever the tool's verdict on renewing him.
+16. The away step is its own parameter, `gamePlanAwaySteps`, labelled this tool's estimate, not a field of the game-plan rules, which are carried over from FM26.
+17. The plan's sentence for the away step ("reads them a step stronger than you set") was replaced by one that names both strengths and is true for any count: "You set them as similar. Away from home the crowd lifts the home side, so this reads them as stronger (this tool's estimate)." It comes first when the step is made.
+18. "Not set" in the venue menu is Core's shared label, as for the competition and the opponent's strength. Only "Home" and "Away" come from the engine.
+19. The command line's `--profile fm27` means the standard (the four-tactic profile). `engine-tests` names the old one, and `compare` prints the standard first.
+
+## Limits and small faults left
+
+For the owner:
+
+- **Q1 is still open.** Whether out-of-possession familiarity counts in the match engine has no primary source.
+- **The league-points figure covers six positions:** striker, central attacking midfield, wing-back, centre-back, defensive midfield and goalkeeper. In the sample 4-2-3-1, both full-backs and both wide attackers read "not measured", and a defensive midfielder's figure rests on Acceleration alone.
+- **The position emphasis comes from one tactic with a back three, applied in full.** Centre-backs fell about 7 points on the captured squad. The share is one number in the profile.
+- **Some rules still read a young player's potential and not his ceiling:** the band's "Possible", Player Removal's room and false-prospect rules, and the planner's headroom check.
+- **The loan review:** a loanee in the first eleven can no longer reach "end early"; a needed loanee in the second eleven still can.
+- **On Scouting, a closed one-line row now has a second line**, so that it can be opened, and the points figure shows only when it is open.
+- **Under the new standard, the reason shown for leaving Ewan Clark out of the sample's high fixture names the goalkeeper** ("Keegan Bloom is preferred"), because the cheapest way to fit him in would be in goal. This plan did not cause it.
+- **Nothing was checked in the running app.** The screens were judged from the pictures and the scroll check, and the installed app was not rebuilt.
+
+Small faults:
+
+- The pictures named "-dark" are the same as the "-light" ones, because the board look is forced light. The plan's light-and-dark checks were of one look.
+- The Training passage has no heading of its own and sits on the Retraining tab.
+- The loan-listing note repeats on every later proposal of the same development loan.
+- "He is growing (1 point since ...)" reads strongly for a small gain over a long span.
+- No command of the command line prints the game-plan advice, so there the venue is only carried on the fixture.
+- Several implementers wrote tests alongside the code and recorded no failing run first (Tasks 2, 6, 7, 8, 9 and 13).

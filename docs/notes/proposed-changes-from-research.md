@@ -1,6 +1,21 @@
 # Proposed changes to the app from the forum research
 
-**Gone through with the owner on 30 November 2026.** He took up all ten proposals, kept every position on one rating scale (Q2), left Q1 open, and added a league-points figure on Scouting and Contracts. What was decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md`, which wins over this list where they differ; the plan is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Nothing is built yet. The list below is as it stood before that session.
+**Gone through with the owner on 30 November 2026.** He took up all ten proposals, kept every position on one rating scale (Q2), left Q1 open, and added a league-points figure on Scouting and Contracts. What was decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md`, which wins over this list where they differ; the plan is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. All of it is built, as the list under "What was built" says. The list below is as it stood before that session.
+
+**What was built** (30 November 2026, to the plan above; its closing sections list what changed during the build and what is left):
+
+- P1, the outfield rating from the four-tactic test: the new weights, curves and position emphasis are the standard rating (`fm27`); the command line compares them with the old (Tasks 2 to 5).
+- P2, Pressure and the weaker foot: both count in the rating (Tasks 1 and 2).
+- P3, a young player's reach capped below his potential: his likely ceiling, with its chance, is in his row and his verdict (Tasks 10 to 12).
+- P4, Player Removal's points: Consistency and Important Matches are cautions, not points (Task 13).
+- P5, ability and potential at every import: kept long enough to say when a young player has stalled at a cap (Tasks 9 and 10).
+- P6, Contracts: says a renewal rolls a young player's tier again (Task 14).
+- P7, Offers: advises against loan-listing a young player in the game (Task 15).
+- P8, Training: states the rule for tactical training (Task 15).
+- P9, Tactics: notes the cost of an unlearned tactic (Task 15).
+- P10, the fixture's venue: a fixture can be marked home or away, and the game plan reads an away opponent a step stronger (Tasks 16 and 17).
+- The league-points figure the owner added: shown on Scouting and Contracts (Tasks 6 to 8).
+- Q1, whether out-of-possession familiarity counts in the match engine, is left open: there is no primary source. Q2 is decided: one rating scale for every position.
 
 Started and finished on 30 November 2026, at the owner's request. The owner sent ten FM-Arena threads (screenshots, one with a workbook), each written up as a research document in `docs/Research/`. Every app change they suggest is recorded here, to be gone through together. **The research is complete. Nothing here is built or decided.** Each proposal names its evidence, what it would change on the owner's screens, and what is still open. Every proposal is the owner's to accept, change or turn down.
 

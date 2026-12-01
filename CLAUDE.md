@@ -48,7 +48,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Lists that froze while scrolling (29 November 2026, no plan): `docs/notes/history.md`
 - Forum research (30 November 2026): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`
 - The four-tactic rating profile made the standard (30 November 2026, Part 1 of `specs/2026-11-30-fm27-forum-research-changes-design.md`): `docs/notes/history.md`
-- Changes from the forum research (planned, nothing built): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
+- Changes from the forum research (built on 30 November 2026, Tasks 1 to 18; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
 - One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read; study designed, nothing run): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`
 
 ## New code: `LineupEngine/`
@@ -168,7 +168,7 @@ Rules for the app:
 
 The owner supplies forum threads as long screenshots to be turned into research documents. The copy attached to the conversation is shrunk too small to read; the full-size file is in `~/Downloads` (`screenshot-<date>-<time>.png`). Read it with `tools/read_screenshot.swift` into the scratchpad, check every number, table and list against the image, and watch for a capture that repeats the page from the top. Keep the transcript out of the repository, since forum posts are not ours to publish: the document summarises them, quotes briefly and says what was not seen. The first was `docs/Research/fm27-progression-tier-ca-cap.md` (30 November 2026).
 
-Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026, to be gone through together when every thread is in. Add to it with each new research document. The owner went through it on 30 November 2026: what he decided is in the design above, and the plan builds it.
+Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026, to be gone through together when every thread is in. Add to it with each new research document. The owner went through it on 30 November 2026 and it was built the same day: what he decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md` and the plan that built it is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Q1 stays open.
 
 ## Old code: reference only
 
