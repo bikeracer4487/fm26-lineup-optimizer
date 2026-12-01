@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct RatingProfileTests {
     let carried = try! RatingProfile.carriedOver()
-    let fm27 = try! RatingProfile.fm27EngineTests()
+    let fm27 = try! RatingProfile.engineTests()
 
     @Test func theStandardProfileIsTheFM27FourTacticTests() throws {
         let standard = try RatingProfile.standard()
@@ -12,20 +12,20 @@ import Testing
         #expect(standard.tables.positionWeights == four.tables.positionWeights)
         #expect(standard.weakerFootWeights == four.weakerFootWeights)
         let all = try RatingProfile.all()
-        #expect(all.map(\.id) == ["fm27-four-tactic-tests", "fm27-engine-tests", "carried-over"])
-        #expect(all.map(\.name) == ["FM27 four-tactic tests", "FM27 engine tests", "Carried over from FM26"])
+        #expect(all.map(\.id) == ["fm27-four-tactic-tests", "carried-over"])
+        #expect(all.map(\.name) == ["FM27 four-tactic tests", "Carried over from FM26"])
     }
 
-    @Test func allListsThreeProfilesStandardFirst() throws {
-        #expect(try RatingProfile.all().map(\.id) == ["fm27-four-tactic-tests", "fm27-engine-tests", "carried-over"])
+    @Test func allListsTwoProfilesStandardFirst() throws {
+        #expect(try RatingProfile.all().map(\.id) == ["fm27-four-tactic-tests", "carried-over"])
         #expect(try RatingProfile.standard().id == "fm27-four-tactic-tests")
     }
 
-    @Test func theEngineTestsProfileStillLoadsAndDiffersFromTheStandard() throws {
-        let old = try #require(try RatingProfile.all().first { $0.id == "fm27-engine-tests" })
-        #expect(old.tables.positionWeights == fm27.tables.positionWeights)
-        #expect(old.weakerFootWeights.isEmpty)
-        #expect(old.tables.positionWeights != (try RatingProfile.standard()).tables.positionWeights)
+    @Test func theEngineTestsProfileIsTheTestsOwnAndNotAChoice() throws {
+        #expect(try RatingProfile.all().allSatisfy { $0.id != "fm27-engine-tests" })
+        #expect(fm27.id == "fm27-engine-tests")
+        #expect(fm27.weakerFootWeights.isEmpty)
+        #expect(fm27.tables.positionWeights != (try RatingProfile.standard()).tables.positionWeights)
     }
 
     @Test func fm27PositionWeightsSumToOneForAllFourteenPositions() {

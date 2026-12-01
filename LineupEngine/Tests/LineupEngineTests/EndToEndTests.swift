@@ -273,7 +273,7 @@ import Testing
         let ownClub = book.ownClub(override: "Oxford City")
         let tactic = try JSONDecoder().decode(Tactic.self, from: Fixtures.data("tactics/sample-4231.json"))
         let parameters = EngineParameters.fm27
-        let profile = try #require(try RatingProfile.all().first { $0.id == profileID })
+        let profile = try RatingProfile.named(profileID)
         let selector = LineupSelector(catalog: try .fm27(), profile: profile, parameters: parameters)
         let lineup = try selector.select(.init(tactic: tactic, players: book.allPlayers, ownClub: ownClub,
                                                importance: .high, isNextFixture: true, overrides: [:], rejected: []))

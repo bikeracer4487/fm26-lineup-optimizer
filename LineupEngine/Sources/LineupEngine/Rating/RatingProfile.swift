@@ -47,7 +47,7 @@ public struct RatingProfile: Sendable {
     }
 
     /// The owner's default: the FM27 four-tactic tests profile (30 November 2026, after the comparison with the
-    /// engine-tests profile, which was the default from 13 November 2026 and stays for comparison).
+    /// engine-tests profile, which was the default from 13 November 2026).
     public static func standard() throws -> RatingProfile {
         try fm27FourTacticTests()
     }
@@ -55,7 +55,7 @@ public struct RatingProfile: Sendable {
     /// Every profile, the standard profile first.
     public static func all() throws -> [RatingProfile] {
         let carried = try carriedOver()
-        return [try fm27FourTacticTests(carriedOver: carried), try fm27EngineTests(carriedOver: carried), carried]
+        return [try fm27FourTacticTests(carriedOver: carried), carried]
     }
 
     // MARK: - Carried over from FM26
@@ -98,22 +98,13 @@ public struct RatingProfile: Sendable {
         static let fourTactics = Resource(file: "rating_profile_fm27_four_tactics.json", subject: "rating_profile_fm27_four_tactics.json")
     }
 
-    /// Weights and curves from FM27 engine tests, built from `rating_profile_fm27.json`, with positional emphasis
-    /// from the carried-over FM26 tables. A goalkeeper's weights are the effects measured in FM27's goalkeeper tests,
-    /// and his rating is his position score alone (`goalkeeperRoleShare` is 0).
-    public static func fm27EngineTests() throws -> RatingProfile {
-        try fm27EngineTests(carriedOver: carriedOver())
-    }
-
-    private static func fm27EngineTests(carriedOver: RatingProfile) throws -> RatingProfile {
-        guard let url = Bundle.module.url(forResource: "rating_profile_fm27", withExtension: "json") else {
-            throw CatalogError.malformed(reason: "rating_profile_fm27.json is missing from the bundle")
-        }
-        return try fm27EngineTests(json: Data(contentsOf: url), carriedOver: carriedOver)
-    }
-
-    /// Builds the FM27 profile from the resource's numbers; how each attribute's weight differs between outfield
-    /// positions comes from `carriedOver`.
+    /// Weights and curves from FM27 engine tests, built from the numbers of `rating_profile_fm27.json`, with positional
+    /// emphasis from the carried-over FM26 tables: how each attribute's weight differs between outfield positions comes
+    /// from `carriedOver`. A goalkeeper's weights are the effects measured in FM27's goalkeeper tests, and his rating is
+    /// his position score alone (`goalkeeperRoleShare` is 0).
+    ///
+    /// The standard until 30 November 2026. Built only by the tests since the clean-up: they use this profile as the
+    /// subject of rules the standard profile shares. Its numbers are a test fixture, not a resource of the library.
     static func fm27EngineTests(json: Data, carriedOver: RatingProfile) throws -> RatingProfile {
         struct File: Decodable {
             struct PositionalEmphasis: Decodable { let share: Double; let cap: Double }

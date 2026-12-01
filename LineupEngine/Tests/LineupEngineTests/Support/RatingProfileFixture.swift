@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import LineupEngine
 
 extension RatingProfile {
@@ -27,9 +28,18 @@ extension RatingProfile {
                       weakerFootCurve: [CurvePoint(x: 1, factor: 0), CurvePoint(x: 20, factor: 1)], evidence: evidence)
     }
 
-    /// The library's `rating_profile_fm27.json` as a JSON object, read from the source tree.
+    /// The engine-tests profile's numbers, the standard until 30 November 2026, kept as a fixture.
     static func fm27ResourceObject() throws -> [String: Any] {
-        try resourceObject(named: "rating_profile_fm27")
+        try JSONSerialization.jsonObject(with: Fixtures.data("profiles/rating_profile_fm27.json")) as! [String: Any]
+    }
+
+    /// The engine-tests profile, which only the tests can build since the clean-up.
+    static func engineTests() throws -> RatingProfile { try fm27(from: fm27ResourceObject()) }
+
+    /// A profile by id: one of `all()`, or the tests' own engine-tests profile.
+    static func named(_ id: String) throws -> RatingProfile {
+        if id == "fm27-engine-tests" { return try engineTests() }
+        return try #require(try all().first { $0.id == id }, "no profile has the id \(id)")
     }
 
     /// The library's `rating_profile_fm27_four_tactics.json` as a JSON object, read from the source tree.

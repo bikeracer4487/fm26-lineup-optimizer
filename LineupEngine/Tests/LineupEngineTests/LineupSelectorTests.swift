@@ -884,7 +884,7 @@ import Testing
                                       familiarity: [.striker: 20])
         let players = squad(fast, finisher).filter { $0.name != "Striker" }
         let carried = try selector.select(request(players))
-        let fm27 = try LineupSelector(catalog: RoleCatalog.fm27(), profile: RatingProfile.fm27EngineTests(), parameters: .fm27)
+        let fm27 = try LineupSelector(catalog: RoleCatalog.fm27(), profile: RatingProfile.engineTests(), parameters: .fm27)
             .select(request(players))
         #expect(pick(carried, .ST_C)?.player == id("Finishing Striker"))
         #expect(pick(fm27, .ST_C)?.player == id("Fast Striker"))

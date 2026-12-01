@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct RatingEngineTests {
     static let carried = try! RatingProfile.carriedOver()
-    static let fm27 = try! RatingProfile.fm27EngineTests()
+    static let fm27 = try! RatingProfile.engineTests()
     let engine = RatingEngine(profile: Self.carried, parameters: .fm27, configuration: .fm27)
     let reference = RatingEngine(profile: Self.carried, parameters: .fm27, configuration: .fm26Reference)
     let thresholdsOn = RatingEngine(profile: Self.carried, parameters: .fm27, configuration: .thresholdsOn)
@@ -493,7 +493,7 @@ import Testing
 
     @Test(arguments: ["carried-over", "fm27-engine-tests"])
     func ratingsDoNotDependOnDictionaryOrder(_ profileID: String) throws {
-        let profile = try #require(try RatingProfile.all().first { $0.id == profileID })
+        let profile = try RatingProfile.named(profileID)
         let tables = profile.tables
         func reversed<V>(_ table: [Attribute: V]) -> [Attribute: V] {
             var out: [Attribute: V] = [:]
