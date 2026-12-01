@@ -2,9 +2,7 @@
 
 ## What this project is
 
-The FM26 lineup optimizer is being rebuilt as a native Mac app for Football Manager 27: SwiftUI, with the selection engine rewritten in Swift, for one save on this Mac. The Python and Electron code in this repository is the old version. It is kept as reference while the new one is built, and it is removed at the end.
-
-Every screen of the rebuild exists. What remains is the clean-up: its plan was written on 30 November 2026 and has not been run. The owner judges the work by what the app shows.
+The FM27 lineup optimizer is a native Mac app for Football Manager 27: SwiftUI, with the selection engine in Swift, for one save on this Mac. It replaced a Python and Electron app for FM26, which was removed from the tree on 1 December 2026 and is at the tag `fm26-final`. The owner judges the work by what the app shows.
 
 ## Where the detail is
 
@@ -51,11 +49,11 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Forum research (30 November 2026): ten research documents and the owner's list of proposed changes, `docs/notes/proposed-changes-from-research.md`
 - The four-tactic rating profile made the standard (30 November 2026, Part 1 of `specs/2026-11-30-fm27-forum-research-changes-design.md`): `docs/notes/history.md`
 - Changes from the forum research (built on 30 November 2026, Tasks 1 to 18; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
-- Clean-up (written, not yet run; it waits for the owner to sign off the app, and its last task, where the rewrite lives, for his word): `plans/2026-11-30-fm27-clean-up.md`
+- Clean-up (Tasks 1 to 6 run on 1 December 2026; its last task, where the rewrite lives, waits for the owner's word; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-clean-up.md`
 - One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12, built: the next line) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md` and not yet run
 - Condition, sharpness and jadedness from the lab's measured costs (designed, built and installed on 1 December 2026, Tasks 1 to 7; the owner saw the comparison on the captured squad and his own before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
 
-## New code: `LineupEngine/`
+## The engine: `LineupEngine/`
 
 A Swift package (Swift 6, macOS 26, Swift Testing, Foundation only): the domain model, the FMRTE clipboard importer, the squad book, the FM27 role catalogue and tactics, the rating core, selection, the planner and the advisors. It has no UI and reads no files itself; it is handed data. Sources are in `Sources/LineupEngine/` (`Import/`, `Model/`, `Roles/`, `Rating/`, `Selection/`, `Planner/`, `Advisors/`, `Parameters/`, `Reporting/` for every sentence, `Resources/` for the rating profiles and tables), and the command line is `Sources/lineup-cli/main.swift`, with its usage at the top.
 
@@ -109,7 +107,6 @@ Judge players pasted from FMRTE's search grid (`--candidates` is a saved paste, 
 Tools:
 
 - `tools/capture_fmrte_paste.sh <name>` saves the clipboard and FMRTE's column layouts for the player grids and the standings grids (those with both a `TeamName` and a `Points` column) as a test fixture; `--list-grids` lists the grids it would save and writes nothing. It has not yet been run on a standings paste: `league-table` was rebuilt from the design's appendix, and a real capture should replace it. How each capture was taken: `LineupEngine/Tests/LineupEngineTests/Fixtures/captures/README.md`.
-- `tools/export_rating_reference.py` regenerates `rating_tables.json` and the Python reference cases from the old code. Both outputs are tracked; do not re-run it without a reason.
 - `tools/make_app_icon.sh` rebuilds the app's icon from its source artwork.
 - `swift tools/read_screenshot.swift <image> <out-dir>` reads the text of a long screenshot with the Vision framework (`text.txt`, each line with its y and x in pixels) and cuts it into half-size tiles (`tile-NN.png`) to check it by eye. OCR can misread numbers and tables: check every figure taken from it against the image.
 
@@ -121,7 +118,7 @@ Rules for the engine:
 - The same inputs always give the same lineup: sums run in a fixed order.
 - Errors and warnings become plain-words sentences in `Reporting/ErrorDescriptions.swift`; every `switch` over them is exhaustive, with no `default`.
 
-## New code: `LineupApp/`
+## The app: `LineupApp/`
 
 The Mac app: a second Swift package beside the engine, depending on it by path (Swift 6, macOS 26, SwiftUI and Observation, Swift Testing, no third-party code). Three targets:
 
@@ -174,31 +171,19 @@ The owner supplies forum threads as long screenshots to be turned into research 
 
 Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026. Add to it with each new research document. The owner went through the first ten documents' changes on 30 November 2026 and they were built the same day: what he decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md` and the plan that built it is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Q1 stays open.
 
-## Old code: reference only
+## The old FM26 app
 
-Everything in Python (`*.py`, `fm26_parser/`, `tests/`), `ui/`, the `.bat` files and the root-level data and notes files is reference only. Read it; do not modify it. It is deleted at the end of the rebuild. `main` and `origin/customizable-tactics` are the same commit, the last version of the old app.
+It is not in the tree. It is at the tag `fm26-final` and on `origin/customizable-tactics`, the same commit; read a file with `git show fm26-final:<path>`.
 
-## What the old Python runs, and what it never connected
-
-Runs (per a traced reading of the code):
-
-- Rating core (`rating_calculator.py`): per-player, per-slot rating from position attribute weights, the role's key and secondary attributes, a familiarity factor per phase, and an in-possession/out-of-possession blend.
-- Match selection (`ui/api/api_match_selector.py` over `fm_match_ready_selector.py`): that rating times condition, sharpness and jadedness factors, solved as an assignment problem, with manual overrides, per-match rejections, a lineup-stability term, consecutive-start counts from confirmed lineups, and auto-rest rules.
-- Advisors: First and Second XI (`api_rotation_selector.py`), Rest (`api_rest_advisor.py`), Training (`api_training_advisor.py` over `fm_training_advisor.py`), Player Removal (`api_player_removal.py`).
-
-Written but never connected (design references, not behaviour to match):
-
-- `state_simulation.py`: forward simulation of fitness.
-- `shadow_pricing.py`: shadow pricing beyond a display value.
-- `explainability.py`: pick explanations.
-- `match_importance.py`: automatic match importance.
-
-The old 155 tests exercise the unconnected modules and parameter helpers. Nothing tests the path that produces lineups.
+- A source in `EngineParameters` or a `RatingProfile` that names a `.py` file "(branch customizable-tactics)" means the file there. Those strings are tested; do not reword them.
+- What the old Python ran, and what it wrote but never connected, is in the design, `docs/superpowers/specs/2026-11-12-fm27-native-app-design.md`, section 7.
+- The port check (`RatingConfiguration.fm26Reference`, `RatingReferenceTests`) holds the rating core to 594 cases the old Python produced. Where they came from, and where the tool that made them is now, is in `LineupEngine/Tests/LineupEngineTests/Fixtures/reference/README.md`.
+- The engine-tests rating profile, the standard until 30 November 2026, is no longer a choice. Its loader stays for the tests that use it, and its numbers are the fixture `LineupEngine/Tests/LineupEngineTests/Fixtures/profiles/rating_profile_fm27.json`.
 
 ## Data and privacy
 
-This repository is public. Player data and app state never go in it, except test fixtures under `LineupEngine/Tests/LineupEngineTests/Fixtures/`. The only thing taken from `~/Library/Application Support` is FMRTE's column layouts for the player grids and the standings grid, which the capture tool saves beside each fixture; copy nothing else from there.
+This repository is public. Player data and app state never go in it, except test fixtures under `LineupEngine/Tests/LineupEngineTests/Fixtures/`. The only thing taken from `~/Library/Application Support` is FMRTE's column layouts for the player grids and the standings grid, which the capture tool saves beside each fixture; copy nothing else from there. The old app's player files were removed from the tree at the clean-up and remain in the history, which is public. Before a push, look at every unpushed commit, not only the files at the head: a later commit does not remove what an earlier one added.
 
 ## Git
 
-Work on branch `fm27-native`. Say why in commit messages. Leave `main` as it is and do not merge or open a pull request for the rewrite unless asked: the owner may move it to its own repository.
+Work on branch `fm27-native`. Say why in commit messages. Leave `main` as it is and do not merge or open a pull request for the rewrite unless asked: the owner may move it to its own repository. `main` and `origin/customizable-tactics` are the old app's last commit, which the tag `fm26-final` marks; do not delete the branch or the tag, since the engine's sources name them.
