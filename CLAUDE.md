@@ -10,9 +10,11 @@ Every screen of the rebuild exists. What remains is the clean-up plan, not yet w
 
 This file holds the commands and the rules. How each part works, and why, is in three notes, moved there word for word from this file on 30 November 2026. Read the section for the area you are changing before you change it, and keep it up to date when you change a rule:
 
-- `docs/notes/engine.md`: what the engine has built, its test counts, the command line's options, and "How the engine works": Import, Identity, Rating profiles (the goalkeeper's rating among them), the port check, Selection (the picker's current rating among them), Planning, Advisors (Elevens, Depth, Training, Rest, Player Removal, young players' reach, importance, opponent's strength, game plans, Mentoring), League table, Scouting, Jadedness trend, Offers, Contracts and the wage range (who is worth renewing among them).
+- `docs/notes/engine.md`: what the engine has built, its test counts, the command line's options, and "How the engine works": Import, Identity, Rating profiles (the goalkeeper's rating among them), the port check, Selection (the picker's current rating among them), Planning, Advisors (Elevens, Depth, Training, Rest, Player Removal, young players' reach, importance, opponent's strength, game plans, Mentoring), League table, Scouting, Jadedness trend, a stall, Offers, league points, Contracts and the wage range (who is worth renewing among them).
 - `docs/notes/app.md`: the app's package, each screen (the advisor screens, Scouting, Fixtures, Match Selection and Settings in one section; then Mentoring, Rest, League, Earlier matches, Offers, the top row and the "More" menu, Contracts), the tests' run times, which pictures were checked for each change, and the scroll check.
 - `docs/notes/history.md`: every plan and change in the order built, with what the owner asked, what it showed on the real squad, and the calls that are the owner's to change. Changes built with no plan are recorded only there.
+
+Each area in the notes is one line, some over 20,000 characters, under its own heading or opening with its name in bold. List them with `grep -noE '^ *- \*\*[^*]+\*\*|^#.*' docs/notes/engine.md` and read only the lines you need.
 
 Each plan's closing sections list the decisions that changed during the build and the limits and small faults left. A "this design's call" or "call this plan makes" is the tool's and the owner's to change. When a change ships, add its entry to `docs/notes/history.md` and a line below, put how it works in the notes for its area, and keep this file to commands, rules and pointers.
 
@@ -59,9 +61,9 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,021 tests and takes about a minute.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,021 tests and takes about a minute and a half.
 
-Try it on the captured squad (`select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026), `engine-tests` the old one, `carried-over`, `both` (the standard and carried-over, compared, with the ratings that move most) or `compare` (the standard and engine-tests, compared, with the ratings that move most):
+Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `engine-tests` the old one, `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most) or `compare` (the standard and engine-tests, compared, with the ratings that move most):
 
     cd LineupEngine && swift run -q lineup-cli select \
       --grids Tests/LineupEngineTests/Fixtures/captures/first-team.grids.json \
@@ -91,7 +93,7 @@ Run every advisor:
 
 `advise` also takes `--standings`, `--league-situation`, `--league-table` with `--league-format`, and (with `plan`) `--fitness-readings`; what each does, and the sample files to try them with, are in `docs/notes/engine.md`, "The command line's options".
 
-Judge players pasted from FMRTE's search grid (`--candidates` is a saved paste; the captured U21 is the owner's own, so it is left out whole as candidates):
+Judge players pasted from FMRTE's search grid (`--candidates` is a saved paste, here the captured search of 109 players at other clubs; the captured U21 is the owner's own, so it is left out whole as candidates):
 
     cd LineupEngine && swift run -q lineup-cli scout \
       --grids Tests/LineupEngineTests/Fixtures/captures/first-team.grids.json \
@@ -100,7 +102,7 @@ Judge players pasted from FMRTE's search grid (`--candidates` is a saved paste; 
       --u21 Tests/LineupEngineTests/Fixtures/captures/u21.tsv --own-club "Oxford City" \
       --fixtures Tests/LineupEngineTests/Fixtures/plans/sample-fixtures-with-competitions.json \
       --history Tests/LineupEngineTests/Fixtures/plans/sample-history.json --as-of 2026-11-13 \
-      --candidates <paste.tsv>
+      --candidates Tests/LineupEngineTests/Fixtures/captures/scouting-search.tsv
 
 Tools:
 
@@ -168,7 +170,7 @@ Rules for the app:
 
 The owner supplies forum threads as long screenshots to be turned into research documents. The copy attached to the conversation is shrunk too small to read; the full-size file is in `~/Downloads` (`screenshot-<date>-<time>.png`). Read it with `tools/read_screenshot.swift` into the scratchpad, check every number, table and list against the image, and watch for a capture that repeats the page from the top. Keep the transcript out of the repository, since forum posts are not ours to publish: the document summarises them, quotes briefly and says what was not seen. The first was `docs/Research/fm27-progression-tier-ca-cap.md` (30 November 2026).
 
-Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026, to be gone through together when every thread is in. Add to it with each new research document. The owner went through it on 30 November 2026 and it was built the same day: what he decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md` and the plan that built it is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Q1 stays open.
+Every change to the app that the forum research suggests goes in `docs/notes/proposed-changes-from-research.md`, at the owner's request of 30 November 2026. Add to it with each new research document. The owner went through the first ten documents' changes on 30 November 2026 and they were built the same day: what he decided is in `docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md` and the plan that built it is `docs/superpowers/plans/2026-11-30-fm27-forum-research-changes.md`. Q1 stays open.
 
 ## Old code: reference only
 
