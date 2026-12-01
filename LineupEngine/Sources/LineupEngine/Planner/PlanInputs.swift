@@ -25,6 +25,22 @@ public enum OpponentStrength: String, Codable, CaseIterable, Sendable {
     case muchStronger, stronger, similar, weaker, muchWeaker
 }
 
+extension OpponentStrength {
+    /// Weakest to strongest, written out here so a step does not depend on the order the cases are declared in.
+    private static let weakestFirst: [OpponentStrength] = [.muchWeaker, .weaker, .similar, .stronger, .muchStronger]
+
+    /// This strength moved `steps` towards `.muchStronger`, stopping there. A step count of 0 or less leaves it as it is.
+    func stepped(towardsMuchStronger steps: Int) -> OpponentStrength {
+        let index = Self.weakestFirst.firstIndex(of: self)!
+        return Self.weakestFirst[min(index + max(steps, 0), Self.weakestFirst.count - 1)]
+    }
+}
+
+/// Where a match is played.
+public enum Venue: String, Codable, CaseIterable, Sendable {
+    case home, away
+}
+
 /// One match to plan for. Not `Codable`: it embeds an already resolved tactic.
 public struct Fixture: Equatable, Sendable {
     public var id: FixtureID
@@ -41,12 +57,16 @@ public struct Fixture: Equatable, Sendable {
     /// Whether a ban counts in this match. FMRTE says that a player is banned, not which matches the ban is for, so
     /// the owner says where it does not count. A banned player misses the earliest planned fixture where it does.
     public var bansApply: Bool
+    /// Only read by the game-plan advice; the planner and the importance suggestion do not read it. Nil when not set.
+    public var venue: Venue?
 
     public init(
         id: FixtureID, date: Day, opponent: String, importance: Importance, tactic: Tactic,
         overrides: [SlotID: PlayerID] = [:], rejected: Set<PlayerID> = [],
-        competition: Competition? = nil, opponentStrength: OpponentStrength? = nil, bansApply: Bool = true
+        competition: Competition? = nil, opponentStrength: OpponentStrength? = nil, bansApply: Bool = true,
+        venue: Venue? = nil
     ) {
+        self.venue = venue
         self.competition = competition; self.opponentStrength = opponentStrength; self.bansApply = bansApply
         self.id = id; self.date = date; self.opponent = opponent
         self.importance = importance; self.tactic = tactic

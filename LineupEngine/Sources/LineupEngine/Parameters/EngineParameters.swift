@@ -1202,14 +1202,18 @@ public struct EngineParameters: Sendable {
                     muchWeaker: GamePlanRule(use: [.playForTheWin, .noGamePlan], avoid: [.settleForADraw, .strangleTheGame]),
                     unset: GamePlanRule(use: [.playForTheWin], avoid: [.settleForADraw]),
                     testPoints: [.playForTheDraw: 10, .playForTheWin: 9, .leaveItLate: 8, .goForABigWin: 7, .pressureCooker: 6,
-                                 .smashAndGrab: 2, .strangleTheGame: 2, .settleForADraw: 1]),
+                                 .smashAndGrab: 2, .strangleTheGame: 2, .settleForADraw: 1],
+                    awaySteps: 1),
                 .carriedOverFM26,
                 source: "docs/Research/fm26-match-simulation-game-plans.md, its table \"Rule the tool can compute\", by the "
                     + "opponent's strength only; with docs/Research/fm27-match-simulation-game-plans.md. The one test of "
                     + "the plans (FRVR, FM26, 18 December 2025) was ten instant results a plan against one much stronger "
                     + "side, and its points are kept here; No game plan was not in it. Every rule but the one against a "
                     + "much stronger side is the research's reasoning from that test and from FM27 engine tests in which "
-                    + "sitting deep cost points. Neither search covered every community, so a test may exist that it missed"),
+                    + "sitting deep cost points. Neither search covered every community, so a test may exist that it missed. awaySteps (an away opponent is read that many steps stronger) is this "
+                    + "tool's estimate, not carried over: fm27-match-engine-internals.md gives about 0.2 expected goals a game "
+                    + "at a full 60,000 ground, fm27-form-value-weight-by-match.md a form weight moved by about 1 in 20, and "
+                    + "stadium size is not known here"),
             leagueStandingRules: Parameter(
                 LeagueStandingRules(marginPoints: 6, marginPointsLastMatch: 3, reachPointsPerMatch: 1,
                                     topLevelInLastMatches: 10, battlingInLastMatches: 10, battlingFactor: 1.2,

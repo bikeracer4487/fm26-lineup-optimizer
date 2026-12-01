@@ -30,9 +30,13 @@ public struct GamePlanRules: Sendable, Equatable {
     /// Each plan's points from ten matches in the one test of the plans (FM26, against a much stronger side). A plan
     /// that was not in the test has none.
     public var testPoints: [GamePlan: Int]
+    /// How many steps stronger an away opponent is read, 0 or more (0 turns it off). This tool's estimate: the crowd
+    /// is most of home advantage, and no test measures it for the game plans.
+    public var awaySteps: Int
 
     public init(muchStronger: GamePlanRule, stronger: GamePlanRule, similar: GamePlanRule, weaker: GamePlanRule,
-                muchWeaker: GamePlanRule, unset: GamePlanRule, testPoints: [GamePlan: Int]) {
+                muchWeaker: GamePlanRule, unset: GamePlanRule, testPoints: [GamePlan: Int], awaySteps: Int) {
+        self.awaySteps = awaySteps
         self.muchStronger = muchStronger; self.stronger = stronger; self.similar = similar; self.weaker = weaker
         self.muchWeaker = muchWeaker; self.unset = unset; self.testPoints = testPoints
     }
@@ -53,10 +57,17 @@ public struct GamePlanRules: Sendable, Equatable {
 public struct GamePlanAdvice: Equatable, Sendable {
     /// The opponent's strength on the fixture; nil when none is set.
     public let strength: OpponentStrength?
+    /// Where the match is played; nil when not set.
+    public let venue: Venue?
+    /// The strength the rule was chosen for: `strength`, or one stronger when the match is away.
+    public let readAs: OpponentStrength?
+    /// `readAs` is stronger than `strength` because the match is away.
+    public let steppedForAway: Bool
     /// The plans to use, the first named first; nothing separates them. Never empty.
     public let use: [GamePlan]
     public let avoid: [GamePlan]
-    /// The one test of the plans was against a side of this strength. Otherwise the advice is reasoned from that test.
+    /// The one test of the plans was against a side of this strength, and the owner set that strength himself (a step
+    /// for an away match does not make it a measurement). Otherwise the advice is reasoned from that test.
     public let isMeasured: Bool
     /// Each plan's points from ten matches in that test.
     public let testPoints: [GamePlan: Int]
@@ -65,28 +76,33 @@ public struct GamePlanAdvice: Equatable, Sendable {
 }
 
 public enum GamePlanAdvisor {
-    /// The advice for a match against an opponent of `strength` (nil when the fixture has none). Throws
+    /// The advice for a match against an opponent of `strength` (nil when the fixture has none). An away match reads the
+    /// opponent `awaySteps` stronger, up to much stronger; home, no venue and no strength are read as set. Throws
     /// `PlanError.badParameters` when `FitnessModel.problems(in:)` finds problems.
-    public static func advise(against strength: OpponentStrength?, parameters: EngineParameters) throws -> GamePlanAdvice {
+    public static func advise(against strength: OpponentStrength?, venue: Venue? = nil,
+                              parameters: EngineParameters) throws -> GamePlanAdvice {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
         let rules = parameters.gamePlanRules.value
-        let rule = rules.rule(against: strength)
-        // The test was against a much stronger side, so only that rule is a measurement.
+        let readAs = venue == .away ? strength?.stepped(towardsMuchStronger: rules.awaySteps) : strength
+        let rule = rules.rule(against: readAs)
+        // The test was against a much stronger side, so only that rule is a measurement, and only when the owner set it.
         let isMeasured = strength == .muchStronger
         let evidence = parameters.gamePlanRules.evidence
-        return GamePlanAdvice(strength: strength, use: rule.use, avoid: rule.avoid, isMeasured: isMeasured,
+        return GamePlanAdvice(strength: strength, venue: venue, readAs: readAs, steppedForAway: readAs != strength,
+                              use: rule.use, avoid: rule.avoid, isMeasured: isMeasured,
                               testPoints: rules.testPoints,
                               basis: isMeasured ? evidence : Evidence.weakest([evidence, .derived])!)
     }
 
     /// What is wrong with the rules: a rule with no plan to use, a plan to use and to avoid, or a plan listed twice.
-    /// In the order of the rules, then as found.
+    /// The step for an away match first, then in the order of the rules, then as found.
     static func problems(in rules: GamePlanRules) -> [String] {
         let named: [(String, GamePlanRule)] = [
             ("muchStronger", rules.muchStronger), ("stronger", rules.stronger), ("similar", rules.similar),
             ("weaker", rules.weaker), ("muchWeaker", rules.muchWeaker), ("unset", rules.unset)]
         var found: [String] = []
+        if rules.awaySteps < 0 { found.append("gamePlanRules awaySteps is \(rules.awaySteps), which is less than 0") }
         for (name, rule) in named {
             if rule.use.isEmpty { found.append("gamePlanRules \(name) names no plan to use") }
             for plan in repeated(in: rule.use) {

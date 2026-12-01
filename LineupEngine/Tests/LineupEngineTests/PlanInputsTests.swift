@@ -110,3 +110,20 @@ import Foundation
         #expect(f.opponentStrength == nil)
     }
 }
+
+@Suite struct FixtureVenueTests {
+    @Test func aFixtureBuiltWithoutAVenueHasNone() throws {
+        let f = Fixture(id: FixtureID("f"), date: Day(iso: "2026-11-14")!, opponent: "Rovers", importance: .medium,
+                        tactic: try PlannerFixture.tactic())
+        #expect(f.venue == nil)
+        let away = Fixture(id: FixtureID("f"), date: Day(iso: "2026-11-14")!, opponent: "Rovers", importance: .medium,
+                           tactic: try PlannerFixture.tactic(), venue: .away)
+        #expect(away.venue == .away)
+    }
+
+    @Test func aVenueIsHomeOrAwayByItsWrittenName() throws {
+        #expect(Venue.allCases == [.home, .away])
+        #expect(try JSONDecoder().decode([Venue].self, from: Data(#"["home","away"]"#.utf8)) == [.home, .away])
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode([Venue].self, from: Data(#"["neutral"]"#.utf8)) }
+    }
+}

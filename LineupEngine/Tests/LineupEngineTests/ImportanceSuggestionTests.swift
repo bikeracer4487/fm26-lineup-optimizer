@@ -516,4 +516,15 @@ import Testing
         #expect(try suggest(fixture(), league: nil).basis == parameters.importanceRules.evidence)
         #expect(try suggest(fixture(), league: context("other")).basis == parameters.importanceRules.evidence)
     }
+
+    // MARK: Venue
+
+    @Test func theVenueDoesNotChangeTheSuggestion() throws {
+        let none = try suggest(fixture())
+        for venue in [Venue.home, .away] {
+            var f = fixture()
+            f.venue = venue
+            #expect(try suggest(f) == none)
+        }
+    }
 }

@@ -64,8 +64,9 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        left for, --as-of being the day it was pasted; a league match against a side the club is battling is worth more.
        --fixtures is a JSON array of {"id", "date", "opponent", "importance", "overrides"?: {"<slot>": "<player key>"},
        "rejected"?: ["<player key>"], "competition"?: "league|cup|minorCup|friendly",
-       "opponentStrength"?: "muchStronger|stronger|similar|weaker|muchWeaker"}. plan ignores competition and
-       opponentStrength. --history is a JSON array of confirmed lineups:
+       "opponentStrength"?: "muchStronger|stronger|similar|weaker|muchWeaker",
+       "venue"?: "home|away"}. plan ignores competition, opponentStrength and venue; no command prints the game-plan
+       advice, so venue is read only into the fixture. --history is a JSON array of confirmed lineups:
        {"fixture", "date", "starters": {"<slot>": "<player key>"}}. Dates are YYYY-MM-DD. A player's key is "fmrte:<Id>"
        when the paste has FMRTE's Id column, otherwise his name in lower case.
        --fitness-readings is a JSON object from a player's key to an array of his readings, each {"day", "jadedness",
@@ -241,6 +242,8 @@ struct FixtureEntry: Decodable {
     let rejected: [PlayerID]?
     let competition: Competition?
     let opponentStrength: OpponentStrength?
+    /// Read as text so a value that is not a venue can be reported with the fixture it is in.
+    let venue: String?
 }
 
 /// The entries of the fixtures file at `path` as fixtures with `tactic`. A key the squads do not have is a mistake in
@@ -256,10 +259,19 @@ func resolveFixtures(_ entries: [FixtureEntry], file path: String, tactic: Tacti
                  + "'\(unknown.field)', names '\(unknown.id.key)', who is not in the imported squads", showUsage: true)
         }
     }
-    return entries.map {
-        Fixture(id: $0.id, date: $0.date, opponent: $0.opponent, importance: $0.importance, tactic: tactic,
-                overrides: $0.overrides ?? [:], rejected: Set($0.rejected ?? []),
-                competition: $0.competition, opponentStrength: $0.opponentStrength)
+    var venues: [Venue?] = []
+    for (index, entry) in entries.enumerated() {
+        guard let text = entry.venue else { venues.append(nil); continue }
+        guard let venue = Venue(rawValue: text) else {
+            fail("The fixtures file \(path) is not valid: fixture \(index + 1) (\(entry.id.raw)), field 'venue', is "
+                 + "'\(text)', which is not home or away", showUsage: true)
+        }
+        venues.append(venue)
+    }
+    return entries.enumerated().map { index, entry in
+        Fixture(id: entry.id, date: entry.date, opponent: entry.opponent, importance: entry.importance, tactic: tactic,
+                overrides: entry.overrides ?? [:], rejected: Set(entry.rejected ?? []),
+                competition: entry.competition, opponentStrength: entry.opponentStrength, venue: venues[index])
     }
 }
 
