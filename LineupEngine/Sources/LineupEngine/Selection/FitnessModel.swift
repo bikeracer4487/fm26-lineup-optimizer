@@ -408,6 +408,8 @@ public enum FitnessModel {
         }
         found += GrowthRules.problems(in: parameters.growthRules.value)
         found += GamePlanAdvisor.problems(in: parameters.gamePlanRules.value)
+        let awaySteps = parameters.gamePlanAwaySteps.value
+        if awaySteps < 0 { found.append("gamePlanAwaySteps is \(awaySteps), not 0 or more") }
         found += League.problems(in: parameters.leagueStandingRules.value)
         found += Offers.problems(in: parameters.offerRules.value)
         found += WageRange.problems(in: parameters.wageRangeRules.value)

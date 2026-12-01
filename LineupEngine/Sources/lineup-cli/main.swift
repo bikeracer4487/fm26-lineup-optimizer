@@ -259,19 +259,18 @@ func resolveFixtures(_ entries: [FixtureEntry], file path: String, tactic: Tacti
                  + "'\(unknown.field)', names '\(unknown.id.key)', who is not in the imported squads", showUsage: true)
         }
     }
-    var venues: [Venue?] = []
-    for (index, entry) in entries.enumerated() {
-        guard let text = entry.venue else { venues.append(nil); continue }
-        guard let venue = Venue(rawValue: text) else {
-            fail("The fixtures file \(path) is not valid: fixture \(index + 1) (\(entry.id.raw)), field 'venue', is "
-                 + "'\(text)', which is not home or away", showUsage: true)
-        }
-        venues.append(venue)
-    }
     return entries.enumerated().map { index, entry in
-        Fixture(id: entry.id, date: entry.date, opponent: entry.opponent, importance: entry.importance, tactic: tactic,
-                overrides: entry.overrides ?? [:], rejected: Set(entry.rejected ?? []),
-                competition: entry.competition, opponentStrength: entry.opponentStrength, venue: venues[index])
+        var venue: Venue?
+        if let text = entry.venue {
+            guard let known = Venue(rawValue: text) else {
+                fail("The fixtures file \(path) is not valid: fixture \(index + 1) (\(entry.id.raw)), field 'venue', is "
+                     + "'\(text)', which is not home or away", showUsage: true)
+            }
+            venue = known
+        }
+        return Fixture(id: entry.id, date: entry.date, opponent: entry.opponent, importance: entry.importance, tactic: tactic,
+                       overrides: entry.overrides ?? [:], rejected: Set(entry.rejected ?? []),
+                       competition: entry.competition, opponentStrength: entry.opponentStrength, venue: venue)
     }
 }
 

@@ -159,16 +159,20 @@ public enum AdvisorText {
         var sentences: [String] = []
         // Whether the test has been described by the time the plans to avoid are named.
         var testNamed = false
-        // Away, the rule is the one for a stronger side than the owner set, so "like this one" would be untrue.
-        let like = advice.steppedForAway ? "like the one they are read as here" : "like this one"
+        // Once the step is stated, the strength is the one they are read as, not a claim about this match.
+        let like = advice.steppedForAway ? "" : " like this one"
+        if advice.steppedForAway, let set = advice.strength, let read = advice.readAs {
+            sentences.append("You set them as \(name(set).lowercased()). Away from home the crowd lifts the home side, "
+                + "so this reads them as \(name(read).lowercased()) (this tool's estimate).")
+        }
         switch advice.readAs {
         case .muchStronger:
-            sentences.append("The one test of the game plans (FM26, ten matches a plan) was against a much stronger side "
+            sentences.append("The one test of the game plans (FM26, ten matches a plan) was against a much stronger side"
                 + "\(like): \(planList(advice.use, points: advice.testPoints)) came out best"
                 + "\(many ? ", too close to tell apart" : "").")
             testNamed = true
         case .stronger:
-            sentences.append("No test covers a stronger side \(like). The one test of the game plans (FM26, ten "
+            sentences.append("No test covers a stronger side\(like). The one test of the game plans (FM26, ten "
                 + "matches a plan) was against a much stronger side, where "
                 + "\(planList(advice.use, points: advice.testPoints)) came out best; using \(many ? "them" : "it") here is "
                 + "reasoning from that, not a measurement.")
@@ -181,7 +185,7 @@ public enum AdvisorText {
             }
             let noPlan = advice.use.contains(.noGamePlan)
                 ? ", and none sets No game plan (your tactic as you set it) against a plan" : ""
-            sentences.append("No test covers \(kind) \(like)\(noPlan). \(planList(advice.use, points: [:])) "
+            sentences.append("No test covers \(kind)\(like)\(noPlan). \(planList(advice.use, points: [:])) "
                 + "\(many ? "are reasoned choices, not measured ones, and nothing separates them" : "is a reasoned choice, not a measured one").")
         case nil:
             sentences.append("This fixture has no strength set for the opponent, so this is what is advised against every "
@@ -202,12 +206,8 @@ public enum AdvisorText {
         case .similar, .weaker, .muchWeaker, nil:
             break
         }
-        if advice.venue == .away {
-            if advice.steppedForAway {
-                sentences.append("Away from home the crowd lifts the home side, so this reads them a step stronger than you set (this tool's estimate).")
-            } else if advice.strength == .muchStronger {
-                sentences.append("Away from home the crowd lifts the home side further.")
-            }
+        if advice.venue == .away && advice.strength == .muchStronger && advice.awaySteps >= 1 {
+            sentences.append("Away from home the crowd lifts the home side further.")
         }
         return sentences
     }

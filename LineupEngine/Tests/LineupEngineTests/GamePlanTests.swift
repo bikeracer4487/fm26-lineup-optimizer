@@ -168,16 +168,21 @@ import Testing
 
     // MARK: Venue
 
-    let awayLine = "Away from home the crowd lifts the home side, so this reads them a step stronger than you set (this tool's estimate)."
+    /// The standard parameters with the away step set to `steps`.
+    func steps(_ steps: Int) -> EngineParameters {
+        var changed = parameters
+        changed.gamePlanAwaySteps = Parameter(steps, .derived, source: "test")
+        return changed
+    }
 
     func away(_ strength: OpponentStrength?, parameters: EngineParameters? = nil) throws -> GamePlanAdvice {
         try GamePlanAdvisor.advise(against: strength, venue: .away, parameters: parameters ?? self.parameters)
     }
 
     @Test func awayReadsEachStrengthOneStepStronger() throws {
-        let steps: [(OpponentStrength, OpponentStrength)] = [
+        let pairs: [(OpponentStrength, OpponentStrength)] = [
             (.muchWeaker, .weaker), (.weaker, .similar), (.similar, .stronger), (.stronger, .muchStronger)]
-        for (set, read) in steps {
+        for (set, read) in pairs {
             let stepped = try away(set)
             let direct = try advice(read)
             #expect(stepped.use == direct.use)
@@ -214,6 +219,7 @@ import Testing
                 #expect(read.use == today.use && read.avoid == today.avoid)
                 #expect(read.isMeasured == today.isMeasured && read.basis == today.basis)
                 #expect(read.readAs == strength && read.steppedForAway == false && read.venue == venue)
+                #expect(AdvisorText.gamePlanSentences(read) == AdvisorText.gamePlanSentences(today))
             }
         }
     }
@@ -224,62 +230,78 @@ import Testing
         #expect(read.use == today.use && read.avoid == today.avoid)
         #expect(read.readAs == nil && read.steppedForAway == false && read.venue == .away)
         #expect(read.isMeasured == false && read.basis == .derived)
+        #expect(AdvisorText.gamePlanSentences(read) == AdvisorText.gamePlanSentences(today))
     }
 
     @Test func awayStepsOfZeroTurnsItOff() throws {
-        let off = rules { $0.awaySteps = 0 }
+        let off = steps(0)
         for strength in OpponentStrength.allCases {
             let read = try away(strength, parameters: off)
             let today = try GamePlanAdvisor.advise(against: strength, parameters: off)
             #expect(read.use == today.use && read.avoid == today.avoid)
             #expect(read.readAs == strength && read.steppedForAway == false)
+            #expect(AdvisorText.gamePlanSentences(read) == AdvisorText.gamePlanSentences(today))
         }
     }
 
     @Test func awayStepsIsACountNotAFlag() throws {
-        let two = rules { $0.awaySteps = 2 }
+        let two = steps(2)
         #expect(try away(.similar, parameters: two).readAs == .muchStronger)
         #expect(try away(.muchWeaker, parameters: two).readAs == .similar)
         // It stops at much stronger.
         #expect(try away(.stronger, parameters: two).readAs == .muchStronger)
         #expect(try away(.muchStronger, parameters: two).steppedForAway == false)
         #expect(try away(.weaker, parameters: two).steppedForAway)
+        #expect(AdvisorText.gamePlanSentences(try away(.similar, parameters: two)).first
+                == "You set them as similar. Away from home the crowd lifts the home side, so this reads them as much stronger (this tool's estimate).")
     }
 
     @Test func aNegativeAwayStepsIsAParameterProblem() {
-        let bad = rules { $0.awaySteps = -1 }
-        let problem = "gamePlanRules awaySteps is -1, which is less than 0"
+        let bad = steps(-1)
+        let problem = "gamePlanAwaySteps is -1, not 0 or more"
         #expect(FitnessModel.problems(in: bad) == [problem])
         #expect(throws: PlanError.badParameters([problem])) { try away(.similar, parameters: bad) }
-        #expect(FitnessModel.problems(in: rules { $0.awaySteps = 0 }) == [])
+        #expect(FitnessModel.problems(in: steps(0)) == [])
     }
 
-    @Test func theAwayStepIsListedWithTheRules() {
-        #expect(parameters.gamePlanRules.value.awaySteps == 1)
-        #expect(parameters.gamePlanRules.source.contains("awaySteps"))
+    @Test func theAwayStepIsItsOwnDerivedParameterAndTheRulesKeepTheirLabel() {
+        #expect(parameters.gamePlanAwaySteps.value == 1)
+        let listed = Dictionary(uniqueKeysWithValues: parameters.all.map { ($0.name, $0) })
+        #expect(listed["gamePlanAwaySteps"]?.evidence == .derived)
+        #expect(listed["gamePlanAwaySteps"]?.source.contains("fm27-match-engine-internals.md") == true)
+        #expect(listed["gamePlanRules"]?.evidence == .carriedOverFM26)
+        #expect(listed["gamePlanRules"]?.source.contains("awaySteps") == false)
     }
 
-    @Test func awayAddsASentenceThatSaysTheStepWasMade() throws {
-        let sentences = AdvisorText.gamePlanSentences(try away(.similar))
-        #expect(sentences.last == awayLine)
-        // The advice is read for a stronger side, and the sentences say so rather than "like this one".
-        #expect(sentences.first?.hasPrefix("No test covers a stronger side like the one they are read as here.") == true)
-        #expect(AdvisorText.gamePlanSentences(try away(.stronger)).first?
-            .contains("against a much stronger side like the one they are read as here") == true)
+    @Test func similarAwayNamesWhatWasSetAndWhatItIsReadAs() throws {
+        #expect(AdvisorText.gamePlanSentences(try away(.similar)) == [
+            "You set them as similar. Away from home the crowd lifts the home side, so this reads them as stronger (this tool's estimate).",
+            "No test covers a stronger side. The one test of the game plans (FM26, ten matches a plan) was against a much "
+                + "stronger side, where Play for the win (9 points) and Play for the draw (10 points) came out best; using "
+                + "them here is reasoning from that, not a measurement.",
+            "Avoid Settle for a draw (1 point) and Strangle the game (2 points): they came out worst in that test, and "
+                + "sitting deep costs points in FM27 engine tests.",
+            "No game plan was not in the test, so how your own tactic compares is not known.",
+        ])
     }
 
-    @Test func awayAgainstMuchStrongerSaysTheCrowdLiftsThemFurther() throws {
+    @Test func strongerAwayNamesWhatWasSetAndWhatItIsReadAs() throws {
+        #expect(AdvisorText.gamePlanSentences(try away(.stronger)) == [
+            "You set them as stronger. Away from home the crowd lifts the home side, so this reads them as much stronger (this tool's estimate).",
+            "The one test of the game plans (FM26, ten matches a plan) was against a much stronger side: Play for the draw "
+                + "(10 points) and Play for the win (9 points) came out best, too close to tell apart.",
+            "Avoid Settle for a draw (1 point), Strangle the game (2 points) and Smash and grab (2 points): they came out "
+                + "worst in that test, and sitting deep costs points in FM27 engine tests.",
+            "No game plan was not in the test, so how your own tactic compares is not known.",
+        ])
+    }
+
+    @Test func muchStrongerAwayAddsTheFurtherSentenceOnlyWhileTheStepIsOn() throws {
         let plain = AdvisorText.gamePlanSentences(try advice(.muchStronger))
-        let sentences = AdvisorText.gamePlanSentences(try away(.muchStronger))
-        #expect(Array(sentences.dropLast()) == plain)
-        #expect(sentences.last == "Away from home the crowd lifts the home side further.")
-    }
-
-    @Test func awayWithNoStrengthAddsNothing() throws {
-        #expect(AdvisorText.gamePlanSentences(try away(nil)) == AdvisorText.gamePlanSentences(try advice(nil)))
-        for strength in OpponentStrength.allCases.map(Optional.some) + [nil] {
-            let home = try GamePlanAdvisor.advise(against: strength, venue: .home, parameters: parameters)
-            #expect(AdvisorText.gamePlanSentences(home) == AdvisorText.gamePlanSentences(try advice(strength)))
-        }
+        #expect(AdvisorText.gamePlanSentences(try away(.muchStronger)) == plain + [
+            "Away from home the crowd lifts the home side further."])
+        #expect(AdvisorText.gamePlanSentences(try away(.muchStronger, parameters: steps(2))) == plain + [
+            "Away from home the crowd lifts the home side further."])
+        #expect(AdvisorText.gamePlanSentences(try away(.muchStronger, parameters: steps(0))) == plain)
     }
 }
