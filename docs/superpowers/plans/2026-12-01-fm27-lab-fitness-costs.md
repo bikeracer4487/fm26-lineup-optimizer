@@ -462,7 +462,7 @@ The owner saw the comparison and said to install.
 
 ## What the whole-branch review found
 
-No Critical and no Important finding. It confirmed that every fitness factor is worked out from a scale measured for the same tactic, squad and rating profile as the rating it multiplies; that the scale is measured once for each tactic in a plan; that sums run in a fixed order; and that nothing saved by the app is affected. Its four small findings were fixed in one wave, with a re-check: the fallback above; a parameter's source that named a fixed factor (`sharpnessNeedStrengthLow`); figures from the owner's own squad in the history note, replaced by percentages before anything was pushed; and the proposals note overstating which questions were settled.
+No Critical and no Important finding. It confirmed that every fitness factor is worked out from a scale measured for the same tactic, squad and rating profile as the rating it multiplies; that the scale is measured once for each tactic in a plan; that sums run in a fixed order; and that nothing saved by the app is affected. Its four small findings were fixed in one wave, with a re-check: the fallback above; a parameter's source that named a fixed factor (`sharpnessNeedStrengthLow`); figures from the owner's own squad in the history note (four total lineup values, with no names), replaced by percentages in the next commit; and the proposals note overstating which questions were settled.
 
 ## Limits and small faults left
 
@@ -476,3 +476,4 @@ No Critical and no Important finding. It confirmed that every fitness factor is 
 - **The scale for a much stronger squad** than the captured one is worked out by the same code but has not been looked at.
 - **Position familiarity is as it was.** It waits for the lab study designed in `docs/superpowers/specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md`.
 - **Nothing was checked in the running app** beyond what the pictures and the comparison show.
+- **One commit on the pushed branch holds four total lineup values from the owner's own squad.** They were written into the history note in commit `45bb606` and removed in `6fcd6b2`, but the branch was pushed with both commits, so they can be read in the earlier one. No file at the branch's head holds them and they name nobody. The owner was told on 1 December 2026 and chose to leave the history as it is.
