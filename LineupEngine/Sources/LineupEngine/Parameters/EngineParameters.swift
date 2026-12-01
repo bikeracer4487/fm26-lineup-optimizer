@@ -483,14 +483,16 @@ public struct EngineParameters: Sendable {
     public var defensivePhaseWeightIP: Parameter<Double>
     public var otherPhaseWeightIP: Parameter<Double>
     public var outOfPositionBelow: Parameter<Int>
-    /// Condition (fraction of 1) to rating factor, interpolated between points and clamped at the ends.
-    public var conditionCurve: Parameter<[CurvePoint]>
-    /// Match sharpness (fraction of 1) to rating factor, interpolated between points and clamped at the ends.
-    public var sharpnessCurve: Parameter<[CurvePoint]>
-    /// Lowest `upTo` first. The first step with `upTo` at or above the jadedness gives the factor.
-    public var jadednessSteps: Parameter<[JadednessStep]>
-    /// The factor for a jadedness above every step.
-    public var jadednessAbove: Parameter<Double>
+    /// What a starter's condition costs, in attribute points (fraction of 1, straight lines between points). Read with `conditionCostUntested`.
+    public var conditionCost: Parameter<[CostPoint]>
+    /// The end of the condition curve the lab did not test.
+    public var conditionCostUntested: Parameter<[CostPoint]>
+    /// What a starter's match sharpness costs, in attribute points. Read with `sharpnessCostUntested`.
+    public var sharpnessCost: Parameter<[CostPoint]>
+    /// The end of the sharpness curve the lab did not test.
+    public var sharpnessCostUntested: Parameter<[CostPoint]>
+    /// What a starter's jadedness costs, in attribute points; nothing at or below the first point, and the last point's cost above it.
+    public var jadednessCost: Parameter<[CostPoint]>
     /// A player below this condition is kept out at every match importance.
     public var conditionFloor: Parameter<Double>
     /// A player above this jadedness is kept out of everything except high-importance matches.
@@ -765,30 +767,43 @@ public struct EngineParameters: Sendable {
             defensivePhaseWeightIP: carried(0.5),
             otherPhaseWeightIP: carried(0.7),
             outOfPositionBelow: Parameter(10, .derived, source: "the Competent step of the familiarity table: below it a player is out of position"),
-            conditionCurve: Parameter(
-                [CurvePoint(x: 1.00, factor: 1.00), CurvePoint(x: 0.90, factor: 0.94), CurvePoint(x: 0.80, factor: 0.82),
-                 CurvePoint(x: 0.60, factor: 0.58), CurvePoint(x: 0.00, factor: 0.30)],
+            conditionCost: Parameter(
+                [CostPoint(x: 1.00, points: 0), CostPoint(x: 0.90, points: 1.1), CostPoint(x: 0.85, points: 1.7),
+                 CostPoint(x: 0.80, points: 2.1), CostPoint(x: 0.70, points: 3.2), CostPoint(x: 0.60, points: 4.3)],
+                .fm27Measured,
+                source: "FM27 Match Lab, Study 31: one starter at each condition in about 45,000 replays over seven runs (three squad strengths, "
+                    + "three tactics, the owner's squad); standard errors of the mean 0.05 to 0.17 attribute points; "
+                    + "docs/Research/fm27-condition-and-sharpness-per-player.md"),
+            conditionCostUntested: Parameter(
+                [CostPoint(x: 0.00, points: 6.7)],
                 .derived,
-                source: "\(fitnessSource); anchors 90% and 80% from FM27 Match Lab (0.28 and 0.80 points per game)"),
-            sharpnessCurve: Parameter(
-                [CurvePoint(x: 1.00, factor: 1.00), CurvePoint(x: 0.75, factor: 0.92), CurvePoint(x: 0.50, factor: 0.78),
-                 CurvePoint(x: 0.35, factor: 0.70), CurvePoint(x: 0.00, factor: 0.70)],
+                source: "The first design's guess of ×0.30 at 0% condition, restated as the cost that gives ×0.30 on the captured squad's scale, "
+                    + "to one decimal; FM27 Match Lab, Study 31 tested nothing below 60%"),
+            sharpnessCost: Parameter(
+                [CostPoint(x: 1.00, points: 0), CostPoint(x: 0.90, points: 0.2), CostPoint(x: 0.75, points: 1.0),
+                 CostPoint(x: 0.60, points: 1.7), CostPoint(x: 0.50, points: 2.1), CostPoint(x: 0.35, points: 2.7)],
+                .fm27Measured,
+                source: "FM27 Match Lab, Study 31: one starter at each match sharpness, the same seven runs; standard errors of the mean "
+                    + "0.08 to 0.13 attribute points (0.12 at 90%); docs/Research/fm27-condition-and-sharpness-per-player.md"),
+            sharpnessCostUntested: Parameter(
+                [CostPoint(x: 0.00, points: 2.8)],
                 .derived,
-                source: "\(fitnessSource); anchors 75% and 50% from FM27 Match Lab (0.37 and 1.00 points per game)"),
-            jadednessSteps: Parameter(
-                [JadednessStep(upTo: 400, factor: 1.00), JadednessStep(upTo: 700, factor: 0.70)],
-                .derived,
-                source: "No test in any version shows a cost under 400, and in FM24 a whole eleven held at 400 lost 2.4 points a season "
-                    + "(docs/Research/fm27-jadedness-and-holidays.md), so ×1.00 up to 400 is this design's call of 21 November 2026; "
-                    + "×0.70 up to 700 is carried over from scoring_parameters.py JADEDNESS_MULTIPLIERS"),
-            jadednessAbove: Parameter(
-                0.40, .carriedOverFM26,
-                source: "scoring_parameters.py JADEDNESS_MULTIPLIERS: jaded (701 and above) ×0.40"),
+                source: "The first design's guess of ×0.70 below 35% sharpness, restated as the cost that gives ×0.70 on the captured squad's scale, "
+                    + "to one decimal; FM27 Match Lab, Study 31 tested nothing below 35%"),
+            jadednessCost: Parameter(
+                [CostPoint(x: 400, points: 0), CostPoint(x: 500, points: 0.2), CostPoint(x: 600, points: 0.7),
+                 CostPoint(x: 700, points: 0.9), CostPoint(x: 850, points: 1.3), CostPoint(x: 1000, points: 1.8)],
+                .fm27Measured,
+                source: "FM27 Match Lab, Study 32: the owner's whole squad at each jadedness in 12 matches of 30 seeds, the cost divided by eleven "
+                    + "(adding up over players not checked for jadedness); no cost found at -500 to 400 (all t of 1 or less); "
+                    + "docs/Research/fm27-jadedness-in-a-match.md"),
             conditionFloor: Parameter(
                 0.85, .carriedOverFM26,
                 source: "fm_match_ready_selector.py (\"NEVER field players below 85% condition\"; it cuts the rating below 85% "
                     + "rather than leaving the player out); docs/Research/physical-condition-claude.md (85% condition minimum for starting players)"),
-            jadedThreshold: Parameter(400, .fm27Observation, source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400"),
+            jadedThreshold: Parameter(
+                400, .fm27Observation,
+                source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400"),
             matchConditionCost: Parameter(
                 0.25, .carriedOverFM26,
                 source: "docs/Research/physical-condition.md: 100% to about 75% over 90 minutes"),

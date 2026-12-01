@@ -50,6 +50,12 @@ import Testing
                                profile: RatingProfile.standard(), parameters: parameters)
     }
 
+    /// The point scale the planner measures for the sample tactic on `players`.
+    func scale(_ players: [Player]) throws -> PointScale {
+        try LineupSelector(catalog: RoleCatalog.fm27(), profile: RatingProfile.standard(), parameters: parameters)
+            .pointScale(tactic: tactic, players: players, ownClub: "Oxford City", depth: FitnessModel.scaleDepth(for: parameters))
+    }
+
     func rating(_ player: PlayerID, at slot: SlotID, in players: [Player]) throws -> Double {
         let engine = RatingEngine(profile: try RatingProfile.standard(), parameters: parameters, configuration: .fm27)
         let p = try #require(players.first { $0.id == player })
@@ -141,7 +147,7 @@ import Testing
         // The third striker would beat the first choice if being unsharp earned him what it earns the elevens; it does not.
         let st = try #require(pick(planned, .ST_C))
         let thirdValue = try rating(third.id, at: .ST_C, in: players)
-            * FitnessModel.factors(condition: 1, sharpness: 0.50, jadedness: -500, parameters: parameters).product
+            * FitnessModel.factors(condition: 1, sharpness: 0.50, jadedness: -500, scale: try scale(players), parameters: parameters).product
         let need = min(max((parameters.sharpnessNeedFull.value - 0.50)
             / (parameters.sharpnessNeedFull.value - parameters.sharpnessNeedMost.value), 0), 1)
         #expect(thirdValue * (1 + parameters.sharpnessNeedStrengthBuild.value * need) > st.value)
@@ -672,12 +678,13 @@ import Testing
         let players = changing(try PlannerFixture.squad(first: 14, second: 12), .ST_C) { $0.jadedness = 330 }
         let striker = try #require(players.first { $0.id == id(.ST_C) })
         let laterTiers = try tiers(players)
+        let laterScale = try scale(players)
         let position = try #require(assignments.first { $0.slot == .ST_C }).ipPosition
         let advantage = try #require(laterTiers.advantage(of: id(.ST_C)))
         let saving = try #require(try SavingPlayers.adjustment(
             for: striker, fitness: ProjectedFitness(striker), position: position, today: fixture("l", .low, day: 0),
-            later: [LaterFixture(fixture: fixture("m1", .medium, day: 7), tiers: laterTiers),
-                    LaterFixture(fixture: fixture("m2", .medium, day: 14, opponent: "Buxton"), tiers: laterTiers)],
+            later: [LaterFixture(fixture: fixture("m1", .medium, day: 7), tiers: laterTiers, scale: laterScale),
+                    LaterFixture(fixture: fixture("m2", .medium, day: 14, opponent: "Buxton"), tiers: laterTiers, scale: laterScale)],
             rates: falling(), settings: .standard, parameters: parameters))
         #expect(saving.cost < advantage, "advantage \(advantage), saving \(saving.cost)")
         #expect(omission.reason.contains("Rested before he passes 400: at about +60 a start, starting today would leave him "
@@ -716,12 +723,13 @@ import Testing
         let striker = changing(try PlannerFixture.squad(first: 14, second: 12), .ST_C) { $0.jadedness = 330 }
         let him = try #require(striker.first { $0.id == id(.ST_C) })
         let laterTiers = try tiers(striker)
+        let laterScale = try scale(striker)
         let position = try #require(assignments.first { $0.slot == .ST_C }).ipPosition
         let saving = try #require(try SavingPlayers.assessment(
             for: him, fitness: ProjectedFitness(him), position: position,
             today: fixture("l", .low, day: 0),
-            later: [LaterFixture(fixture: fixture("m1", .medium, day: 7), tiers: laterTiers),
-                    LaterFixture(fixture: fixture("m2", .medium, day: 14, opponent: "Buxton"), tiers: laterTiers)],
+            later: [LaterFixture(fixture: fixture("m1", .medium, day: 7), tiers: laterTiers, scale: laterScale),
+                    LaterFixture(fixture: fixture("m2", .medium, day: 14, opponent: "Buxton"), tiers: laterTiers, scale: laterScale)],
             rates: falling(), settings: .standard, parameters: parameters))
         #expect(saving.brokeAt.isEmpty)
         let result = try beforeTheLine()
@@ -730,23 +738,31 @@ import Testing
     }
 
     @Test func whenTheSavingRuleBrokeARiskRuleAtTheRestRulesFixtureButNamedAnotherOnlyOneCostIsKept() throws {
-        let players = changing(try PlannerFixture.squad(first: 14, second: 12), .ST_C) { $0.jadedness = 350 }
+        // A second-choice striker close behind him: 14 on everything but five attributes at 13, about 2.7 below him.
+        var players = changing(try PlannerFixture.squad(first: 14, second: 12), .ST_C) { $0.jadedness = 350 }
+        players = changing(players, .ST_C, "second") { player in
+            for attribute in Attribute.allCases { player.attributes[attribute] = 14 }
+            for attribute in [Attribute.finishing, .composure, .offTheBall, .pace, .acceleration] { player.attributes[attribute] = 13 }
+        }
         let rates = [id(.ST_C): falling(gain: 120)]
         let fixtures = [fixture("l", .low, day: 0), fixture("m", .medium, day: 7), fixture("x", .high, day: 10)]
         // Starting today leaves him at 456 before the medium match and resting at 336: both rules count its whole
-        // advantage. The high match three days later weighs more, so the saving rule names it, not the medium one.
+        // advantage. The high match three days later weighs more, and starting today costs him about 1.7 there, which
+        // weighted (×3.75) is more than the medium match's whole advantage weighted (2.7 × 1.875): the saving rule names
+        // the high match, not the medium one.
         let laterTiers = try tiers(players)
+        let laterScale = try scale(players)
         let him = try #require(players.first { $0.id == id(.ST_C) })
         let position = try #require(assignments.first { $0.slot == .ST_C }).ipPosition
         let saving = try #require(try SavingPlayers.assessment(
             for: him, fitness: ProjectedFitness(him), position: position,
-            today: fixtures[0], later: fixtures.dropFirst().map { LaterFixture(fixture: $0, tiers: laterTiers) },
+            today: fixtures[0], later: fixtures.dropFirst().map { LaterFixture(fixture: $0, tiers: laterTiers, scale: laterScale) },
             rates: rates[id(.ST_C)], settings: .standard, parameters: parameters))
         #expect(saving.named == FixtureID("x"))
         #expect(saving.brokeAt.contains(FixtureID("m")))
         let restDue = try #require(RestBeforeLine.adjustment(
             for: him, jadedness: 350, today: fixtures[0],
-            later: fixtures.dropFirst().map { LaterFixture(fixture: $0, tiers: laterTiers) },
+            later: fixtures.dropFirst().map { LaterFixture(fixture: $0, tiers: laterTiers, scale: laterScale) },
             rates: rates[id(.ST_C)], settings: .standard, parameters: parameters))
         #expect(restDue.fixture == FixtureID("m"))
 

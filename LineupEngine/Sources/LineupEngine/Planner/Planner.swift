@@ -47,7 +47,8 @@ public struct PlannedFixture: Equatable, Sendable {
     /// What the selector was told: true once a day has passed since the import or a match, played or planned, comes
     /// before this fixture; false when the fitness is the imported figures.
     public let fitnessIsProjected: Bool
-    /// Everything the selector was told for this fixture: the players on the day's fitness and each one's adjustments.
+    /// Everything the selector was told for this fixture: the players on the day's fitness, each one's adjustments, and the
+    /// point scale for the fixture's tactic.
     /// `LineupSelector.select` gives `lineup` from it, and `LineupSelector.worth` what any player would be worth in a
     /// slot of it.
     public let selection: SelectionRequest
@@ -131,6 +132,16 @@ public struct Planner: Sendable {
             outlooksByTactic.append((fixture.tactic, outlooks))
             return outlooks
         }
+        // What attribute points are worth, for the fitness factors: measured once for each distinct tactic on the squad as
+        // imported, not as projected, so every fixture of a tactic reads one scale whatever fitness it is planned on.
+        var scalesByTactic: [(tactic: Tactic, scale: PointScale)] = []
+        let scaleDepth = FitnessModel.scaleDepth(for: parameters)
+        let scaleByFixture = try fixtures.map { fixture -> PointScale in
+            if let known = scalesByTactic.first(where: { $0.tactic == fixture.tactic }) { return known.scale }
+            let scale = try selector.pointScale(tactic: fixture.tactic, players: players, ownClub: request.ownClub, depth: scaleDepth)
+            scalesByTactic.append((fixture.tactic, scale))
+            return scale
+        }
         var history = StartHistory(request.confirmed)
         let known = Set(players.map(\.id))
         let (imported, anyEarlyMatch) = try afterEarlyMatches(
@@ -162,7 +173,7 @@ public struct Planner: Sendable {
             let onTheDay = players.map { Self.withFitness($0, fitness[$0.id]!) }
             let assignments = assignmentsByFixture[index]
             let later = fixtures.indices.dropFirst(index + 1).map {
-                LaterFixture(fixture: fixtures[$0], tiers: tiersByFixture[$0])
+                LaterFixture(fixture: fixtures[$0], tiers: tiersByFixture[$0], scale: scaleByFixture[$0])
             }
             var context = RuleContext(importance: fixture.importance, date: fixture.date, assignments: assignments,
                                       ownClub: request.ownClub, history: history, tiers: tiersByFixture[index], retraining: retraining,
@@ -217,7 +228,7 @@ public struct Planner: Sendable {
             let selection = SelectionRequest(
                 tactic: fixture.tactic, players: onTheDay, ownClub: request.ownClub, importance: fixture.importance,
                 isNextFixture: index == servingBans, overrides: fixture.overrides, rejected: fixture.rejected,
-                adjustments: everySlot, slotAdjustments: bySlot, fitnessIsProjected: projected)
+                adjustments: everySlot, slotAdjustments: bySlot, fitnessIsProjected: projected, pointScale: scaleByFixture[index])
             let lineup = try selector.select(selection)
             planned.append(PlannedFixture(fixture: fixture.id, lineup: lineup, fitness: fitness, fitnessIsProjected: projected,
                                           selection: selection))

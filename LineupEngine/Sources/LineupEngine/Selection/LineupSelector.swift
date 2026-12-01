@@ -18,13 +18,19 @@ public struct SelectionRequest: Equatable, Sendable {
     /// True when the players' condition, sharpness and jadedness are projected to the fixture rather
     /// than read from the game today; the fitness lines then say so.
     public var fitnessIsProjected: Bool
+    /// What attribute points are worth in this squad's ratings, for turning fitness costs into factors. nil: the selector
+    /// measures it from this request's players and tactic (`LineupSelector.pointScale`), which gives the same lineup, only
+    /// slower.
+    public var pointScale: PointScale?
 
     public init(tactic: Tactic, players: [Player], ownClub: String?, importance: Importance, isNextFixture: Bool,
                 overrides: [SlotID: PlayerID], rejected: Set<PlayerID>, adjustments: [PlayerID: [Adjustment]] = [:],
-                slotAdjustments: [PlayerID: [SlotID: [Adjustment]]] = [:], fitnessIsProjected: Bool = false) {
+                slotAdjustments: [PlayerID: [SlotID: [Adjustment]]] = [:], fitnessIsProjected: Bool = false,
+                pointScale: PointScale? = nil) {
         self.tactic = tactic; self.players = players; self.ownClub = ownClub; self.importance = importance
         self.isNextFixture = isNextFixture; self.overrides = overrides; self.rejected = rejected
         self.adjustments = adjustments; self.slotAdjustments = slotAdjustments; self.fitnessIsProjected = fitnessIsProjected
+        self.pointScale = pointScale
     }
 }
 
@@ -152,14 +158,33 @@ public struct LineupSelector: Sendable {
     /// the earlier slot); with no players, one point. The starters are measured in slot order.
     public func pointScale(tactic: Tactic, players: [Player], ownClub: String?, depth: Int) throws -> PointScale {
         let assignments = try tactic.assignments(catalog: catalog)
+        let sorted = Self.distinct(players)
+        let ratings = try rated(sorted, in: assignments, ownClub: ownClub)
+        return try pointScale(ideal: Self.idealEleven(ratings), players: sorted, assignments: assignments, depth: depth)
+    }
+
+    /// A repeated PlayerID is a caller error: keep the first. Sorting by key makes every result independent of input order.
+    private static func distinct(_ players: [Player]) -> [Player] {
         var seen = Set<PlayerID>()
-        let sorted = players.filter { seen.insert($0.id).inserted }.sorted { $0.id.key < $1.id.key }
-        let ratings: [[Double?]] = try assignments.map { assignment in
-            try sorted.map { player in
-                if case .loanedOut = LoanStatus.of(player, ownClub: ownClub) { nil } else { try engine.rating(for: player, in: assignment).value }
+        return players.filter { seen.insert($0.id).inserted }.sorted { $0.id.key < $1.id.key }
+    }
+
+    /// ratings[slot][candidate]; nil only for players out on loan, who are never rated.
+    private func rated(_ players: [Player], in assignments: [SlotAssignment], ownClub: String?) throws -> [[SlotRating?]] {
+        try assignments.map { assignment in
+            try players.map { player in
+                if case .loanedOut = LoanStatus.of(player, ownClub: ownClub) { nil } else { try engine.rating(for: player, in: assignment) }
             }
         }
-        let ideal = AssignmentSolver.maximise(values: ratings)
+    }
+
+    /// The ideal eleven: everyone not out on loan, at full fitness, with no exclusions, overrides or adjustments.
+    private static func idealEleven(_ ratings: [[SlotRating?]]) -> [Int?] {
+        AssignmentSolver.maximise(values: ratings.map { row in row.map { $0?.value } })
+    }
+
+    /// The scale measured on `ideal` (slot index to index into `players`), as `pointScale(tactic:players:ownClub:depth:)` says.
+    private func pointScale(ideal: [Int?], players sorted: [Player], assignments: [SlotAssignment], depth: Int) throws -> PointScale {
         let starters = assignments.indices.compactMap { s in ideal[s].map { (player: sorted[$0], assignment: assignments[s]) } }
         var measured = starters.filter { $0.assignment.ipPosition != .goalkeeper }
         if measured.isEmpty { measured = starters }
@@ -179,21 +204,18 @@ public struct LineupSelector: Sendable {
     /// Throws `TacticError` for an unusable tactic and `RatingError` for a player with missing data.
     public func select(_ request: SelectionRequest) throws -> Lineup {
         let assignments = try request.tactic.assignments(catalog: catalog)
-        // A repeated PlayerID is a caller error: keep the first. Sorting by key makes the result
-        // independent of input order.
-        var seen = Set<PlayerID>()
-        let players = request.players.filter { seen.insert($0.id).inserted }.sorted { $0.id.key < $1.id.key }
+        let players = Self.distinct(request.players)
         let index = Dictionary(uniqueKeysWithValues: players.enumerated().map { ($1.id, $0) })
-        let loanedOut = players.map { player in
-            if case .loanedOut = LoanStatus.of(player, ownClub: request.ownClub) { true } else { false }
-        }
         let exclusions = players.map { exclusion(for: $0, request) }
+        let ratings = try rated(players, in: assignments, ownClub: request.ownClub)
+        // The ideal eleven: everyone not out on loan, at full fitness, with no exclusions, overrides or adjustments. It
+        // names the first-choice players left out, and the scale is measured on it when the request carries none.
+        let ideal = Self.idealEleven(ratings)
+        let scale = try request.pointScale
+            ?? pointScale(ideal: ideal, players: players, assignments: assignments, depth: FitnessModel.scaleDepth(for: parameters))
         let fitness = players.map {
-            FitnessModel.factors(condition: $0.condition, sharpness: $0.sharpness, jadedness: $0.jadedness, parameters: parameters)
-        }
-        // ratings[slot][candidate]; nil only for players out on loan, who are never rated.
-        let ratings: [[SlotRating?]] = try assignments.map { assignment in
-            try players.indices.map { loanedOut[$0] ? nil : try engine.rating(for: players[$0], in: assignment) }
+            FitnessModel.factors(condition: $0.condition, sharpness: $0.sharpness, jadedness: $0.jadedness, scale: scale,
+                                 parameters: parameters)
         }
         // applied[slot][candidate]: the adjustments to his value in that slot, in Kind order.
         let applied: [[[Adjustment]]] = assignments.map { assignment in
@@ -264,8 +286,6 @@ public struct LineupSelector: Sendable {
         let startsWithoutOverrides = overridden.isEmpty ? [] : Set(solve(around: [:]).values)
         let overridePlayers = overridden.sorted().map { players[placed[$0]!] }
 
-        // The ideal eleven: everyone not out on loan, at full fitness, with no exclusions, overrides or adjustments.
-        let ideal = AssignmentSolver.maximise(values: ratings.map { row in row.map { $0?.value } })
         // The best available eleven: the same, over the players not excluded for this fixture. An injured player
         // can hold a slot in the ideal eleven; the first choice among those who can play is in this one.
         let available = AssignmentSolver.maximise(values: ratings.map { row in
@@ -297,8 +317,11 @@ public struct LineupSelector: Sendable {
     /// never rates him. Throws `RatingError` for a player with missing data.
     public func worth(of player: Player, in assignment: SlotAssignment, _ request: SelectionRequest) throws -> SlotWorth {
         let rating = try engine.rating(for: player, in: assignment)
+        let scale = try request.pointScale
+            ?? pointScale(tactic: request.tactic, players: request.players, ownClub: request.ownClub,
+                          depth: FitnessModel.scaleDepth(for: parameters))
         let fitness = FitnessModel.factors(condition: player.condition, sharpness: player.sharpness,
-                                           jadedness: player.jadedness, parameters: parameters)
+                                           jadedness: player.jadedness, scale: scale, parameters: parameters)
         let applied = adjustments(for: player.id, in: assignment.slot, request)
         return SlotWorth(player: player.id, name: player.name, rating: rating, fitness: fitness, adjustments: applied,
                          value: adjustedValue(matchDayValue(rating, fitness), applied),

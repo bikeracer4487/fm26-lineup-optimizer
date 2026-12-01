@@ -1,5 +1,6 @@
-/// One point of a curve: at `x` the curve's value is `factor`. In a fitness curve `x` is a fraction of 1 and `factor`
-/// multiplies the rating; in a rating profile's attribute curve `x` is the attribute value and `factor` its 0...1 scale.
+/// One point of a curve: at `x` the curve's value is `factor`. In a recovery curve `x` is a condition, sharpness or
+/// jadedness level and `factor` the curve's value there; in a rating profile's attribute curve `x` is the attribute value
+/// and `factor` its 0...1 scale.
 public struct CurvePoint: Sendable, Equatable {
     public let x: Double
     public let factor: Double
@@ -10,14 +11,14 @@ public struct CurvePoint: Sendable, Equatable {
     }
 }
 
-/// One step of the jadedness table: a player at or below `upTo` plays at `factor`.
-public struct JadednessStep: Sendable, Equatable {
-    public let upTo: Int
-    public let factor: Double
+/// A level and what it costs, in attribute points. `x` is a fraction of 1 for condition and sharpness, the figure for jadedness.
+public struct CostPoint: Sendable, Equatable {
+    public let x: Double
+    public let points: Double
 
-    public init(upTo: Int, factor: Double) {
-        self.upTo = upTo
-        self.factor = factor
+    public init(x: Double, points: Double) {
+        self.x = x
+        self.points = points
     }
 }
 
@@ -36,11 +37,14 @@ public struct FitnessFactors: Equatable, Sendable {
 
 /// How condition, sharpness and jadedness scale a player's slot rating on match day.
 public enum FitnessModel {
-    public static func factors(condition: Double, sharpness: Double, jadedness: Int, parameters: EngineParameters) -> FitnessFactors {
+    /// Each factor is the share of rating `scale` leaves at that level's cost in attribute points: the lab's measured
+    /// cost of the level, read on the scale measured for this squad and tactic. A cost of 0 is ×1 exactly.
+    public static func factors(condition: Double, sharpness: Double, jadedness: Int, scale: PointScale,
+                               parameters: EngineParameters) -> FitnessFactors {
         FitnessFactors(
-            condition: evaluate(parameters.conditionCurve.value, at: condition),
-            sharpness: evaluate(parameters.sharpnessCurve.value, at: sharpness),
-            jadedness: jadednessFactor(jadedness, parameters: parameters))
+            condition: scale.factor(pointsLower: conditionCost(condition, parameters: parameters)),
+            sharpness: scale.factor(pointsLower: sharpnessCost(sharpness, parameters: parameters)),
+            jadedness: scale.factor(pointsLower: jadednessCost(jadedness, parameters: parameters)))
     }
 
     /// Straight-line interpolation between neighbouring points, clamped at the ends.
@@ -58,27 +62,58 @@ public enum FitnessModel {
         return last.factor
     }
 
-    /// The first step whose `upTo` is at least the value; above every step, `jadednessAbove`.
-    static func jadednessFactor(_ jadedness: Int, parameters: EngineParameters) -> Double {
-        parameters.jadednessSteps.value.first { jadedness <= $0.upTo }?.factor ?? parameters.jadednessAbove.value
+    /// The cost at `x` on a straight line between neighbouring points, held at the end values outside them. No points: 0.
+    static func cost(_ curve: [CostPoint], at x: Double) -> Double {
+        let points = curve.sorted { $0.x < $1.x }
+        guard let first = points.first, let last = points.last else { return 0 }
+        if x <= first.x { return first.points }
+        if x >= last.x { return last.points }
+        for (low, high) in zip(points, points.dropFirst()) where x <= high.x {
+            let span = high.x - low.x
+            guard span > 0 else { return high.points }
+            return low.points + (high.points - low.points) * (x - low.x) / span
+        }
+        return last.points
     }
 
-    /// Curves may be listed in any order (evaluation sorts them) but need distinct x values; steps must ascend.
+    /// The measured and untested points read as one curve.
+    static func conditionCost(_ condition: Double, parameters: EngineParameters) -> Double {
+        cost(parameters.conditionCost.value + parameters.conditionCostUntested.value, at: condition)
+    }
+
+    static func sharpnessCost(_ sharpness: Double, parameters: EngineParameters) -> Double {
+        cost(parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value, at: sharpness)
+    }
+
+    /// At or below the first point's level the cost is that point's; above the last, the last's.
+    static func jadednessCost(_ jadedness: Int, parameters: EngineParameters) -> Double {
+        cost(parameters.jadednessCost.value, at: Double(jadedness))
+    }
+
+    /// The largest cost any curve can give, rounded up, and at least 1: how deep a scale must be measured.
+    public static func scaleDepth(for parameters: EngineParameters) -> Int {
+        let largest = (parameters.conditionCost.value + parameters.conditionCostUntested.value
+            + parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value
+            + parameters.jadednessCost.value).map(\.points).max() ?? 0
+        return max(1, Int(largest.rounded(.up)))
+    }
+
+    /// Curves may be listed in any order (evaluation sorts them) but need distinct levels; steps must ascend.
     /// Misconfigurations the evaluation tolerates but should never ship with.
     public static func problems(in parameters: EngineParameters) -> [String] {
         var found: [String] = []
-        for (name, curve) in [("conditionCurve", parameters.conditionCurve.value), ("sharpnessCurve", parameters.sharpnessCurve.value)] {
+        for (name, curve) in [("conditionCost", parameters.conditionCost.value + parameters.conditionCostUntested.value),
+                              ("sharpnessCost", parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value),
+                              ("jadednessCost", parameters.jadednessCost.value)] {
+            let levels = curve.map(\.x).sorted()
             if curve.isEmpty {
                 found.append("\(name) is empty")
-            } else if !zip(curve.map(\.x).sorted(), curve.map(\.x).sorted().dropFirst()).allSatisfy({ $0 < $1 }) {
-                found.append("\(name) has two points at the same x")
+            } else if !zip(levels, levels.dropFirst()).allSatisfy({ $0 < $1 }) {
+                found.append("\(name) has two points at the same level")
             }
-        }
-        let steps = parameters.jadednessSteps.value
-        if steps.isEmpty {
-            found.append("jadednessSteps is empty")
-        } else if !zip(steps, steps.dropFirst()).allSatisfy({ $0.upTo < $1.upTo }) {
-            found.append("jadednessSteps upTo values are not strictly increasing")
+            if curve.contains(where: { !($0.points >= 0) }) {
+                found.append("\(name) has a cost below 0")
+            }
         }
         for (name, curve) in [("conditionRecoveryPerDay", parameters.conditionRecoveryPerDay.value),
                               ("sharpnessGainTaper", parameters.sharpnessGainTaper.value)] where curve.isEmpty {

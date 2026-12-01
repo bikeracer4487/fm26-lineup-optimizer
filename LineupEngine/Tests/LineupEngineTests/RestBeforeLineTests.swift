@@ -33,7 +33,7 @@ import Testing
 
     func later(_ id: String, _ importance: Importance, inDays days: Int, opponent: String? = nil,
                rejected: Set<PlayerID> = []) -> LaterFixture {
-        LaterFixture(fixture: fixture(id, importance, inDays: days, opponent: opponent, rejected: rejected), tiers: tiers)
+        LaterFixture(fixture: fixture(id, importance, inDays: days, opponent: opponent, rejected: rejected), tiers: tiers, scale: .tenth)
     }
 
     /// A medium fixture in 7 days, and Buxton, medium, in 14.
@@ -219,7 +219,7 @@ import Testing
         p.jadedness = 350
         let position = try tactic.assignments(catalog: RoleCatalog.fm27()).first { $0.slot == .ST_C }!.ipPosition
         let measured = rates(drift: -2, gain: 120)
-        let m = LaterFixture(fixture: fixture("m", .medium, inDays: 7), tiers: wideTiers)
+        let m = LaterFixture(fixture: fixture("m", .medium, inDays: 7), tiers: wideTiers, scale: .tenth)
         // Starting leaves him at 456 before it, resting at 336: the start breaks the jaded rule.
         let broke = try #require(try SavingPlayers.assessment(
             for: p, fitness: ProjectedFitness(p), position: position, today: fixture("today", .low, inDays: 0),

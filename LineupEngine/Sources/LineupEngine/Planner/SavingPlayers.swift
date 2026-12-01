@@ -1,13 +1,15 @@
 import Foundation
 
-/// A fixture after today, with the first and second elevens for its tactic.
+/// A fixture after today, with the first and second elevens for its tactic and what attribute points are worth in it.
 public struct LaterFixture: Sendable {
     public var fixture: Fixture
     /// For that fixture's tactic.
     public var tiers: SquadTiers
+    /// For that fixture's tactic: turns his fitness costs there into factors.
+    public var scale: PointScale
 
-    public init(fixture: Fixture, tiers: SquadTiers) {
-        self.fixture = fixture; self.tiers = tiers
+    public init(fixture: Fixture, tiers: SquadTiers, scale: PointScale) {
+        self.fixture = fixture; self.tiers = tiers; self.scale = scale
     }
 }
 
@@ -79,7 +81,8 @@ public enum SavingPlayers {
             if broke {
                 loss = advantage
             } else {
-                let drop = max(0, product(rest, parameters: parameters) - product(play, parameters: parameters))
+                let drop = max(0, product(rest, scale: item.scale, parameters: parameters)
+                    - product(play, scale: item.scale, parameters: parameters))
                 loss = min(advantage, rating * drop)
             }
             // A cover who rates higher in the slot makes the advantage, and so the loss, 0 or less: no cost.
@@ -112,9 +115,9 @@ public enum SavingPlayers {
 
     private static func jadedness(_ fitness: ProjectedFitness) -> Int { Int(fitness.jadedness.rounded()) }
 
-    private static func product(_ fitness: ProjectedFitness, parameters: EngineParameters) -> Double {
+    private static func product(_ fitness: ProjectedFitness, scale: PointScale, parameters: EngineParameters) -> Double {
         FitnessModel.factors(condition: fitness.condition, sharpness: fitness.sharpness,
-                             jadedness: jadedness(fitness), parameters: parameters).product
+                             jadedness: jadedness(fitness), scale: scale, parameters: parameters).product
     }
 
     /// Whether `RiskRules` would keep him out of a fixture of `importance` at the projected fitness for a

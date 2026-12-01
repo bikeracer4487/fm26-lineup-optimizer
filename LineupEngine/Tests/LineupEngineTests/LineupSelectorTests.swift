@@ -42,12 +42,16 @@ import Testing
 
     func id(_ name: String) -> PlayerID { PlayerID(key: PlayerID.normalise(name)) }
 
+    /// A request for `players` on the sample tactic. Its fitness factors are read on `PointScale.tenth` unless `scale`
+    /// says otherwise, so a tired player's factor is 1 less a tenth of his cost in attribute points; nil leaves the
+    /// selector to measure the scale on `players`.
     func request(
         _ players: [Player], importance: Importance = .medium, isNextFixture: Bool = true,
-        overrides: [SlotID: PlayerID] = [:], rejected: Set<PlayerID> = [], ownClub: String? = "Oxford City"
+        overrides: [SlotID: PlayerID] = [:], rejected: Set<PlayerID> = [], ownClub: String? = "Oxford City",
+        scale: PointScale? = .tenth
     ) -> SelectionRequest {
         SelectionRequest(tactic: tactic, players: players, ownClub: ownClub, importance: importance,
-                         isNextFixture: isNextFixture, overrides: overrides, rejected: rejected)
+                         isNextFixture: isNextFixture, overrides: overrides, rejected: rejected, pointScale: scale)
     }
 
     func pick(_ lineup: Lineup, _ slot: SlotID) -> Pick? { lineup.picks.first { $0.slot == slot } }
@@ -86,7 +90,7 @@ import Testing
         let lineup = try selector.select(request(changing("Striker", in: squad()) { $0.sharpness = 0.75 }))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.name == "Striker")
-        #expect(st.fitness == FitnessFactors(condition: 1, sharpness: 0.92, jadedness: 1))
+        #expect(st.fitness == FitnessFactors(condition: 1, sharpness: 0.90, jadedness: 1))
         #expect(st.value == st.rating.value * st.fitness.product)
         #expect(!st.isOverride)
     }
@@ -105,7 +109,8 @@ import Testing
             Issue.record("expected lowerMatchDayValue, got \(omission.cause)"); return
         }
         #expect(limiting == .condition)
-        #expect(abs(today - ideal * 0.892) < 1e-9)
+        // 86% condition costs 1.58 points: ×0.842 on a tenth a point.
+        #expect(abs(today - ideal * 0.842) < 1e-9)
         #expect(omission.reason == "Left out: condition 86% lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today))")
 
         let fresh = try selector.select(request(squad(rival)))
@@ -119,7 +124,7 @@ import Testing
         #expect(st.reasons.contains { $0.hasPrefix("Condition 90%") })
         #expect(st.reasons == [
             "Rating \(oneDecimal(st.rating.value)): striker familiarity 20 in possession, striker familiarity 20 out of possession",
-            "Condition 90% (×0.94)",
+            "Condition 90% (×0.89)",
         ])
 
         let fit = try #require(pick(lineup, .AM_L))
@@ -133,7 +138,7 @@ import Testing
             $0.condition = 0.90; $0.sharpness = 0.75; $0.jadedness = 300
         }))
         let st = try #require(pick(lineup, .ST_C))
-        #expect(Array(st.reasons.dropFirst()) == ["Condition 90% (×0.94)", "Sharpness 75% (×0.92)", "Jadedness 300 (×0.90)"])
+        #expect(Array(st.reasons.dropFirst()) == ["Condition 90% (×0.89)", "Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
     }
 
     @Test func twoLowFactorsAreBothNamedAndTheLowerIsTheLimit() throws {
@@ -162,6 +167,76 @@ import Testing
             + " (condition 90%, sharpness 30%, jadedness 500)")
     }
 
+    // MARK: - The point scale
+
+    @Test func aRequestWithNoScaleIsPlannedAsWithTheScaleTheSelectorMeasures() throws {
+        let selector = try PointScaleFixture.selector()
+        let tactic = try PointScaleFixture.tactic()
+        let ownClub = PointScaleFixture.ownClub
+        var players = try PointScaleFixture.capturedSquad()
+        func request(_ scale: PointScale?) -> SelectionRequest {
+            SelectionRequest(tactic: tactic, players: players, ownClub: ownClub, importance: .medium, isNextFixture: true,
+                             overrides: [:], rejected: [], pointScale: scale)
+        }
+        // Three outfield starters of the eleven picked today, tired.
+        let today = try selector.select(request(nil))
+        let tired = Set(today.picks.filter { $0.slot != .GK }.prefix(3).map(\.player))
+        try #require(tired.count == 3)
+        for i in players.indices where tired.contains(players[i].id) {
+            players[i].condition = 0.88
+            players[i].sharpness = 0.60
+            players[i].jadedness = 600
+        }
+        let measured = try selector.pointScale(tactic: tactic, players: players, ownClub: ownClub,
+                                               depth: FitnessModel.scaleDepth(for: .fm27))
+        let unmeasured = try selector.select(request(nil))
+        #expect(unmeasured == (try selector.select(request(measured))))
+        #expect(unmeasured.picks.contains { $0.fitness.product < 1 } || unmeasured.omissions.contains { tired.contains($0.player) })
+        // The scale is read: another one gives other values.
+        #expect(unmeasured != (try selector.select(request(.tenth))))
+        // What a tired player would be worth is measured the same way.
+        let someone = try #require(players.first { tired.contains($0.id) })
+        let slot = try #require(try tactic.assignments(catalog: RoleCatalog.fm27()).first { $0.slot == .ST_C })
+        #expect(try selector.worth(of: someone, in: slot, request(nil)) == selector.worth(of: someone, in: slot, request(measured)))
+    }
+
+    /// A first choice at 60% condition, and a backup at familiarity 8 at striker (×0.60 in both phases) who rates 60% of
+    /// him. The 85% floor would leave the first choice out, so it is lowered to 50%.
+    func aCloseCall() throws -> (selector: LineupSelector, players: [Player]) {
+        let backup = Player.fixture(name: "Backup Striker", familiarity: [.striker: 8])
+        let lowFloor = try selector { $0.conditionFloor = Parameter(0.50, .derived, source: "test: lowered floor") }
+        return (lowFloor, changing("Striker", in: squad(backup)) { $0.condition = 0.60 })
+    }
+
+    let milderScale = PointScale(shares: [1, 0.95, 0.9, 0.85, 0.8, 0.75])
+
+    @Test func theScaleDecidesACloseCall() throws {
+        let (selector, players) = try aCloseCall()
+        // 4.3 points at 60% condition: ×0.57 on a tenth a point, below the backup's 0.60.
+        let onTenth = try selector.select(request(players, scale: .tenth))
+        #expect(pick(onTenth, .ST_C)?.player == id("Backup Striker"))
+        let backup = try #require(pick(onTenth, .ST_C))
+        let first = try selector.worth(of: try #require(players.first { $0.id == id("Striker") }),
+                                       in: try #require(try tactic.assignments(catalog: RoleCatalog.fm27()).first { $0.slot == .ST_C }),
+                                       request(players, scale: .tenth))
+        #expect(abs(backup.rating.value / first.rating.value - 0.60) < 1e-9)
+        #expect(abs(first.fitness.condition - 0.57) < 1e-9)
+        // ×0.785 on a twentieth a point: the first choice starts.
+        let onMilder = try selector.select(request(players, scale: milderScale))
+        #expect(pick(onMilder, .ST_C)?.player == id("Striker"))
+        #expect(abs((pick(onMilder, .ST_C)?.fitness.condition ?? 0) - 0.785) < 1e-9)
+    }
+
+    @Test func atFullFitnessTheScaleChangesNothing() throws {
+        let (selector, tiredPlayers) = try aCloseCall()
+        let players = changing("Striker", in: tiredPlayers) { $0.condition = 1 }
+        let onTenth = try selector.select(request(players, scale: .tenth))
+        let onMilder = try selector.select(request(players, scale: milderScale))
+        #expect(onTenth == onMilder)
+        #expect(onTenth.picks.allSatisfy { $0.fitness.product == 1 && $0.value == $0.rating.value })
+        #expect(pick(onTenth, .ST_C)?.player == id("Striker"))
+    }
+
     @Test func aPercentageIsRoundedDown() {
         #expect(Display.percent(0.846) == "84%")
         #expect(Display.percent(0.85) == "85%")
@@ -182,11 +257,11 @@ import Testing
 
     @Test func slightlyLowSharpnessDoesNotCostAStart() throws {
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        // Sharpness 90% is a factor of 0.968, above the rival's 0.95.
+        // Sharpness 90% costs 0.2 points, a factor of 0.98, above the rival's 0.95.
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.sharpness = 0.90 }))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.player == id("Striker"))
-        #expect(abs(st.fitness.sharpness - 0.968) < 1e-9)
+        #expect(abs(st.fitness.sharpness - 0.98) < 1e-9)
         #expect(lineup.omissions.isEmpty)
     }
 
@@ -217,10 +292,10 @@ import Testing
         return LineupSelector(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.carriedOver(), parameters: parameters)
     }
 
-    /// A selector with the steps from before 21 November 2026 (×0.90 from 201 to 400), for tests that need a jadedness
-    /// factor under 1 on a player who can still be picked.
+    /// A selector with a jadedness cost from 200 (1 point at 300, ×0.90 on `PointScale.tenth`), for tests that need a
+    /// jadedness factor under 1 on a player who can still be picked.
     func selectorWithAMarkDownFrom200() throws -> LineupSelector {
-        try selector { $0.jadednessSteps = EngineParameters.withAMarkDownFrom200.jadednessSteps }
+        try selector { $0.jadednessCost = EngineParameters.withAMarkDownFrom200.jadednessCost }
     }
 
     @Test func aPlayerAt300IsPickedWithNoJadednessReason() throws {
@@ -299,7 +374,8 @@ import Testing
         let high = try selector.select(request(players, importance: .high))
         let st = try #require(pick(high, .ST_C))
         #expect(st.player == id("Striker"))
-        #expect(st.fitness.jadedness == 0.7)
+        // 430 costs 0.06 points: ×0.994.
+        #expect(abs(st.fitness.jadedness - 0.994) < 1e-9)
         #expect(high.omissions.isEmpty)
     }
 
@@ -322,7 +398,8 @@ import Testing
     @Test func percentagesAreRoundedDownSoNoneReachesAHundredUnlessItIs() throws {
         let lineup = try selector.select(request(changing("Striker", in: squad()) { $0.condition = 0.995; $0.sharpness = 0.999 }))
         let st = try #require(pick(lineup, .ST_C))
-        #expect(Array(st.reasons.dropFirst()) == ["Condition 99% (×1.00)", "Sharpness 99% (×1.00)"])
+        // 99.5% condition costs 0.055 points (×0.9945) and 99.9% sharpness 0.002 (×0.9998).
+        #expect(Array(st.reasons.dropFirst()) == ["Condition 99% (×0.99)", "Sharpness 99% (×1.00)"])
     }
 
     @Test func atTheJadedThresholdHeStillStarts() throws {
@@ -524,7 +601,7 @@ import Testing
 
     @Test func aPlayerDisplacedByYourOverrideIsToldSo() throws {
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.95 }
+        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.97 }
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Rival Striker")]))
         let omission = try #require(lineup.omissions.first)
         #expect(lineup.omissions.count == 1)
@@ -532,7 +609,7 @@ import Testing
         #expect(omission.cause == .displacedByOverride(by: [id("Rival Striker")]))
         #expect(omission.reason == "Left out: you chose Rival Striker for striker")
 
-        // Without the override he starts: his condition factor (0.97) beats the rival's familiarity (0.95).
+        // Without the override he starts: his condition factor (0.967, for 0.33 points) beats the rival's familiarity (0.95).
         let free = try selector.select(request(players))
         #expect(pick(free, .ST_C)?.player == id("Striker"))
 
@@ -839,7 +916,7 @@ import Testing
             #expect(pick.adjustments.isEmpty)
         }
         let playmaker = try #require(pick(lineup, .AM_C))
-        #expect(Array(playmaker.reasons.dropFirst()) == ["Sharpness 75% (×0.92)", "Jadedness 300 (×0.90)"])
+        #expect(Array(playmaker.reasons.dropFirst()) == ["Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
         // Empty lists, and adjustments for someone not in the squad, change nothing.
         #expect(try selector.select(adjusted(base, every: [id("Striker"): [], id("Nobody"): [Adjustment(kind: .development, factor: 0.5, reason: "x")]],
                                              slots: [id("Striker"): [.ST_C: []]])) == lineup)
@@ -920,7 +997,7 @@ import Testing
         let st = try #require(pick(try selector.select(chosen), .ST_C))
         #expect(st.adjustments == [loaned, streak, saved, savedHere])
         #expect(Array(st.reasons.dropFirst()) == [
-            "Condition 90% (×0.94)",
+            "Condition 90% (×0.89)",
             "on loan from Wallingford", "a fourth start in a row", "kept fresher for the cup final", "kept back from striker duty",
             "Chosen by you",
         ])
@@ -931,9 +1008,9 @@ import Testing
         let players = changing("Striker", in: squad()) { $0.condition = 0.90; $0.sharpness = 0.75; $0.jadedness = 300 }
         let projected = try #require(pick(try selector.select(adjusted(request(players), projected: true)), .ST_C))
         #expect(Array(projected.reasons.dropFirst())
-            == ["Projected condition 90% (×0.94)", "Projected sharpness 75% (×0.92)", "Projected jadedness 300 (×0.90)"])
+            == ["Projected condition 90% (×0.89)", "Projected sharpness 75% (×0.90)", "Projected jadedness 300 (×0.90)"])
         let today = try #require(pick(try selector.select(request(players)), .ST_C))
-        #expect(Array(today.reasons.dropFirst()) == ["Condition 90% (×0.94)", "Sharpness 75% (×0.92)", "Jadedness 300 (×0.90)"])
+        #expect(Array(today.reasons.dropFirst()) == ["Condition 90% (×0.89)", "Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
         #expect(projected.value == today.value)
     }
 
@@ -1079,7 +1156,7 @@ import Testing
     }
 
     @Test func heldBackAndUnfitAreBothNamedWhenOnlyBothTogetherDecide() throws {
-        // 90.0 × 0.94 − 5 = 79.6 against the rival's 85.5. Without the cost 84.6; at full fitness 85.0; without both 90.0.
+        // 90.0 × 0.89 − 5 = 75.1 against the rival's 85.5. Without the cost 80.1; at full fitness 85.0; without both 90.0.
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
         let cost = Adjustment(kind: .savedForLater, cost: 5, reason: "Kept fresher for Wealdstone")
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.90 }
@@ -1087,11 +1164,11 @@ import Testing
         let rating = try #require(pick(try selector.select(request(changing("Striker", in: squad(rival)) { _ in })), .ST_C)).rating.value
         #expect(omission.cause == .heldBack([.savedForLater]))
         #expect(omission.reason
-            == "Left out: Kept fresher for Wealdstone; condition 90% lowers him from \(oneDecimal(rating)) to \(oneDecimal(rating * 0.94))")
+            == "Left out: Kept fresher for Wealdstone; condition 90% lowers him from \(oneDecimal(rating)) to \(oneDecimal(rating * 0.89))")
         // Projected, the fitness phrase says so, with no second "Left out: ".
         let projected = try #require(try selector.select(adjusted(request(players), every: [id("Striker"): [cost]], projected: true)).omissions.first)
         #expect(projected.reason
-            == "Left out: Kept fresher for Wealdstone; projected condition 90% lowers him from \(oneDecimal(rating)) to \(oneDecimal(rating * 0.94))")
+            == "Left out: Kept fresher for Wealdstone; projected condition 90% lowers him from \(oneDecimal(rating)) to \(oneDecimal(rating * 0.89))")
     }
 
     @Test func heldBackAndARivalsFavourAreBothNamedWhenOnlyBothTogetherDecide() throws {

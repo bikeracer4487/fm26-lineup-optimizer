@@ -48,7 +48,7 @@ extension LineupSelectorTests {
 
         let worth = try selector.worth(of: try player("Striker", in: req), in: try assignment(.ST_C), req)
         #expect(worth.value < worth.rating.value * 0.9)
-        #expect(worth.working == ["Condition 93% (×0.96)", "Sharpness 94% (×0.98)",
+        #expect(worth.working == ["Condition 93% (×0.92)", "Sharpness 94% (×0.99)",
                                   "Has started the last 2 matches in quick succession (×0.90)"])
 
         var chosen = req
@@ -74,7 +74,7 @@ extension LineupSelectorTests {
         let players = changing("Striker", in: squad()) { $0.condition = 0.90 }
         let req = adjusted(request(players), projected: true)
         let worth = try selector.worth(of: try player("Striker", in: req), in: try assignment(.ST_C), req)
-        #expect(worth.working == ["Projected condition 90% (×0.94)"])
+        #expect(worth.working == ["Projected condition 90% (×0.89)"])
     }
 
     @Test func aPlayerARuleLeavesOutCarriesTheRuleAndWhatHeWouldBeWorthIfChosen() throws {

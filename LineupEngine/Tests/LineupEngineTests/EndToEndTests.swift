@@ -116,37 +116,49 @@ import Testing
         let high = try #require(ordered.firstIndex { $0.importance == .high })
         let strength = plan.fixtures.map { $0.lineup.picks.reduce(0.0) { $0 + $1.rating.value } }
         // The total is of full-fitness ratings, a rough measure: the planner maximises match-day value, not this sum.
-        // Under both profiles the first (low) and the high fixture field the same elevens (Clark at left attacking
-        // midfield and De Silva at right in the first; De Silva at left and Brayden Daniel at right, Clark left out, in
-        // the high one). Only the two wingers' ratings moved under the standard: Clark at left attacking midfield 104.9
-        // to 106.4, Daniel at right 105.1 to 102.6. The high fixture led by 0.2 (Daniel 105.1 against Clark 104.9) and
-        // now trails by 3.8 (106.4 less 102.6). Clark is out of the high fixture because he is short of sharpness, starts
-        // the first for minutes, then stands in goal on 17 November (the club's only goalkeeper is injured), and by
-        // 21 November his fitness puts his value below Daniel's. Every other fixture is under the high one.
-        for (index, total) in strength.enumerated() where index != 0 {
+        // Since the lab's fitness costs (1 December 2026) the high fixture fields the strongest eleven of the plan: Brayden
+        // Daniel in goal (the club's goalkeepers are injured and on loan), De Silva at left attacking midfield and Potter at
+        // right, Clark left out for his fitness. The first (low) fixture puts De Silva in goal, Clark at left attacking
+        // midfield and Potter at right, 2.6 below it. The last fixture fields the high one's eleven again.
+        for (index, total) in strength.enumerated() {
             #expect(strength[high] >= total, "\(ordered[index].id.raw) totals \(total), more than the high fixture's \(strength[high])")
         }
-        #expect(abs(strength[0] - 1101.418) < 0.001 && abs(strength[high] - 1097.591) < 0.001, "\(strength[0]) and \(strength[high])")
+        #expect(abs(strength[0] - 1098.650) < 0.001 && abs(strength[high] - 1101.253) < 0.001, "\(strength[0]) and \(strength[high])")
         #expect(high > 0 && plan.fixtures[0].lineup.picks.contains { $0.slot == .AM_L && $0.name == "Ewan Clark" }
                     && !plan.fixtures[high].lineup.picks.contains { $0.name == "Ewan Clark" })
+        #expect(plan.fixtures[high].lineup.picks.first { $0.slot == .GK }?.name == "Brayden Daniel")
 
-        // Saving players changes no pick before the high fixture on this squad. There must be a fixture before it, or the
-        // loops below check nothing.
+        // Saving players changes picks in both fixtures before the high one on this squad. There must be a fixture before
+        // it, or the loops below check nothing.
         #expect(high > 0)
         let unsaved = try realPlan(savingPlayers: 0).plan
-        func picks(_ plan: Plan, _ index: Int) -> [SlotID: PlayerID] {
-            Dictionary(uniqueKeysWithValues: plan.fixtures[index].lineup.picks.map { ($0.slot, $0.player) })
+        func picks(_ plan: Plan, _ index: Int) -> [SlotID: String] {
+            Dictionary(uniqueKeysWithValues: plan.fixtures[index].lineup.picks.map { ($0.slot, $0.name) })
         }
-        for index in 0..<high { #expect(picks(plan, index) == picks(unsaved, index), "\(ordered[index].id.raw)") }
+        /// The slots whose pick differs, each with the pick saving players and the pick without.
+        func moved(_ index: Int) -> [SlotID: [String]] {
+            let saved = picks(plan, index), not = picks(unsaved, index)
+            return Dictionary(uniqueKeysWithValues: Set(saved.keys).union(not.keys).compactMap { slot in
+                saved[slot] == not[slot] ? nil : (slot, [saved[slot] ?? "nobody", not[slot] ?? "nobody"])
+            })
+        }
+        // In the low fixture De Silva goes in goal, where a start costs him nothing for the next, instead of right
+        // attacking midfield; Potter, outside the first eleven, takes that place and Bloom drops out.
+        #expect(moved(0) == [.GK: ["Dillon De Silva", "Keegan Bloom"], .AM_R: ["Alfie Potter", "Dillon De Silva"]])
+        // The medium fixture follows from a different low one: Potter in goal, Nelson at left back, Bloom at right back
+        // and De Silva at left attacking midfield, where without saving De Silva kept goal, Humphries left back, Nelson
+        // right back and Potter left attacking midfield.
+        #expect(moved(1) == [.GK: ["Alfie Potter", "Dillon De Silva"], .D_L: ["Deago Nelson", "Evan Humphries"],
+                             .D_R: ["Keegan Bloom", "Deago Nelson"], .AM_L: ["Dillon De Silva", "Alfie Potter"]])
 
-        // Why: the first team is at 49 to 59% sharpness, the U21 players at 69 to 73%. Before the high fixture, for every player in the first eleven
-        // (the same for every fixture: one tactic), in any slot, starting gains more sharpness by each later fixture that
-        // weighs more than today than it costs in condition, so he is fitter there than if he rested. Saving him would
-        // lose nothing, so no saving cost is put on anyone, and the plans are the same. The one exception is the
-        // outfield player who stands in goal in the first eleven, the club's one goalkeeper being injured: Brayden Daniel
-        // of the U21s, since a goalkeeper is rated on Agility and Reflexes first. At the four slots that load a player
-        // most he is a shade fitter rested for the next heavier fixture, and the saving rule puts a cost on him there
-        // that is under 0.02 of a rating point, the size of his advantage in goal, and changes no pick.
+        // Why: the first team is at 49 to 59% sharpness, the U21 players at 69 to 73%. Condition costs more than sharpness
+        // in the lab's measures (95% costs 0.55 attribute points, and 50% to 60% sharpness 0.4), so three days after a
+        // start (the low fixture to the medium one) nearly every player in the first eleven (the same for every fixture:
+        // one tactic) is fitter rested than started, at every outfield slot: everyone but Brayden Daniel, the stand-in in
+        // goal, at the two centre-back slots. In goal a start loads a player too little to cost him. Four days after a
+        // start (the medium fixture to the high one) it is so for four of them at some slots; seven days and more after, a
+        // start always leaves a player fitter, for the sharpness it gives him. The saving rule puts a cost on exactly the
+        // starts that leave a first-eleven player less fit for a heavier fixture, and on nobody else.
         let parameters = EngineParameters.fm27
         let catalog = try RoleCatalog.fm27()
         let intensity = PlanSettings.standard.trainingIntensity
@@ -157,15 +169,18 @@ import Testing
         let byID = Dictionary(uniqueKeysWithValues: book.allPlayers.map { ($0.id, $0) })
         let standIn = try #require(tiers.first[.GK].flatMap { byID[$0] })
         #expect(standIn.name == "Brayden Daniel" && standIn.familiarity[.goalkeeper] == 1)
-        var fitterRested: Set<String> = []
+        // The scale the planner measured for the fixtures' tactic.
+        let scale = try #require(plan.fixtures[high].selection.pointScale)
         let weights = parameters.importanceWeights.value
         func product(_ f: ProjectedFitness) -> Double {
             FitnessModel.factors(condition: f.condition, sharpness: f.sharpness, jadedness: Int(f.jadedness.rounded()),
-                                 parameters: parameters).product
+                                 scale: scale, parameters: parameters).product
         }
+        var fitterRested: [FixtureID: Set<String>] = [:]
         for index in 0..<high {
             let fixture = ordered[index]
             let later = ordered[(index + 1)...]
+            var rested: Set<String> = []
             for heavier in later where weights[heavier.importance]! > weights[fixture.importance]! {
                 let gap = fixture.date.days(to: heavier.date)
                 for id in tiers.first.values.sorted(by: { $0.key < $1.key }) {
@@ -177,27 +192,32 @@ import Testing
                                                                       parameters: parameters)
                         let play = try FitnessProjection.afterDays(gap, played, player: player, intensity: intensity,
                                                                    parameters: parameters)
-                        if product(play) <= product(rest) { fitterRested.insert("\(player.name) at \(assignment.slot.rawValue)") }
-                        #expect(product(play) > product(rest) || player.id == standIn.id,
-                                "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw), for \(heavier.id.raw)")
+                        if product(play) <= product(rest) { rested.insert("\(player.name) at \(assignment.slot.rawValue)") }
                     }
                 }
             }
+            fitterRested[fixture.id] = rested
             for player in book.allPlayers.sorted(by: { $0.id.key < $1.id.key }) {
                 let today = try #require(plan.fixtures[index].fitness[player.id])
                 for assignment in assignments {
                     let cost = try SavingPlayers.adjustment(
                         for: player, fitness: today, position: assignment.ipPosition, today: fixture,
-                        later: later.map { LaterFixture(fixture: $0, tiers: tiers) }, settings: .standard, parameters: parameters)
-                    if fitterRested.contains("\(player.name) at \(assignment.slot.rawValue)") {
-                        #expect((cost?.cost ?? 0) < 0.02, "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw)")
-                    } else {
-                        #expect(cost == nil, "\(player.name) at \(assignment.slot.rawValue) in \(fixture.id.raw)")
-                    }
+                        later: later.map { LaterFixture(fixture: $0, tiers: tiers, scale: scale) }, settings: .standard,
+                        parameters: parameters)
+                    let key = "\(player.name) at \(assignment.slot.rawValue)"
+                    #expect((cost.map { $0.cost > 0 } ?? false) == rested.contains(key), "\(key) in \(fixture.id.raw)")
                 }
             }
         }
-        #expect(fitterRested == ["Brayden Daniel at D_L", "Brayden Daniel at D_R", "Brayden Daniel at DM_L", "Brayden Daniel at DM_R"])
+        let firstEleven = tiers.first.values.compactMap { byID[$0]?.name }
+        let outfield = assignments.map(\.slot).filter { $0 != .GK }
+        func at(_ names: [String], _ slots: [SlotID]) -> Set<String> {
+            Set(names.flatMap { name in slots.map { "\(name) at \($0.rawValue)" } })
+        }
+        #expect(firstEleven.count == 11)
+        #expect(fitterRested[ordered[0].id] == at(firstEleven, outfield).subtracting(at(["Brayden Daniel"], [.D_CL, .D_CR])))
+        #expect(fitterRested[ordered[1].id] == at(["Brayden Daniel", "Dillon De Silva"], outfield.filter { $0 != .D_CL && $0 != .D_CR })
+            .union(at(["Ewan Clark", "Tyrone Marsh"], [.D_L, .D_R, .DM_L, .DM_R])))
     }
 
     @Test func aRunOfStartsFollowsThePlayerInTheRealPlan() throws {

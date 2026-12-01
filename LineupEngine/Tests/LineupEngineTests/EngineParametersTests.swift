@@ -32,17 +32,18 @@ import Testing
         #expect(p.source.contains("rating_calculator.py") && p.source.contains("calculate_role_score"))
     }
 
-    @Test func fitnessStepsAndFloorCiteTheFilesTheyCameFrom() {
+    @Test func theFitnessCostsThresholdAndFloorCiteWhereTheyCameFrom() {
         let p = EngineParameters.fm27
-        #expect(p.jadednessSteps.source.contains("fm27-jadedness-and-holidays.md") && p.jadednessSteps.source.contains("JADEDNESS_MULTIPLIERS"))
-        #expect(p.jadednessAbove.source.contains("scoring_parameters.py") && p.jadednessAbove.source.contains("JADEDNESS_MULTIPLIERS"))
+        #expect(p.jadednessCost.source.contains("FM27 Match Lab, Study 32") && p.jadednessCost.source.contains("fm27-jadedness-in-a-match.md"))
+        #expect(p.jadedThreshold.source.contains("FM27 Match Lab, Study 32, found no cost in a match up to 400"))
+        #expect(p.jadedThreshold.evidence == .fm27Observation)
         #expect(p.conditionFloor.source.contains("fm_match_ready_selector.py"))
         #expect(p.conditionFloor.source.contains("docs/Research/physical-condition-claude.md"))
-        for source in [p.jadednessSteps.source, p.jadednessAbove.source, p.conditionFloor.source] {
+        for source in [p.jadednessCost.source, p.jadedThreshold.source, p.conditionFloor.source] {
             #expect(!source.contains("rating_calculator.py"), "\(source)")
         }
-        #expect(p.jadednessSteps.evidence == .derived)
-        #expect([p.jadednessAbove.evidence, p.conditionFloor.evidence].allSatisfy { $0 == .carriedOverFM26 })
+        #expect(p.jadednessCost.evidence == .fm27Measured)
+        #expect(p.conditionFloor.evidence == .carriedOverFM26)
     }
 
     @Test func familiarityStepsAreDescendingAndLabelled() {
@@ -71,6 +72,23 @@ import Testing
         #expect(found.contains { $0.contains("conditionRecoveryPerDay is empty") })
         #expect(found.contains { $0.contains("sharpnessGainTaper is empty") })
         #expect(found.contains { $0.contains("trainingIntensityRecovery") && $0.contains("high") })
+    }
+
+    @Test func theCostCurvesAreListedWithEvidenceAndSource() {
+        let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
+        for name in ["conditionCost", "conditionCostUntested", "sharpnessCost", "sharpnessCostUntested", "jadednessCost"] {
+            #expect(listed[name] != nil, "\(name) is not listed")
+            #expect(!(listed[name]?.source.isEmpty ?? true), "\(name) has no source")
+        }
+        for (name, document) in [("conditionCost", "fm27-condition-and-sharpness-per-player"),
+                                 ("sharpnessCost", "fm27-condition-and-sharpness-per-player"),
+                                 ("jadednessCost", "fm27-jadedness-in-a-match")] {
+            #expect(listed[name]?.evidence == .fm27Measured)
+            #expect(listed[name]?.source.contains("FM27 Match Lab") == true)
+            #expect(listed[name]?.source.contains(document) == true)
+        }
+        #expect(listed["conditionCostUntested"]?.evidence == .derived)
+        #expect(listed["sharpnessCostUntested"]?.evidence == .derived)
     }
 
     @Test func theImportanceRuleParametersAreListedWithEvidenceAndSource() {

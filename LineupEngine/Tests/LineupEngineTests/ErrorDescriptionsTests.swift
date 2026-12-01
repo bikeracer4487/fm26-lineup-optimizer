@@ -206,8 +206,8 @@ import Testing
     }
 
     @Test func badParametersListEveryProblem() {
-        let text = ErrorDescriptions.describe(PlanError.badParameters(["conditionCurve is empty", "jadednessSteps is empty"]))
-        #expect(text == "The engine's parameters cannot be used: conditionCurve is empty; jadednessSteps is empty.")
+        let text = ErrorDescriptions.describe(PlanError.badParameters(["conditionCost is empty", "jadednessCost is empty"]))
+        #expect(text == "The engine's parameters cannot be used: conditionCost is empty; jadednessCost is empty.")
         expectPlain(text)
     }
 

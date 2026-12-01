@@ -36,11 +36,13 @@ import Testing
                 importance: importance, tactic: tactic)
     }
 
+    /// A later fixture whose fitness factors are read on `scale`: by default a tenth of the rating for each attribute
+    /// point, so the arithmetic stays plain.
     func later(_ id: String, _ importance: Importance, inDays days: Int, opponent: String? = nil,
-               tiers: SquadTiers? = nil, rejected: Set<PlayerID> = []) -> LaterFixture {
+               tiers: SquadTiers? = nil, rejected: Set<PlayerID> = [], scale: PointScale = .tenth) -> LaterFixture {
         var later = fixture(id, importance, inDays: days, opponent: opponent)
         later.rejected = rejected
-        return LaterFixture(fixture: later, tiers: tiers ?? self.tiers)
+        return LaterFixture(fixture: later, tiers: tiers ?? self.tiers, scale: scale)
     }
 
     func adjustment(_ player: Player, at slot: SlotID, today importance: Importance, _ later: [LaterFixture],
@@ -54,11 +56,11 @@ import Testing
     /// Worked by hand: his rating in his slot times the fall in the product of his fitness factors at a fixture
     /// `days` ahead, and his advantage there. No risk rules and no cap.
     func byHand(_ player: Player, at slot: SlotID, days: Int, tiers: SquadTiers? = nil,
-                intensity: TrainingIntensity = .medium) throws -> (ratingTimesDrop: Double, advantage: Double) {
+                intensity: TrainingIntensity = .medium, scale: PointScale = .tenth) throws -> (ratingTimesDrop: Double, advantage: Double) {
         let t = tiers ?? self.tiers
         func product(_ f: ProjectedFitness) -> Double {
             FitnessModel.factors(condition: f.condition, sharpness: f.sharpness, jadedness: Int(f.jadedness.rounded()),
-                                 parameters: parameters).product
+                                 scale: scale, parameters: parameters).product
         }
         let now = ProjectedFitness(player)
         let rest = try FitnessProjection.afterDays(days, now, player: player, intensity: intensity, parameters: parameters)
@@ -91,6 +93,21 @@ import Testing
         let medium = try #require(try adjustment(p, at: .ST_C, today: .medium, [later("big", .high, inDays: 3)]))
         #expect(abs(low.cost - hand.ratingTimesDrop * 3.75) < 1e-9)
         #expect(abs(medium.cost - hand.ratingTimesDrop * 2) < 1e-9)
+    }
+
+    @Test func theSavingRuleReadsTheLaterFixturesScale() throws {
+        let p = player(.ST_C)
+        let milder = PointScale(shares: [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65])
+        let onTenth = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3, scale: .tenth)]))
+        let onMilder = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3, scale: milder)]))
+        #expect(onTenth.cost != onMilder.cost)
+        // Each worked by hand on its own scale; a twentieth of the rating for each point costs less than a tenth.
+        let tenth = try byHand(p, at: .ST_C, days: 3, scale: .tenth)
+        let twentieth = try byHand(p, at: .ST_C, days: 3, scale: milder)
+        try #require(tenth.ratingTimesDrop < tenth.advantage)
+        #expect(abs(onTenth.cost - tenth.ratingTimesDrop * 3.75) < 1e-9)
+        #expect(abs(onMilder.cost - twentieth.ratingTimesDrop * 3.75) < 1e-9)
+        #expect(onMilder.cost < onTenth.cost)
     }
 
     @Test func theLossIsNeverMoreThanHisAdvantage() throws {

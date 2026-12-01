@@ -168,7 +168,8 @@ import Testing
 
     @Test func checksRunInOrderSettingsParametersPlayersFixtureIDsDates() throws {
         var broken = EngineParameters.fm27
-        broken.conditionCurve = Parameter([], .derived, source: "test")
+        broken.conditionCost = Parameter([], .derived, source: "test")
+        broken.conditionCostUntested = Parameter([], .derived, source: "test")
         let brokenPlanner = Planner(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.standard(), parameters: broken)
         let badSettings = PlanSettings(horizon: 0)
         let twins = squad + [squad[0]]
@@ -178,7 +179,7 @@ import Testing
         #expect(throws: PlanError.badSettings(badSettings.problems())) {
             try brokenPlanner.plan(request(repeated, players: twins, asOf: 0, settings: badSettings))
         }
-        #expect(throws: PlanError.badParameters(["conditionCurve is empty"])) {
+        #expect(throws: PlanError.badParameters(["conditionCost is empty"])) {
             try brokenPlanner.plan(request(repeated, players: twins))
         }
         #expect(throws: DuplicatePlayerError.self) { try planner.plan(request(repeated, players: twins)) }
@@ -186,6 +187,59 @@ import Testing
         #expect(throws: PlanError.fixtureBeforeSnapshot(FixtureID("a"), date: day(-1), asOf: day(0))) {
             try planner.plan(request(badDates))
         }
+    }
+
+    // MARK: - The point scale
+
+    /// The squad with attributes that are not all one value, so that two tactics' roles weigh them differently.
+    func unevenSquad() -> [Player] {
+        squad.map { player in
+            var player = player
+            for (attribute, value) in [(Attribute.pace, 20), (.acceleration, 20), (.heading, 5), (.finishing, 6), (.passing, 18)] {
+                player.attributes[attribute] = value
+            }
+            return player
+        }
+    }
+
+    /// The sample tactic with wingers and a target forward in possession.
+    func secondTactic() -> Tactic {
+        var second = tactic
+        second.name = "Sample 4-2-3-1, wingers and a target forward"
+        second.inPossession[.AM_L] = "Winger"
+        second.inPossession[.AM_R] = "Winger"
+        second.inPossession[.ST_C] = "Target Forward"
+        return second
+    }
+
+    func measuredScale(_ tactic: Tactic, _ players: [Player]) throws -> PointScale {
+        try LineupSelector(catalog: RoleCatalog.fm27(), profile: RatingProfile.standard(), parameters: .fm27)
+            .pointScale(tactic: tactic, players: players, ownClub: "Oxford City", depth: FitnessModel.scaleDepth(for: .fm27))
+    }
+
+    @Test func everyFixtureOfATacticCarriesThatTacticsScale() throws {
+        let players = unevenSquad()
+        let second = secondTactic()
+        var third = fixture("c", day: 8)
+        third.tactic = second
+        let plan = try planner.plan(request([fixture("a", day: 1), fixture("b", day: 4), third], players: players))
+        try #require(plan.fixtures.count == 3)
+        let first = try measuredScale(tactic, players)
+        let other = try measuredScale(second, players)
+        try #require(first != other)
+        #expect(plan.fixtures[0].selection.pointScale == first)
+        #expect(plan.fixtures[1].selection.pointScale == first)
+        #expect(plan.fixtures[2].selection.pointScale == other)
+    }
+
+    @Test func theScaleIsMeasuredOnTheSquadAsImportedNotAsProjected() throws {
+        let fixtures = [fixture("a", day: 1), fixture("b", day: 3), fixture("c", day: 5)]
+        let plan = try planner.plan(request(fixtures, players: unevenSquad()))
+        let first = try #require(plan.fixtures.first)
+        let last = try #require(plan.fixtures.last)
+        try #require(first.fitness != last.fitness)
+        #expect(last.selection.pointScale == first.selection.pointScale)
+        #expect(first.selection.pointScale == (try measuredScale(tactic, unevenSquad())))
     }
 
     // MARK: - Which fixtures, in which order
@@ -301,7 +355,7 @@ import Testing
         // 7 rest days from 401 at 20 a day is 261; a fractional rate would give a fraction.
         var params = EngineParameters.fm27
         params.jadednessRecoveryPerDay = Parameter(20.4, .derived, source: "test")
-        params.jadednessSteps = EngineParameters.withAMarkDownFrom200.jadednessSteps  // a factor under 1 at 258
+        params.jadednessCost = EngineParameters.withAMarkDownFrom200.jadednessCost  // a cost above 0 at 258: 0.58 points
         let custom = Planner(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.standard(), parameters: params)
         let players = changing(.AM_C, in: try PlannerFixture.squad(first: 14, second: 6)) { $0.jadedness = 401 }
         let plan = try custom.plan(request([fixture("a", day: 7)], players: players))
@@ -309,7 +363,9 @@ import Testing
         #expect(abs(projected - (401 - 7 * 20.4)) < 1e-9)
         let am = try #require(pick(plan.fixtures[0], .AM_C))
         #expect(am.player == id(.AM_C))
-        #expect(am.reasons.contains("Projected jadedness \(Int(projected.rounded())) (×0.90)"))
+        let scale = try #require(plan.fixtures[0].selection.pointScale)
+        #expect(abs(am.fitness.jadedness - scale.factor(pointsLower: 0.58)) < 1e-12)
+        #expect(am.reasons.contains("Projected jadedness \(Int(projected.rounded())) (×0.97)"), "\(am.reasons)")
     }
 
     // MARK: - The manager's choices
