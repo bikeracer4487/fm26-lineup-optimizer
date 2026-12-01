@@ -767,7 +767,7 @@ Small faults:
 - No command of the command line prints the game-plan advice, so there the venue is only carried on the fixture.
 - Several implementers wrote tests alongside the code and recorded no failing run first (Tasks 2, 6, 7, 8, 9 and 13).
 
-Left by the whole-branch review (1 December 2026):
+Left by the whole-branch review (30 November 2026):
 
 1. Two more rules still read a young player's potential and not his ceiling: Training's learnability (room to grow) and Player Removal's "Aged 24 with little room to grow", which can sit beside Contracts' "His growth has stalled" for a 24-year-old.
 2. A stalled 24-year-old shows the stall on Contracts but not on Player Removal: the stall is judged up to 24, and Player Removal's Young players part goes up to 23.
@@ -775,3 +775,8 @@ Left by the whole-branch review (1 December 2026):
 4. If the league-points figure cannot be worked out for one player, the whole Contracts or Scouting list fails rather than that row; every attribute it reads is one the rating already requires, so it cannot happen with a paste the rating accepts. Two "cannot happen" cases there stop the app rather than give an error sentence.
 5. The command line's comparison of two profiles leaves out without a word a player who can play no slot under one of them, and its unknown-venue error has no automated test.
 6. Small test gaps left: no case of an untested in-possession position with a tested out-of-possession one for the figure; the stall rule's rounding tolerance is not pinned by a test; the tie to the lower cap at a half score is not tested.
+
+Left by the re-review of those fixes (30 November 2026):
+
+1. On Contracts, a second choice gets no league-points line when the first choice at his slot is out of position there (familiarity under 10), since Depth does not list such a first choice among the slot's players. A missing line, not a wrong one.
+2. One stall test's name, "one old reading and nothing since", no longer fits its first case, which now has a reading on the day it is judged.
