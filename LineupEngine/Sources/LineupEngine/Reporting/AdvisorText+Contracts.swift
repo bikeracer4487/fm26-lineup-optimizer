@@ -97,6 +97,29 @@ extension AdvisorText {
         }
     }
 
+    /// What a new contract does to a young player's growth tier; empty for a player with no roll. Opens "A new contract
+    /// rolls his growth tier again on the day it starts (carried over from FM24).", says what that holds for him by his
+    /// trend (a chance of a higher ceiling when he has stalled, a risk when he is growing, neither claim when there are
+    /// too few readings), then that the best time is when his morale is high and, when his Leadership allows, that
+    /// captaincy first helps.
+    public static func tierRollLines(_ entry: ContractEntry) -> [String] {
+        guard let roll = entry.tierRoll else { return [] }
+        var lines = ["A new contract rolls his growth tier again on the day it starts (carried over from FM24)."]
+        switch roll {
+        case .stalled:
+            lines.append("His growth has stalled, so a new roll is a chance of a higher ceiling.")
+        case .growing(let points, let since):
+            lines.append("He is growing (\(points) \(points == 1 ? "point" : "points") since \(fullDay(since))), so a new "
+                         + "roll is a risk: it can lower his ceiling as well as raise it.")
+        case .unknown:
+            lines.append("It can raise or lower his ceiling; there are too few readings to say which he has more to "
+                         + "gain or lose from.")
+        }
+        lines.append("The best time is when his morale is high.")
+        if entry.canGainFromCaptaincy { lines.append("Making him captain or vice-captain first also helps.") }
+        return lines
+    }
+
     /// Where he stands. In neither eleven it names Player Removal's action, unless one of his reasons already says what
     /// Player Removal advises.
     public static func standingLine(_ entry: ContractEntry) -> String {

@@ -1235,11 +1235,12 @@ public struct EngineParameters: Sendable {
             growthRules: Parameter(
                 GrowthRules(caps: [0.70, 0.75, 0.85, 0.95, 1.00], tierChances: GrowthRules.tierTable,
                             neutralFacilities: 10, stallDays: 183, stallWithinPoints: 2, stallUpToAge: 24,
-                            abilityKeptDays: 400),
+                            abilityKeptDays: 400, captaincyLeadership: 9),
                 .derived,
                 source: "the caps are FM27, read from save files by caiograco; the tier table and the score it is rolled "
                     + "on are carried over from FM24 and a video (docs/Research/fm27-progression-tier-ca-cap.md, "
-                    + "section 2); the stall's six months (183 days), two points and age of 24, the neutral level of "
+                    + "section 2, which also gives captaincyLeadership, the Leadership of 9 from which captaincy adds to the roll's score, "
+                    + "carried over from FM24); the stall's six months (183 days), two points and age of 24, the neutral level of "
                     + "facilities and the 400 days a reading is kept are this tool's estimate, with no test behind them"),
             offerRules: Parameter(
                 OfferRules(saleLine: 1.0, loanLinePerWeek: 1.0 / 192, counterStep: 1.2, nextFeePercent: 20,

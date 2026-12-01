@@ -71,6 +71,12 @@ public struct ContractEntry: Equatable, Sendable {
     public let reasons: [ContractReason]
     /// The owner chose "Renew anyway" and the tool does not recommend him.
     public let isWanted: Bool
+    /// What a new contract's roll of his growth tier holds for him: his growth trend for a player of `stallUpToAge` or
+    /// under (`.unknown` with no trend), nil for an older one. It sorts nothing and moves no player between lists.
+    public let tierRoll: GrowthTrend?
+    /// His Leadership is `captaincyLeadership` or more, so captaincy before the roll can raise its score; false for a
+    /// player with no `tierRoll`.
+    public let canGainFromCaptaincy: Bool
 }
 
 public struct ContractsReport: Equatable, Sendable {
@@ -127,6 +133,7 @@ public enum Contracts {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
         let rules = parameters.wageRangeRules.value
+        let growthRules = parameters.growthRules.value
         let adviceByID = Dictionary(removal.advice.map { ($0.player, $0) }, uniquingKeysWith: { first, _ in first })
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         let assignments = try tactic.assignments(catalog: catalog)
@@ -199,12 +206,22 @@ public enum Contracts {
                                   // Advised to go only by Player Removal's own advice on him.
                                   advisedTo: removal.advisedToLeave.contains(player.id) ? advice?.action : nil,
                                   worth: worth, hasStandard: hasStandard, standing: standing, need: advice?.neededAt)
+            var tierRoll: GrowthTrend?
+            var canGainFromCaptaincy = false
+            if player.age <= growthRules.stallUpToAge {
+                tierRoll = growth.trends[player.id] ?? .unknown
+                guard let leadership = player.attributes[.leadership] else {
+                    throw RatingError.missingAttribute(player: player.name, attribute: .leadership)
+                }
+                canGainFromCaptaincy = leadership >= growthRules.captaincyLeadership
+            }
             let ends = player.contractEnds
             let entry = ContractEntry(
                 player: player.id, name: player.name, part: part, ends: ends,
                 approachableFrom: part == .lastYear ? ends?.adding(months: -rules.approachMonths) : nil,
                 standing: standing, action: action, tier: tier, slot: slot, presentWagePerWeek: player.wagePerWeek,
-                worth: worth, results: results, reasons: reasons, isWanted: !reasons.isEmpty && wanted.contains(player.id))
+                worth: worth, results: results, reasons: reasons, isWanted: !reasons.isEmpty && wanted.contains(player.id),
+                tierRoll: tierRoll, canGainFromCaptaincy: canGainFromCaptaincy)
             kept.append((entry, player.monthsLeft, index))
         }
 

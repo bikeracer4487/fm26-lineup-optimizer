@@ -185,6 +185,7 @@ private struct ContractRowView: View {
                 if let results = row.resultsLine {
                     InkLines(lines: [results])
                 }
+                InkLines(lines: row.tierRollLines)
                 InkLines(lines: row.guideLines)
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
                     FieldLabel(text: row.figureLabel)

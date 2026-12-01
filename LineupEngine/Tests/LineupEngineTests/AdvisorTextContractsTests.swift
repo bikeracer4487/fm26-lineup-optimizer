@@ -17,10 +17,40 @@ import Testing
     var paid: PaidRange { PaidRange(lowerQuartile: week(2786), highest: week(3905), count: 6) }
 
     func entry(part: ContractPart = .lastYear, standing: ContractStanding, action: RemovalAction? = nil,
-               approachableFrom: Day? = nil, reasons: [ContractReason] = []) -> ContractEntry {
+               approachableFrom: Day? = nil, reasons: [ContractReason] = [], tierRoll: GrowthTrend? = nil,
+               canGainFromCaptaincy: Bool = false) -> ContractEntry {
         ContractEntry(player: PlayerID(key: "a"), name: "A", part: part, ends: nil, approachableFrom: approachableFrom,
                       standing: standing, action: action, tier: .neither, slot: nil, presentWagePerWeek: 0, worth: nil, results: nil,
-                      reasons: reasons, isWanted: false)
+                      reasons: reasons, isWanted: false, tierRoll: tierRoll, canGainFromCaptaincy: canGainFromCaptaincy)
+    }
+
+    let opening = "A new contract rolls his growth tier again on the day it starts (carried over from FM24)."
+    let morale = "The best time is when his morale is high."
+    let captaincy = "Making him captain or vice-captain first also helps."
+
+    @Test func aStalledPlayersTierRollLines() {
+        let stall = GrowthStall(capShare: 0.75, isAtCap: true, since: Day(iso: "2026-05-01")!)
+        #expect(AdvisorText.tierRollLines(entry(standing: .neither, tierRoll: .stalled(stall)))
+                == [opening, "His growth has stalled, so a new roll is a chance of a higher ceiling.", morale])
+    }
+
+    @Test func aGrowingPlayersTierRollLinesAndTheCaptaincyLine() {
+        let growing = GrowthTrend.growing(points: 3, since: Day(iso: "2026-05-01")!)
+        let risk = "He is growing (3 points since 1 May 2026), so a new roll is a risk: it can lower his ceiling as well as raise it."
+        #expect(AdvisorText.tierRollLines(entry(standing: .neither, tierRoll: growing, canGainFromCaptaincy: true))
+                == [opening, risk, morale, captaincy])
+        let one = GrowthTrend.growing(points: 1, since: Day(iso: "2026-05-01")!)
+        #expect(AdvisorText.tierRollLines(entry(standing: .neither, tierRoll: one))[1]
+                == "He is growing (1 point since 1 May 2026), so a new roll is a risk: it can lower his ceiling as well as raise it.")
+    }
+
+    @Test func anUnknownTrendMakesNeitherClaim() {
+        #expect(AdvisorText.tierRollLines(entry(standing: .neither, tierRoll: .unknown))
+                == [opening, "It can raise or lower his ceiling; there are too few readings to say which he has more to gain or lose from.", morale])
+    }
+
+    @Test func noRollGivesNoLines() {
+        #expect(AdvisorText.tierRollLines(entry(standing: .neither, canGainFromCaptaincy: true)).isEmpty)
     }
 
     @Test func theFigureOnAnEntryReadsNextBestForAFirstChoice() {

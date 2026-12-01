@@ -81,14 +81,15 @@ import Testing
     func report(_ players: [Player], marks: [PlayerID: SaleMark] = [:], dismissed: Set<PlayerID> = [],
                 wanted: Set<PlayerID> = [], keepingAll: Bool = true, leaving: Set<PlayerID> = [],
                 removal given: RemovalReport? = nil, today: Day? = nil,
-                parameters: EngineParameters? = nil) throws -> ContractsReport {
+                parameters: EngineParameters? = nil, growth: GrowthContext = .unknown) throws -> ContractsReport {
         var r = try given ?? removal(players)
         if keepingAll { r.advisedToLeave = [] }
         r.advisedToLeave.formUnion(leaving)
         return try Contracts.report(players: players, ownClub: ownClub, marks: marks, removal: r,
                                     elevens: try elevens(players), depth: try depth(players), tactic: tactic,
                                     dismissed: dismissed, wanted: wanted, today: today ?? self.today,
-                                    catalog: catalog, profile: profile, parameters: parameters ?? self.parameters)
+                                    catalog: catalog, profile: profile, parameters: parameters ?? self.parameters,
+                                    growth: growth)
     }
 
     /// Player Removal's report with `id`'s advice needed at `need` in place of its own.
@@ -202,9 +203,100 @@ import Testing
         }
         #expect(r.dismissed.map(\.player) == [id(.GK, "first")])
         #expect(try #require(r.dismissed.first).results?.isGoalkeeperSlot == true)
-        // The same lists as with every figure taken away.
-        let bare = r.listed.map(\.player) + r.notRecommended.map(\.player) + r.dismissed.map(\.player)
-        #expect(bare == everyone(r))
+        // The same lists, in the same order, as with every figure taken away.
+        var emptied = parameters
+        emptied.resultsWorthRules = Parameter(ResultsWorthRules(pointsPerLevel: [:]), .derived, source: "test")
+        let bare = try report(players, dismissed: [id(.GK, "first")], parameters: emptied)
+        #expect(bare.listed.allSatisfy { $0.results == nil || $0.results?.figure == .notMeasured })
+        #expect(r.listed.map(\.player) == bare.listed.map(\.player))
+        #expect(r.notRecommended.map(\.player) == bare.notRecommended.map(\.player))
+        #expect(r.dismissed.map(\.player) == bare.dismissed.map(\.player))
+        #expect(!r.listed.isEmpty && !r.notRecommended.isEmpty)
+    }
+
+    // MARK: A new contract rolls a young player's tier again
+
+    func stalled(_ since: String = "2026-05-01") -> GrowthTrend {
+        .stalled(GrowthStall(capShare: 0.75, isAtCap: true, since: day(since)))
+    }
+
+    @Test func aPlayerOf24OrUnderCarriesHisTrendAndOlderPlayersNone() throws {
+        let trends: [PlayerID: GrowthTrend] = [PlayerID(key: "stalled"): stalled(),
+                                               PlayerID(key: "growing"): .growing(points: 3, since: day("2026-05-01"))]
+        let young = ["stalled": 20, "growing": 22, "none": 24, "older": 25].map { key, age in
+            player(key, age: age) { $0.id = PlayerID(key: key) }
+        }
+        let r = try report(try squad(young), growth: GrowthContext(trainingFacilities: nil, trends: trends))
+        let entries = Dictionary(uniqueKeysWithValues: (r.listed + r.notRecommended + r.dismissed).map { ($0.player.key, $0) })
+        #expect(entries["stalled"]?.tierRoll == stalled())
+        #expect(entries["growing"]?.tierRoll == .growing(points: 3, since: day("2026-05-01")))
+        #expect(entries["none"]?.tierRoll == .unknown)
+        #expect(try #require(entries["older"]).tierRoll == nil)
+    }
+
+    @Test func theAgeLimitIsTheStallRulesNotALiteral() throws {
+        var changed = parameters
+        var rules = changed.growthRules.value
+        rules.stallUpToAge = 26
+        changed.growthRules = Parameter(rules, .derived, source: "test")
+        let players = try squad([player("Twenty-six", age: 26) { $0.id = PlayerID(key: "t26") },
+                                 player("Twenty-seven", age: 27) { $0.id = PlayerID(key: "t27") }])
+        let r = try report(players, parameters: changed)
+        let entries = Dictionary(uniqueKeysWithValues: (r.listed + r.notRecommended + r.dismissed).map { ($0.player.key, $0) })
+        #expect(entries["t26"]?.tierRoll == .unknown)
+        #expect(try #require(entries["t27"]).tierRoll == nil)
+    }
+
+    @Test func leadershipOfNineOrMoreCanGainFromCaptaincy() throws {
+        let players = try squad([player("Nine", age: 20) { $0.id = PlayerID(key: "nine"); $0.attributes[.leadership] = 9 },
+                                 player("Eight", age: 20) { $0.id = PlayerID(key: "eight"); $0.attributes[.leadership] = 8 },
+                                 player("Old", age: 30) { $0.id = PlayerID(key: "old"); $0.attributes[.leadership] = 15 }])
+        let r = try report(players)
+        let entries = Dictionary(uniqueKeysWithValues: (r.listed + r.notRecommended + r.dismissed).map { ($0.player.key, $0) })
+        #expect(try #require(entries["nine"]).canGainFromCaptaincy)
+        #expect(try !#require(entries["eight"]).canGainFromCaptaincy)
+        // An older player has no roll to improve, so no captaincy to gain from.
+        #expect(try !#require(entries["old"]).canGainFromCaptaincy)
+    }
+
+    @Test func theLeadershipLineIsATunableNumber() throws {
+        var changed = parameters
+        var rules = changed.growthRules.value
+        rules.captaincyLeadership = 12
+        changed.growthRules = Parameter(rules, .derived, source: "test")
+        let players = try squad([player("Ten", age: 20) { $0.id = PlayerID(key: "ten"); $0.attributes[.leadership] = 10 }])
+        let r = try report(players, parameters: changed)
+        #expect(try !#require((r.listed + r.notRecommended).first { $0.player.key == "ten" }).canGainFromCaptaincy)
+    }
+
+    @Test func aYoungPlayerWithNoLeadershipIsAnErrorNamingHimAndTheColumn() throws {
+        let players = try squad([player("No Leader", age: 20) { $0.attributes[.leadership] = nil }])
+        do {
+            _ = try report(players)
+            Issue.record("a young player with no Leadership is an error")
+        } catch let error as RatingError {
+            #expect(error == .missingAttribute(player: "No Leader", attribute: .leadership))
+        }
+        // An older player's missing Leadership is never read.
+        let old = try squad([player("Old Leader", age: 30) { $0.attributes[.leadership] = nil }])
+        _ = try report(old)
+    }
+
+    @Test func theTierRollLinesMoveNobodyBetweenListsOrReorderThem() throws {
+        let players = try squad(changing: [id(.ST_C, "first"): { $0.monthsLeft = 10; $0.age = 21 },
+                                           id(.ST_C, "second"): { $0.monthsLeft = 4; $0.age = 19 },
+                                           id(.AM_C, "first"): { $0.monthsLeft = 8; $0.age = 23 },
+                                           id(.GK, "first"): { $0.monthsLeft = 11 }])
+        let context = GrowthContext(trainingFacilities: nil, trends: [
+            id(.ST_C, "first"): stalled(), id(.ST_C, "second"): .growing(points: 4, since: day("2026-05-01"))])
+        let dismissed: Set<PlayerID> = [id(.GK, "first")]
+        let with = try report(players, dismissed: dismissed, growth: context)
+        let without = try report(players, dismissed: dismissed, growth: .unknown)
+        #expect(with.listed.map(\.player) == without.listed.map(\.player))
+        #expect(with.notRecommended.map(\.player) == without.notRecommended.map(\.player))
+        #expect(with.dismissed.map(\.player) == without.dismissed.map(\.player))
+        #expect(!with.listed.isEmpty && !with.dismissed.isEmpty)
+        #expect(with.listed.contains { $0.tierRoll != nil && $0.tierRoll != .unknown })
     }
 
     // MARK: The part

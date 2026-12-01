@@ -38,7 +38,7 @@ import LineupEngine
             elevens: advice.elevens, depth: advice.depth, tactic: try #require(model.primaryTactic).tactic,
             dismissed: Set(model.contracts.dismissed.keys), wanted: Set(model.contracts.wanted.keys),
             today: model.settings.currentDate, catalog: model.catalog, profile: model.profile,
-            parameters: model.planParameters)
+            parameters: model.planParameters, growth: model.growthContext)
     }
 
     /// The engine's sentences for an entry's reasons, the one that says to sign a replacement first apart from the
@@ -116,6 +116,24 @@ import LineupEngine
         }
         #expect(withLine > 0)
         #expect(!sheet.rows.isEmpty && !sheet.notRecommended.isEmpty && !sheet.dismissed.isEmpty)
+    }
+
+    @Test func everyListedRowCarriesTheEnginesTierRollLinesAndNoOtherRowDoes() throws {
+        let model = try ContractsSample.filled()
+        let report = try ContractsSample.report(model)
+        let sheet = try ContractsSample.sheet(model)
+        for (row, entry) in zip(sheet.rows, report.listed) {
+            #expect(row.tierRollLines == AdvisorText.tierRollLines(entry), Comment(rawValue: row.name))
+            #expect(row.tierRollLines.isEmpty == (entry.tierRoll == nil), Comment(rawValue: row.name))
+        }
+        for row in sheet.notRecommended + sheet.dismissed { #expect(row.tierRollLines.isEmpty, Comment(rawValue: row.name)) }
+        // The sample shows each kind of reading, and a player of 25 or over without lines.
+        let rolls = report.listed.compactMap(\.tierRoll)
+        #expect(rolls.contains { if case .stalled = $0 { true } else { false } })
+        #expect(rolls.contains { if case .growing = $0 { true } else { false } })
+        #expect(rolls.contains(.unknown))
+        #expect(report.listed.contains { $0.tierRoll == nil })
+        #expect(sheet.rows.contains { $0.tierRollLines.contains("Making him captain or vice-captain first also helps.") })
     }
 
     @Test func theNotRecommendedRowsCarryTheirReasonsAndNoWageLines() throws {

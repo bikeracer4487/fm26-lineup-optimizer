@@ -799,6 +799,7 @@ public enum SampleData {
             player.contractEnds = nil
             player.wagePerWeek = 0
         }
+        try addContractsGrowthReadings(to: model)
         model.dismissContract(try player(named: contractsDismissedName, in: model))
         model.renewAnyway(try player(named: contractsWantedName, in: model))
 
@@ -817,6 +818,41 @@ public enum SampleData {
                                   + "not being renewed \(sheet.dismissed.map(\.name))")
         }
         return model
+    }
+
+    /// The young player the contracts sample shows with a stalled growth: an earlier reading, 190 days before the
+    /// import, holds the ability and potential he has now (he is within 2 points of the 85% cap).
+    public static let contractsStalledName = "Samuel Onyekachukwu"
+    /// The young player the contracts sample shows growing: the same earlier reading holds an ability 4 points lower.
+    public static let contractsGrowingName = "Jack Thompson"
+    static let contractsGrowingBy = 4
+
+    /// Adds to the contracts sample an earlier reading of `contractsStalledName` and `contractsGrowingName`, so the
+    /// first reads as stalled and the second as growing; every other young player has the import's reading alone and
+    /// reads as unknown. Fails unless both read so.
+    @MainActor private static func addContractsGrowthReadings(to model: AppModel) throws {
+        let today = model.settings.currentDate
+        var readings = model.fitness.readings
+        for (name, lower) in [(contractsStalledName, 0), (contractsGrowingName, contractsGrowingBy)] {
+            guard let player = model.players.first(where: { $0.name == name }),
+                  let last = readings[player.id]?.last, last.day == today else {
+                throw SampleDataError(description: "The contracts sample has no reading of \(name) from its import.")
+            }
+            let earlier = FitnessReading(
+                day: today.adding(days: -190), jadedness: last.jadedness, condition: last.condition,
+                sharpness: last.sharpness, isInjured: last.isInjured, includes: [],
+                currentAbility: player.currentAbility - lower, potentialAbility: player.potentialAbility)
+            readings[player.id] = [earlier] + (readings[player.id] ?? [])
+        }
+        model.fitness.readings = readings
+        model.save(.fitness)
+        guard let stalled = model.players.first(where: { $0.name == contractsStalledName })?.id,
+              let growing = model.players.first(where: { $0.name == contractsGrowingName })?.id,
+              case .stalled? = model.growthContext.trends[stalled],
+              case .growing? = model.growthContext.trends[growing] else {
+            throw SampleDataError(description: "The contracts sample's readings do not show \(contractsStalledName) "
+                                  + "stalled and \(contractsGrowingName) growing.")
+        }
     }
 
     /// The key of the first-team player of this name in the sample.

@@ -15,12 +15,15 @@ public struct GrowthRules: Equatable, Sendable {
     public var stallUpToAge: Int
     /// Readings that hold an ability are kept this many days, one a calendar month beyond the jadedness trend's window.
     public var abilityKeptDays: Int
+    /// A player with this Leadership or more can gain from being made captain or vice-captain before a new contract
+    /// rolls his growth tier.
+    public var captaincyLeadership: Int
 
     public init(caps: [Double], tierChances: [[Int]], neutralFacilities: Int, stallDays: Int, stallWithinPoints: Int,
-                stallUpToAge: Int, abilityKeptDays: Int) {
+                stallUpToAge: Int, abilityKeptDays: Int, captaincyLeadership: Int) {
         self.caps = caps; self.tierChances = tierChances; self.neutralFacilities = neutralFacilities
         self.stallDays = stallDays; self.stallWithinPoints = stallWithinPoints; self.stallUpToAge = stallUpToAge
-        self.abilityKeptDays = abilityKeptDays
+        self.abilityKeptDays = abilityKeptDays; self.captaincyLeadership = captaincyLeadership
     }
 
     /// Sentences for rules that cannot be used: caps that do not rise to 1, a row that is not five numbers of 0 or more
@@ -41,7 +44,8 @@ public struct GrowthRules: Equatable, Sendable {
         }
         for (name, value) in [("neutralFacilities", rules.neutralFacilities), ("stallDays", rules.stallDays),
                               ("stallWithinPoints", rules.stallWithinPoints), ("stallUpToAge", rules.stallUpToAge),
-                              ("abilityKeptDays", rules.abilityKeptDays)] where value < 1 {
+                              ("abilityKeptDays", rules.abilityKeptDays), ("captaincyLeadership", rules.captaincyLeadership)]
+            where value < 1 {
             found.append("growthRules \(name) is \(value), not 1 or more")
         }
         return found
