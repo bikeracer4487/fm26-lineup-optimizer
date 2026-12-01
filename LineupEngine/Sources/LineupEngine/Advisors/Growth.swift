@@ -32,8 +32,11 @@ public struct GrowthContext: Equatable, Sendable {
 
 public enum Growth {
     /// Whether a player has stalled, is growing or cannot be told, from the readings that hold both abilities and are
-    /// dated on or before `asOf`. The baseline is the latest of them at or before `asOf` minus `stallDays`, else the
-    /// earliest. Labelled FM27 read from save files for the caps, this tool's estimate for the six months.
+    /// dated on or before `asOf`. The six months are counted back from the day of the latest of those readings (his own
+    /// data's day, which is when his squad was last imported), not from `asOf`, so a squad imported earlier than another
+    /// is not judged on less than six months. The baseline is the latest of them at or before that day minus
+    /// `stallDays`, else the earliest. Labelled FM27 read from save files for the caps, this tool's estimate for the
+    /// six months.
     public static func trend(of player: Player, readings: [FitnessReading], asOf: Day,
                              parameters: EngineParameters) -> GrowthTrend {
         let rules = parameters.growthRules.value
@@ -41,8 +44,8 @@ public enum Growth {
             .filter { $0.day <= asOf && $0.currentAbility != nil && $0.potentialAbility != nil }
             .sorted { $0.day < $1.day }
         let potential = player.potentialAbility, ability = player.currentAbility
-        guard potential > 0, let earliest = known.first else { return .unknown }
-        let cutoff = asOf.adding(days: -rules.stallDays)
+        guard potential > 0, let earliest = known.first, let latest = known.last else { return .unknown }
+        let cutoff = latest.day.adding(days: -rules.stallDays)
         let baseline = known.last { $0.day <= cutoff } ?? earliest
         // `known` holds only readings with both abilities.
         let baselineAbility = baseline.currentAbility ?? 0

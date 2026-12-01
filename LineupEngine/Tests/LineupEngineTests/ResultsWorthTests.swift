@@ -60,6 +60,18 @@ import Testing
         #expect(try figure([.pace: 20], ip: .wingBackLeft, oop: .defenderLeft) == .notMeasured)
     }
 
+    @Test func theGoalkeepersFourValuesAreTheRatingProfilesSoTheyCannotDrift() throws {
+        let rules = try #require(parameters.resultsWorthRules.value.pointsPerLevel[.goalkeeper])
+        #expect(Set(rules.keys) == [.agility, .reflexes, .aerialReach, .concentration])
+        for object in [try RatingProfile.fm27ResourceObject(), try RatingProfile.fourTacticResourceObject()] {
+            let goalkeeper = try #require(object["goalkeeper"] as? [String: Any])
+            let measured = try #require(goalkeeper["pointsPerSeasonPerAttributePoint"] as? [String: Double])
+            for (attribute, points) in rules {
+                #expect(measured[attribute.rawValue] == points, "\(attribute.rawValue)")
+            }
+        }
+    }
+
     @Test func goalkeeperHasAFigure() throws {
         expectPoints(try figure([.agility: 12, .reflexes: 11], ip: .goalkeeper, oop: .goalkeeper), 1.45)
     }

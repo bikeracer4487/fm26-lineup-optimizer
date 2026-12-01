@@ -420,4 +420,38 @@ import LineupEngine
         try t.importFirstTeam()
         #expect(model.growthContext.trends[young.id] != context.trends[young.id])
     }
+
+    @Test func aSquadImportedEarlierIsNotCalledStalledAMonthEarly() throws {
+        let t = try TestModel()
+        let model = try firstTeam(fixturesAfter: [1], t)
+        let young = try #require(model.players.first { $0.age <= 22 && $0.potentialAbility > $0.currentAbility })
+        var edited = young
+        edited.potentialAbility = 100
+        edited.currentAbility = 85
+        _ = model.squad.book.apply(ImportResult(grid: "test", players: [edited], warnings: [],
+                                                money: model.squad.book.money ?? .weeklyPounds), to: edited.squad)
+        func reading(_ day: Day) -> FitnessReading {
+            FitnessReading(day: day, jadedness: 0, condition: 1, sharpness: 1, isInjured: false, includes: [],
+                           currentAbility: 85, potentialAbility: 100)
+        }
+        // His squad was imported 30 days before another, so the advice rests on the other's day, `today`.
+        let other = Squad.allCases.first { $0 != edited.squad }!
+        model.squad.importedOn[other] = today
+        model.squad.importedOn[edited.squad] = today.adding(days: -30)
+        try #require(model.planStartDay == today)
+        let ownDay = today.adding(days: -30)
+        var state = FitnessState()
+        // 183 days back from the advice's day, but only 153 from his own squad's import.
+        state.readings = [young.id: [reading(today.adding(days: -183)), reading(ownDay)]]
+        model.fitness = state
+        #expect(model.growthContext.trends[young.id] == .unknown)
+        // 183 days from his own import is a stall.
+        state.readings = [young.id: [reading(ownDay.adding(days: -183)), reading(ownDay)]]
+        model.fitness = state
+        guard case .stalled(let stall)? = model.growthContext.trends[young.id] else {
+            Issue.record("expected \(young.name) to be stalled, got \(String(describing: model.growthContext.trends[young.id]))")
+            return
+        }
+        #expect(stall.since == ownDay.adding(days: -183))
+    }
 }

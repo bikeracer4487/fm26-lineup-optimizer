@@ -200,7 +200,7 @@ public enum Contracts {
             if let worth { evidence.append(worth.basis) }
             let results = try worth.flatMap {
                 try resultsComparison(of: player, worth: $0, players: players, assignments: assignments, depth: depth,
-                                      parameters: parameters)
+                                      elevens: elevens, parameters: parameters)
             }
             let reasons = reasons(marked: marks[player.id] == .toSell,
                                   // Advised to go only by Player Removal's own advice on him.
@@ -257,14 +257,19 @@ public enum Contracts {
                                basis: Evidence.weakest(evidence)!)
     }
 
-    /// What `player` adds at his worth's slot over the first player in `depth`'s order there other than him: the first
-    /// choice, or when he is it the next best (`againstIsNextBest`). nil when nobody else is listed there. The figure
-    /// assumes both are fit, so an injured player there still counts.
+    /// What `player` adds at his worth's slot over the slot's first choice in the elevens, or, when he is it, over
+    /// Depth's next best there (`againstIsNextBest`), the player Depth's own "Next best" sentence names, so that Scouting,
+    /// Depth and this figure name the same first choice. nil when there is nobody else. The figure assumes both are fit,
+    /// so an injured player there still counts.
     static func resultsComparison(of player: Player, worth: RenewalWorth, players: [Player],
-                                  assignments: [SlotAssignment], depth: DepthReport,
+                                  assignments: [SlotAssignment], depth: DepthReport, elevens: ElevensReport,
                                   parameters: EngineParameters) throws -> ResultsComparison? {
         guard let listed = depth.slots.first(where: { $0.slot == worth.slot }),
-              let other = listed.options.first(where: { $0.player != player.id }) else { return nil }
+              let firstChoice = elevens.tiers.first[worth.slot] else { return nil }
+        let isFirstChoice = firstChoice == player.id
+        guard let otherID = isFirstChoice ? listed.nextBest : firstChoice,
+              let other = listed.options.first(where: { $0.player == otherID })
+        else { return nil }
         guard let assignment = assignments.first(where: { $0.slot == worth.slot }),
               let against = players.first(where: { $0.id == other.player }) else {
             preconditionFailure("\(player.name)'s slot \(worth.slot.rawValue) or \(other.name) is not in the tactic or "
@@ -274,7 +279,7 @@ public enum Contracts {
             slot: worth.slot, against: other.player, againstName: other.name,
             figure: try ResultsWorth.figure(of: player, over: against, in: assignment, parameters: parameters),
             isGoalkeeperSlot: Scouting.isGoalkeeperSlot(assignment),
-            againstIsNextBest: listed.options.first?.player == player.id)
+            againstIsNextBest: isFirstChoice)
     }
 
     /// Every reason that applies, in order: marked to sell; advised to go by Player Removal; under the standard, or no

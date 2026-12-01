@@ -113,16 +113,18 @@ extension AdvisorText {
         return sentences
     }
 
-    /// His growth has stopped, as his kept readings show: "His growth seems to have stopped at 85% of his potential (no
-    /// growth in his readings since 1 May 2026; the caps are FM27, read from save files)." at a cap, and between caps
-    /// "His growth seems to have stopped: he is above the 75% cap and has not grown since 1 May 2026."
+    /// His growth has stopped, as his kept readings show: "His growth seems to have stopped at 85% of his potential: no
+    /// growth in his readings since 7 May 2026 (this tool's estimate; the caps are FM27, read from save files)." at a
+    /// cap, and between caps "His growth seems to have stopped: he is above the 75% cap and has not grown in his
+    /// readings since 7 May 2026 (this tool's estimate; the caps are FM27, read from save files)."
     public static func stallLine(_ stall: GrowthStall) -> String {
         let cap = "\(whole(stall.capShare * 100))%", since = fullDay(stall.since)
         if stall.isAtCap {
-            return "His growth seems to have stopped at \(cap) of his potential (no growth in his readings since \(since); "
-                + "the caps are FM27, read from save files)."
+            return "His growth seems to have stopped at \(cap) of his potential: no growth in his readings since \(since) "
+                + "(this tool's estimate; the caps are FM27, read from save files)."
         }
-        return "His growth seems to have stopped: he is above the \(cap) cap and has not grown since \(since)."
+        return "His growth seems to have stopped: he is above the \(cap) cap and has not grown in his readings since "
+            + "\(since) (this tool's estimate; the caps are FM27, read from save files)."
     }
 
     /// Said beside the Training facilities field in Settings: where to read it.

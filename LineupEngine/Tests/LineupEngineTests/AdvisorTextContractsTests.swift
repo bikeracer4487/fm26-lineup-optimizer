@@ -46,7 +46,7 @@ import Testing
 
     @Test func anUnknownTrendMakesNeitherClaim() {
         #expect(AdvisorText.tierRollLines(entry(standing: .neither, tierRoll: .unknown))
-                == [opening, "It can raise or lower his ceiling; there are too few readings to say which he has more to gain or lose from.", morale])
+                == [opening, "It can raise or lower his ceiling; his readings do not show whether he is growing or has stalled.", morale])
     }
 
     @Test func noRollGivesNoLines() {

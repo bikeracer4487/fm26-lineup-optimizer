@@ -27,11 +27,11 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        At least one of --first-team, --u21, --u18 is required.
        --profile picks the rating profile: fm27 (the standard: FM27 four-tactic tests; four-tactic names the same one),
        engine-tests (FM27 engine tests, the standard until 30 November 2026), carried-over (carried over from FM26),
-       or, for select only, both, which prints the standard lineup, then the carried-over one, and compares them,
-       and compare, which does the same for the standard lineup and the engine-tests one, then adds "Ratings that move
-       most": for each of the club's own outfield players (not goalkeepers, not those on loan), his best full-fitness
-       rating at a slot of the tactic he can play under each profile (from the first named to the second), the fifteen
-       largest changes.
+       or, for select only, both, which prints the standard lineup, then the carried-over one, compares them and adds
+       "Ratings that move most", and compare, which does the same for the standard lineup and the engine-tests one.
+       "Ratings that move most" is, for each of the club's own outfield players (not goalkeepers, not those on
+       loan), his best full-fitness rating at a slot of the tactic he can play under each profile (from the first
+       named to the second), the fifteen largest changes.
 
        select chooses the lineup for the next fixture.
        plan chooses the lineups for the next fixtures in date order, every one with the --tactic tactic, projecting

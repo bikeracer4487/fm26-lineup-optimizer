@@ -741,6 +741,9 @@ public let steppedForAway: Bool        // readAs is stronger than `strength` bec
 17. The plan's sentence for the away step ("reads them a step stronger than you set") was replaced by one that names both strengths and is true for any count: "You set them as similar. Away from home the crowd lifts the home side, so this reads them as stronger (this tool's estimate)." It comes first when the step is made.
 18. "Not set" in the venue menu is Core's shared label, as for the competition and the opponent's strength. Only "Home" and "Away" come from the engine.
 19. The command line's `--profile fm27` means the standard (the four-tactic profile). `engine-tests` names the old one, and `compare` prints the standard first.
+20. The interface line for Task 8 was wrong: Contracts' league-points figure took as its partner the first option in Depth's order (the top rated player at the slot), who can be first choice at another slot. The partner is now the slot's first choice in the elevens (the one Scouting and the row's standing line name); the first choice himself is compared with `SlotDepth.nextBest`, the player Depth's own "Next best" sentence names, and `againstIsNextBest` is true for him only.
+21. This corrects item 6. A stall is judged from the day of the player's own latest reading that holds both abilities and is dated on or before `asOf`, not from `asOf` and not from the latest import of any squad. A squad imported earlier than another was judged on less than six months; the engine now counts the six months from each player's own data, so every caller is right. The app still passes the latest import day as `asOf`, which only bounds the readings used.
+22. The stall's two sentences now carry the label the design requires, "(this tool's estimate; the caps are FM27, read from save files)", and the between-caps one says "in his readings" as the at-cap one does. The "unknown" tier-roll line no longer says there are too few readings, which is not always true: it says "It can raise or lower his ceiling; his readings do not show whether he is growing or has stalled." The away game-plan sentence carries "(this tool's estimate)".
 
 ## Limits and small faults left
 
@@ -763,3 +766,12 @@ Small faults:
 - "He is growing (1 point since ...)" reads strongly for a small gain over a long span.
 - No command of the command line prints the game-plan advice, so there the venue is only carried on the fixture.
 - Several implementers wrote tests alongside the code and recorded no failing run first (Tasks 2, 6, 7, 8, 9 and 13).
+
+Left by the whole-branch review (1 December 2026):
+
+1. Two more rules still read a young player's potential and not his ceiling: Training's learnability (room to grow) and Player Removal's "Aged 24 with little room to grow", which can sit beside Contracts' "His growth has stalled" for a 24-year-old.
+2. A stalled 24-year-old shows the stall on Contracts but not on Player Removal: the stall is judged up to 24, and Player Removal's Young players part goes up to 23.
+3. A training-facilities figure outside 1 to 20 in a hand-edited settings file shows in the Settings field while the advice treats it as not set; no notice is given when the file is loaded.
+4. If the league-points figure cannot be worked out for one player, the whole Contracts or Scouting list fails rather than that row; every attribute it reads is one the rating already requires, so it cannot happen with a paste the rating accepts. Two "cannot happen" cases there stop the app rather than give an error sentence.
+5. The command line's comparison of two profiles leaves out without a word a player who can play no slot under one of them, and its unknown-venue error has no automated test.
+6. Small test gaps left: no case of an untested in-possession position with a tested out-of-possession one for the figure; the stall rule's rounding tolerance is not pinned by a test; the tie to the lower cap at a half score is not tested.

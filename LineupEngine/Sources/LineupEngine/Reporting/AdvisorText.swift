@@ -214,7 +214,7 @@ public enum AdvisorText {
             break
         }
         if advice.venue == .away && advice.strength == .muchStronger && advice.awaySteps >= 1 {
-            sentences.append("Away from home the crowd lifts the home side further.")
+            sentences.append("Away from home the crowd lifts the home side further (this tool's estimate).")
         }
         return sentences
     }

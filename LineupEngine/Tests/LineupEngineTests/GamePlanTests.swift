@@ -299,9 +299,9 @@ import Testing
     @Test func muchStrongerAwayAddsTheFurtherSentenceOnlyWhileTheStepIsOn() throws {
         let plain = AdvisorText.gamePlanSentences(try advice(.muchStronger))
         #expect(AdvisorText.gamePlanSentences(try away(.muchStronger)) == plain + [
-            "Away from home the crowd lifts the home side further."])
+            "Away from home the crowd lifts the home side further (this tool's estimate)."])
         #expect(AdvisorText.gamePlanSentences(try away(.muchStronger, parameters: steps(2))) == plain + [
-            "Away from home the crowd lifts the home side further."])
+            "Away from home the crowd lifts the home side further (this tool's estimate)."])
         #expect(AdvisorText.gamePlanSentences(try away(.muchStronger, parameters: steps(0))) == plain)
     }
 }

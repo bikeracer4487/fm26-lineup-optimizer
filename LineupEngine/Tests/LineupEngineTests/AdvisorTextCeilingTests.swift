@@ -40,12 +40,13 @@ extension AdvisorTextTests {
     }
 
     @Test func aStallLineAtACapAndBetweenCaps() {
-        let may = Day(iso: "2026-05-01")!
+        let may = Day(iso: "2026-05-07")!
         #expect(AdvisorText.stallLine(GrowthStall(capShare: 0.85, isAtCap: true, since: may))
-                == "His growth seems to have stopped at 85% of his potential (no growth in his readings since 1 May 2026; "
-                    + "the caps are FM27, read from save files).")
+                == "His growth seems to have stopped at 85% of his potential: no growth in his readings since 7 May 2026 "
+                    + "(this tool's estimate; the caps are FM27, read from save files).")
         #expect(AdvisorText.stallLine(GrowthStall(capShare: 0.75, isAtCap: false, since: may))
-                == "His growth seems to have stopped: he is above the 75% cap and has not grown since 1 May 2026.")
+                == "His growth seems to have stopped: he is above the 75% cap and has not grown in his readings since "
+                    + "7 May 2026 (this tool's estimate; the caps are FM27, read from save files).")
     }
 
     @Test func aStalledPlayerIsToldHisAbilityAndTheStallAndNothingAboutExpectedGrowth() {

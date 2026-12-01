@@ -121,15 +121,69 @@ import Testing
 
     // MARK: What a player adds, in league points
 
-    /// The figure `who` should carry at `slot`: against the first player in depth's order other than him.
+    /// The figure `who` should carry at `slot`: against the elevens' first choice there, or, for him, against Depth's
+    /// next best.
     func expectedResults(_ who: PlayerID, at slot: SlotID, in players: [Player]) throws -> ResultsComparison? {
-        let options = try #require(try depth(players).slots.first { $0.slot == slot }).options
-        guard let other = options.first(where: { $0.player != who }) else { return nil }
+        let depth = try depth(players)
+        let listed = try #require(depth.slots.first { $0.slot == slot })
+        guard let first = try elevens(players).tiers.first[slot] else { return nil }
+        guard let otherID = first == who ? listed.nextBest : first,
+              let other = listed.options.first(where: { $0.player == otherID }) else { return nil }
         let a = try #require(players.first { $0.id == who }), b = try #require(players.first { $0.id == other.player })
         return ResultsComparison(
             slot: slot, against: other.player, againstName: other.name,
             figure: try ResultsWorth.figure(of: a, over: b, in: assignment(slot), parameters: parameters),
-            isGoalkeeperSlot: slot == .GK, againstIsNextBest: options.first?.player == who)
+            isGoalkeeperSlot: slot == .GK, againstIsNextBest: first == who)
+    }
+
+    /// A player better than every striker and attacking midfielder of the squad at both positions.
+    func ace(_ name: String) -> Player {
+        player(name, all: 18, familiarity: 20, slot: .ST_C) { p in
+            for position in [assignment(.AM_C).ipPosition, assignment(.AM_C).oopPosition] { p.familiarity[position] = 20 }
+            p.monthsLeft = 36
+        }
+    }
+
+    /// The squad with `ace` added and the attacking midfielders weakened, so the elevens play him at AM C although he is
+    /// the best rated player at striker too.
+    func squadWithAnAceAtAMC(_ ace: Player) throws -> [Player] {
+        try squad(changing: [id(.AM_C, "first"): { $0.attributes = $0.attributes.mapValues { _ in 6 } },
+                             id(.AM_C, "second"): { $0.attributes = $0.attributes.mapValues { _ in 5 } },
+                             id(.ST_C, "first"): { $0.monthsLeft = 10 },
+                             id(.ST_C, "second"): { $0.monthsLeft = 10 }], [ace])
+    }
+
+    @Test func theRealFirstChoiceIsMeasuredAgainstTheNextBestNotAgainstTheTopRatedPlayerPlayingElsewhere() throws {
+        let a = ace("Ace Ahead")
+        let players = try squadWithAnAceAtAMC(a)
+        let first = id(.ST_C, "first"), second = id(.ST_C, "second")
+        let slot = try #require(try depth(players).slots.first { $0.slot == .ST_C })
+        // The setup: the best rated player at striker is first choice at AM C, and the striker's first choice is
+        // second in the rating there.
+        try #require(slot.options.first?.player == a.id && slot.options.first?.tier == .first(.AM_C))
+        try #require(try elevens(players).tiers.first[.ST_C] == first && slot.nextBest == second)
+        let r = try report(players)
+        let e = try #require(entry(first, in: r) ?? notRecommended(first, in: r))
+        #expect(e.standing == .first(.ST_C) && e.worth?.slot == .ST_C)
+        let results = try #require(e.results)
+        #expect(results.against == second && results.againstIsNextBest && results.against != a.id)
+        #expect(results == (try expectedResults(first, at: .ST_C, in: players)))
+        guard case .points(let points) = results.figure else { Issue.record("a striker is measured"); return }
+        #expect(points > 0)
+    }
+
+    @Test func aSecondChoiceIsMeasuredAgainstTheRealFirstChoiceNotTheTopRatedPlayerPlayingElsewhere() throws {
+        let a = ace("Ace Ahead")
+        let players = try squadWithAnAceAtAMC(a)
+        let first = id(.ST_C, "first"), second = id(.ST_C, "second")
+        let r = try report(players)
+        let e = try #require(entry(second, in: r) ?? notRecommended(second, in: r))
+        #expect(e.standing == .second(.ST_C) && e.worth?.slot == .ST_C)
+        let results = try #require(e.results)
+        #expect(results.against == first && !results.againstIsNextBest)
+        #expect(results == (try expectedResults(second, at: .ST_C, in: players)))
+        guard case .points(let points) = results.figure else { Issue.record("a striker is measured"); return }
+        #expect(points < 0)
     }
 
     @Test func aFirstChoiceIsMeasuredAgainstTheNextBest() throws {
