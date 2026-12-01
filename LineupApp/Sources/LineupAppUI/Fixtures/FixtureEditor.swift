@@ -2,7 +2,8 @@ import LineupAppCore
 import LineupEngine
 import SwiftUI
 
-/// The card on the board that adds a fixture or changes one: its date, opponent, the competition and how strong the
+/// The card on the board that adds a fixture or changes one: its date, opponent, the competition, where it is played
+/// (home, away or not set) and how strong the
 /// opponent is, with "Paste their squad" beside the strength and, under the two menus, what the last paste read or why
 /// it was refused (for a new league fixture against a club with a saved squad reading, the reading carried from it);
 /// importance and tactic. Under the importance, the importance the advice suggests for the fixture as it
@@ -51,6 +52,10 @@ struct FixtureEditor: View {
                                 smallLabel(FixtureDraft.competitionLabel)
                                 menu(FixtureDraft.competitionLabel, FixtureDraft.competitionChoices,
                                      selection: $draft.competition)
+                            }
+                            GridRow {
+                                smallLabel(FixtureDraft.venueLabel)
+                                menu(FixtureDraft.venueLabel, FixtureDraft.venueChoices, selection: $draft.venue)
                             }
                             GridRow {
                                 smallLabel(FixtureDraft.opponentStrengthLabel)

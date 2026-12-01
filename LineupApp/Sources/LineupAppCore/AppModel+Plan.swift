@@ -384,7 +384,7 @@ extension AppModel {
             Fixture(id: fixture.id, date: fixture.date, opponent: fixture.opponent, importance: fixture.importance,
                     tactic: stored.tactic, overrides: fixture.overrides, rejected: fixture.rejected,
                     competition: fixture.competition, opponentStrength: fixture.opponentStrength,
-                    bansApply: fixture.bansApplyHere)
+                    bansApply: fixture.bansApplyHere, venue: fixture.venue)
         }
     }
 

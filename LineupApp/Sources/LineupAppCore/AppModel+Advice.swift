@@ -96,7 +96,8 @@ extension AppModel {
         if let id = draft.id, history.contains(where: { $0.lineup.fixture == id }) { return nil }
         let stored = StoredFixture(id: draft.id ?? Self.draftFixtureID, date: draft.date, opponent: draft.opponent,
                                    importance: draft.importance, tacticID: draft.tacticID,
-                                   competition: draft.competition, opponentStrength: draft.opponentStrength)
+                                   competition: draft.competition, opponentStrength: draft.opponentStrength,
+                                   venue: draft.venue)
         guard let tactic = tactic(for: stored), unusableSentence(tactic.tactic) == nil,
               let tiers = tiers(for: tactic), let fixture = fixtureForPlanner(stored) else { return nil }
         let among = openFixtures().map(\.fixture).filter { $0.id != draft.id }

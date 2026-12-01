@@ -289,6 +289,30 @@ import Testing
 
     // MARK: Competition and opponent
 
+    @Test func theVenueMenuStartsWithNotSetThenTheEnginesNames() {
+        #expect(FixtureDraft.venueChoices.map(\.value) == [nil] + Venue.allCases.map(Optional.some))
+        #expect(FixtureDraft.venueChoices.map(\.title) == ["Not set", "Home", "Away"])
+        #expect(FixtureDraft.venueChoices.dropFirst().map(\.title) == Venue.allCases.map { AdvisorText.name($0) })
+        #expect(FixtureDraft.venueLabel == "Venue")
+    }
+
+    @Test func aNewFixtureHasNoVenueAndADraftCarriesAndSavesTheSavedOne() throws {
+        let model = try sample()
+        defer { try? FileManager.default.removeItem(at: model.store.directory) }
+        #expect(FixtureDraft(date: day("2026-12-01")).venue == nil)
+        var draft = model.fixtureDraft(for: model.fixtures[3])
+        #expect(draft.venue == nil)
+        draft.venue = .away
+        model.save(draft)
+        #expect(model.fixtures[3].venue == .away)
+        #expect(model.fixtureDraft(for: model.fixtures[3]).venue == .away)
+        var added = FixtureDraft(date: day("2026-12-20"))
+        added.opponent = "Venue Town"
+        added.venue = .home
+        let id = try #require(model.save(added))
+        #expect(model.fixtures.first { $0.id == id }?.venue == .home)
+    }
+
     @Test func theCompetitionAndOpponentMenusStartWithNotSetThenTheEnginesNames() {
         #expect(FixtureDraft.competitionChoices.map(\.value) == [nil] + Competition.allCases.map(Optional.some))
         #expect(FixtureDraft.competitionChoices.map(\.title) == ["Not set", "League", "Cup", "Minor cup", "Friendly"])

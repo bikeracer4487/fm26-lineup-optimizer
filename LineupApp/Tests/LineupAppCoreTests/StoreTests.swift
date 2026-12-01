@@ -156,6 +156,55 @@ import LineupEngine
         }
     }
 
+    @Test func aFixtureSavedBeforeVenuesLoadsAsNotSet() throws {
+        try withStore { store, dir in
+            // Today's shape: a competition and a strength, no venue.
+            let saved = #"""
+            {"version": 1, "value": [{"id": "f1", "date": "2026-11-13", "opponent": "Rovers", "importance": "high",
+              "overrides": {}, "rejected": [], "competition": "league", "opponentStrength": "similar"}]}
+            """#
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(saved.utf8).write(to: dir.appendingPathComponent("fixtures.json"))
+            let loaded = store.load(.fixtures, as: [StoredFixture].self, otherwise: [])
+            #expect(loaded.notice == nil)
+            let only = try #require(loaded.value.first)
+            #expect(only.venue == nil)
+            #expect(only.competition == .league && only.opponentStrength == .similar && only.opponent == "Rovers")
+        }
+    }
+
+    @Test func venueSurvivesSavingAndLoadingAndIsWrittenOnlyWhenSet() throws {
+        try withStore { store, dir in
+            var away = fixture
+            away.venue = .away
+            var home = fixture
+            home.id = FixtureID("f2"); home.venue = .home
+            var unset = fixture
+            unset.id = FixtureID("f3")
+            try store.save([away, home, unset], to: .fixtures)
+            let loaded = store.load(.fixtures, as: [StoredFixture].self, otherwise: [])
+            #expect(loaded.notice == nil)
+            #expect(loaded.value.map(\.venue) == [.away, .home, nil])
+            let text = try String(contentsOf: dir.appendingPathComponent("fixtures.json"), encoding: .utf8)
+            #expect(text.components(separatedBy: "\"venue\"").count == 3)
+        }
+    }
+
+    @Test func anUnknownVenueInTheFileGivesANoticeAndKeepsTheFileAside() throws {
+        try withStore { store, dir in
+            let saved = #"""
+            {"version": 1, "value": [{"id": "f1", "date": "2026-11-13", "opponent": "Rovers", "importance": "high",
+              "overrides": {}, "rejected": [], "venue": "neutral"}]}
+            """#
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(saved.utf8).write(to: dir.appendingPathComponent("fixtures.json"))
+            let loaded = store.load(.fixtures, as: [StoredFixture].self, otherwise: [])
+            #expect(loaded.value.isEmpty)
+            #expect(try #require(loaded.notice).contains("fixtures.unreadable-1.json"))
+            expectKeptAside(dir, original: "fixtures.json", kept: "fixtures.unreadable-1.json")
+        }
+    }
+
     @Test func unsavedTacticChangesRoundTripInTheirOwnFile() throws {
         try withStore { store, dir in
             let drafts = [StoredTactic(id: tacticID, tactic: tactic)]

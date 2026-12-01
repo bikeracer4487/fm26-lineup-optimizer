@@ -88,6 +88,13 @@ public enum AdvisorText {
         }
     }
 
+    public static func name(_ venue: Venue) -> String {
+        switch venue {
+        case .home: "Home"
+        case .away: "Away"
+        }
+    }
+
     public static func name(_ situation: LeagueSituation) -> String {
         switch situation {
         case .titleRaceOrRelegationFight: "Title race or relegation fight"

@@ -14,6 +14,7 @@ import Testing
         #expect(Competition.allCases.map { AdvisorText.name($0) } == ["League", "Cup", "Minor cup", "Friendly"])
         #expect(OpponentStrength.allCases.map { AdvisorText.name($0) }
                 == ["Much stronger", "Stronger", "Similar", "Weaker", "Much weaker"])
+        #expect(Venue.allCases.map { AdvisorText.name($0) } == ["Home", "Away"])
     }
 
     @Test func theMarksHaveTheirNamesAndTheNoteSaysItIsUntested() {

@@ -602,6 +602,11 @@ import LineupEngine
         return plans
     }
 
+    func note(_ model: AppModel, _ id: FixtureID) throws -> GamePlanNote {
+        let plan = try #require(try plans(model).first { $0.id == id })
+        return try #require(model.gamePlanNote(for: plan))
+    }
+
     @Test func aPlannedFixtureSaysWhichGamePlanToUseInTheEnginesWords() throws {
         let model = try SampleData.model(repositoryRoot: Captures.repositoryRoot)
         let similar = try #require(try plans(model).first { $0.fixture.opponentStrength == .similar })
@@ -633,6 +638,45 @@ import LineupEngine
         let plain = try #require(try plans(model).first { $0.id == strong.id })
         #expect(model.gamePlanNote(for: plain)?.line == "If you simulate this match: Play for the win")
         #expect(model.gamePlanNote(for: plain)?.sentences.first?.hasPrefix("This fixture has no strength set") == true)
+    }
+
+    @Test func settingAwayChangesTheGamePlanNoteAndNotTheImportanceSuggestion() throws {
+        let model = try SampleData.model(repositoryRoot: Captures.repositoryRoot)
+        defer { try? FileManager.default.removeItem(at: model.store.directory) }
+        let similar = try #require(try plans(model).first { $0.fixture.opponentStrength == .similar })
+        let before = try #require(model.gamePlanNote(for: similar))
+        let suggestionBefore = try #require(model.suggestions[similar.id])
+        var draft = model.fixtureDraft(for: try #require(model.fixtures.first { $0.id == similar.id }))
+        let draftSuggestionBefore = try #require(model.suggestion(for: draft))
+        draft.venue = .away
+        // The suggestion for the draft does not read the venue.
+        #expect(model.suggestion(for: draft) == draftSuggestionBefore)
+        model.save(draft)
+        let after = try note(model, similar.id)
+        #expect(after != before)
+        let advice = try GamePlanAdvisor.advise(against: .similar, venue: .away, parameters: .fm27)
+        #expect(advice.steppedForAway)
+        #expect(after.sentences == AdvisorText.gamePlanSentences(advice))
+        #expect(after.line == AdvisorText.gamePlanLine(advice))
+        #expect(model.suggestions[similar.id] == suggestionBefore)
+    }
+
+    @Test func settingItBackToNotSetRestoresTheNote() throws {
+        let model = try SampleData.model(repositoryRoot: Captures.repositoryRoot)
+        defer { try? FileManager.default.removeItem(at: model.store.directory) }
+        let similar = try #require(try plans(model).first { $0.fixture.opponentStrength == .similar })
+        let before = try #require(model.gamePlanNote(for: similar))
+        var stored = try #require(model.fixtures.first { $0.id == similar.id })
+        stored.venue = .away
+        model.update(stored)
+        #expect(try note(model, similar.id) != before)
+        // Home reads as set, as not set does.
+        stored.venue = .home
+        model.update(stored)
+        #expect(try note(model, similar.id) == before)
+        stored.venue = nil
+        model.update(stored)
+        #expect(try note(model, similar.id) == before)
     }
 
     @Test func aConfirmedFixtureHasNoGamePlanNote() throws {

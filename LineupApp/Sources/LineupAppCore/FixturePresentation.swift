@@ -52,6 +52,8 @@ public struct FixtureDraft: Equatable, Sendable {
     public var competition: Competition?
     /// Nil until the owner says.
     public var opponentStrength: OpponentStrength?
+    /// Nil until the owner says.
+    public var venue: Venue?
     /// What the last pasted squad showed; nil until one was pasted. Picking a strength by hand leaves it as it was.
     public var opponentReading: OpponentReading?
     /// Why the last paste was refused, in plain words; nil after a paste that worked. Not saved with the fixture.
@@ -66,13 +68,14 @@ public struct FixtureDraft: Equatable, Sendable {
     /// A new fixture of medium importance on the primary tactic.
     public init(date: Day) {
         self.id = nil; self.date = date; self.opponent = ""; self.importance = .medium; self.tacticID = nil
-        self.competition = nil; self.opponentStrength = nil; self.opponentReading = nil
+        self.competition = nil; self.opponentStrength = nil; self.venue = nil; self.opponentReading = nil
     }
 
     public init(_ fixture: StoredFixture) {
         self.id = fixture.id; self.date = fixture.date; self.opponent = fixture.opponent
         self.importance = fixture.importance; self.tacticID = fixture.tacticID
         self.competition = fixture.competition; self.opponentStrength = fixture.opponentStrength
+        self.venue = fixture.venue
         self.opponentReading = fixture.opponentReading
     }
 
@@ -130,6 +133,11 @@ public struct FixtureDraft: Equatable, Sendable {
         [(nil, notSet)] + OpponentStrength.allCases.map { (OpponentStrength?.some($0), AdvisorText.name($0)) }
     }
 
+    /// The venue menu: "Not set", then home and away in the engine's words.
+    public static var venueChoices: [(value: Venue?, title: String)] {
+        [(nil, notSet)] + Venue.allCases.map { (Venue?.some($0), AdvisorText.name($0)) }
+    }
+
     public static let pasteButtonTitle = "Paste their squad"
 
     /// The engine's sentence for the reading, with the day it was made; nil when none was pasted.
@@ -140,6 +148,7 @@ public struct FixtureDraft: Equatable, Sendable {
     public static let notSet = "Not set"
     public static let competitionLabel = "Competition"
     public static let opponentStrengthLabel = "Their strength"
+    public static let venueLabel = "Venue"
 
     /// Takes the suggested importance as the draft's; the fixture changes only when the draft is saved.
     public mutating func take(_ suggestion: SuggestionNote) {
@@ -304,7 +313,7 @@ extension AppModel {
             fixtures.append(StoredFixture(id: id, date: draft.date, opponent: opponent, importance: draft.importance,
                                           tacticID: draft.tacticID, competition: draft.competition,
                                           opponentStrength: draft.opponentStrength,
-                                          opponentReading: draft.opponentReading))
+                                          opponentReading: draft.opponentReading, venue: draft.venue))
             fixtures.sort(by: Self.dateOrder)
             save(.fixtures)
             replan()
@@ -317,6 +326,7 @@ extension AppModel {
         fixture.tacticID = draft.tacticID
         fixture.competition = draft.competition
         fixture.opponentStrength = draft.opponentStrength
+        fixture.venue = draft.venue
         fixture.opponentReading = draft.opponentReading
         update(fixture)
         return id

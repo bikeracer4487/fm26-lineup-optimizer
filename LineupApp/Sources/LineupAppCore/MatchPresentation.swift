@@ -381,7 +381,9 @@ extension AppModel {
     public func gamePlanNote(for plan: FixturePlan) -> GamePlanNote? {
         guard case .planned = plan.body else { return nil }
         // The planner made this plan with the same parameters, so it has already found them sound.
-        guard let advice = try? GamePlanAdvisor.advise(against: plan.fixture.opponentStrength, parameters: planParameters) else {
+        guard let advice = try? GamePlanAdvisor.advise(
+            against: plan.fixture.opponentStrength, venue: plan.fixture.venue, parameters: planParameters
+        ) else {
             return nil
         }
         return GamePlanNote(advice)

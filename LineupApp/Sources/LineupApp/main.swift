@@ -27,6 +27,7 @@
 //                                              screen is drawn empty ("fixtures-empty-…"), five days on with one
 //                                              past fixture confirmed and one not ("fixtures-past-…"), and its
 //                                              editor on its own for the confirmed fixture ("fixtures-editor-…").
+//                                              The editor for a fixture marked away ("fixtures-editor-away-…").
 //                                              The Fixtures screen itself ("fixtures-…", "fixtures-narrow-…",
 //                                              "fixtures-small-…") is drawn with the second fixture made high
 //                                              importance, so its suggested importance differs and shows; so
@@ -410,6 +411,15 @@ let narrowWindow = CGSize(width: 800, height: 700)
     }
     try ScreenPictures.write(model: sample, to: directory, size: size, variant: "gameplan", screens: [.matchSelection],
                              matchStart: MatchStart(fixture: strong.id))
+    // The same screen for a match against a similar side played away: the opponent is read a step stronger.
+    let awayModel = sampleModel(root)
+    guard var awayFixture = awayModel.fixtures.first(where: { $0.opponentStrength == .similar }) else {
+        fail("The sample model has no fixture against a similar side.")
+    }
+    awayFixture.venue = .away
+    awayModel.update(awayFixture)
+    try ScreenPictures.write(model: awayModel, to: directory, size: size, variant: "gameplan-away", screens: [.matchSelection],
+                             matchStart: MatchStart(fixture: awayFixture.id))
     // A player rested from the first fixture before he passes the jaded line, in a taller window so the left-out list
     // with the planner's reason shows below the detail.
     try ScreenPictures.write(model: sampleModel(root, .restedBeforeLine), to: directory, size: tall, variant: "restdue",
@@ -486,6 +496,12 @@ let narrowWindow = CGSize(width: 800, height: 700)
     }
     try ScreenPictures.writeFixtureEditor(model: model, draft: model.fixtureDraft(for: differing), to: directory,
                                           name: "fixture-editor-suggestion",
+                                          size: Theme.Layout.fixtureEditorSuggestionPicture)
+
+    // The editor for a fixture marked away.
+    var awayDraft = model.fixtureDraft(for: differing)
+    awayDraft.venue = .away
+    try ScreenPictures.writeFixtureEditor(model: model, draft: awayDraft, to: directory, name: "fixtures-editor-away",
                                           size: Theme.Layout.fixtureEditorSuggestionPicture)
 
     // Nothing to play for in the league, so the league fixtures' suggestions differ and "Use it" shows on them.
