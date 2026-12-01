@@ -59,7 +59,7 @@ extension RatingProfile {
         try fm27FourTacticTests(json: JSONSerialization.data(withJSONObject: object), carriedOver: carriedOver())
     }
 
-    /// The FM27 profile built from `object` through the same loader as the bundled resource.
+    /// The engine-tests profile built from `object` through its loader, which only the tests call since the clean-up.
     static func fm27(from object: [String: Any]) throws -> RatingProfile {
         try fm27EngineTests(json: JSONSerialization.data(withJSONObject: object), carriedOver: carriedOver())
     }

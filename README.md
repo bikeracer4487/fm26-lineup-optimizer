@@ -76,7 +76,7 @@ This opens the app on the squad captured in the test fixtures, in a temporary di
 
 ## The command line
 
-The engine has a command-line tool, `lineup-cli`, which runs on the same captured squad. Each command prints what it read, then its result with reasons.
+The engine has a command-line tool, `lineup-cli`, which runs on the same captured squad. Each command prints what it read, then its result with reasons. Each example below starts from the repository root.
 
 Pick one lineup (`--profile` picks the rating profile: `fm27` is the standard, `carried-over` the FM26 weights, and `both` compares them):
 
@@ -141,7 +141,7 @@ LineupEngine/                  the engine: a Swift package with no user interfac
     Advisors/                  elevens, depth, training, rest, removal, scouting, offers, contracts, league
     Parameters/                every tunable number, with its evidence label and source
     Reporting/                 every sentence the engine says
-    Resources/                 the role list and the rating tables
+    Resources/                 the role list, the standard rating profile and the FM26 rating tables
   Sources/lineup-cli/          the command-line tool
   Tests/LineupEngineTests/     tests and fixtures (captured pastes, tactics, reference cases)
 LineupApp/                     the Mac app: a second Swift package that depends on the engine
@@ -151,16 +151,19 @@ LineupApp/                     the Mac app: a second Swift package that depends 
 docs/superpowers/              the designs (specs/) and the plans they were built from (plans/)
 docs/notes/                    how each part works and why, and the history of the build
 docs/Research/                 FM27 research, and FM26 research used where FM27 is silent
+docs/new-research/             more FM26 research, from the old app's design (with docs/player-data-extraction-research.md)
 tools/                         build_app.sh, test_app.sh, capture_fmrte_paste.sh,
                                make_app_icon.sh (with make_app_icon.swift), read_screenshot.swift
 ```
 
 ## Development
 
+Each from the repository root:
+
 ```bash
-cd LineupEngine && swift test        # the engine's tests
-tools/test_app.sh                    # the app's tests, from an optimized build (from the repository root)
-cd LineupApp && swift test           # the app's tests unoptimized: slower, with every assertion
+(cd LineupEngine && swift test)      # the engine's tests
+tools/test_app.sh                    # the app's tests, from an optimized build
+(cd LineupApp && swift test)         # the app's tests unoptimized: slower, with every assertion
 ```
 
 Test output must be clean, with no build warnings. [`CLAUDE.md`](CLAUDE.md) has the rules for working on the engine and the app, and [`docs/notes/`](docs/notes/) says how each part works.

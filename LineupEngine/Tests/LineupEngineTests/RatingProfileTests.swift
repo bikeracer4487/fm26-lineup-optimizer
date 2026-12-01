@@ -220,8 +220,8 @@ import Testing
 
     // MARK: - A damaged resource fails to load and says why
 
-    /// The library's `rating_profile_fm27.json` as a JSON object.
-    private func bundledObject() throws -> [String: Any] {
+    /// The engine-tests profile's numbers (the fixture `profiles/rating_profile_fm27.json`) as a JSON object.
+    private func fixtureObject() throws -> [String: Any] {
         try RatingProfile.fm27ResourceObject()
     }
 
@@ -229,14 +229,17 @@ import Testing
         try RatingProfile.fm27EngineTests(json: JSONSerialization.data(withJSONObject: object), carriedOver: carried)
     }
 
-    @Test func theBundledResourceLoadsThroughTheSamePath() throws {
-        let loaded = try load(try bundledObject())
-        #expect(loaded.tables.positionWeights == fm27.tables.positionWeights)
-        #expect(loaded.curves == fm27.curves)
+    /// The control for the tests below: the same numbers, undamaged, load. (Until the clean-up this compared the
+    /// library's bundled copy with the source tree's; the profile is no longer bundled, so there is one copy.)
+    @Test func theUndamagedNumbersLoad() throws {
+        let loaded = try load(try fixtureObject())
+        #expect(loaded.id == "fm27-engine-tests")
+        #expect(!loaded.curves.isEmpty)
+        #expect(Position.allCases.allSatisfy { loaded.tables.positionWeights[$0]?.isEmpty == false })
     }
 
     @Test func anUnknownAttributeFailsToLoadAndNamesIt() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         var base = try #require(object["outfieldBaseWeights"] as? [String: Double])
         base["JumpingReach"] = 0.1
         object["outfieldBaseWeights"] = base
@@ -249,7 +252,7 @@ import Testing
 
     @Test(arguments: [("share", -0.1), ("share", 1.1), ("cap", 0.5)])
     func aBadPositionalEmphasisFailsToLoad(_ field: String, _ value: Double) throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         var emphasis = try #require(object["positionalEmphasis"] as? [String: Double])
         emphasis[field] = value
         object["positionalEmphasis"] = emphasis
@@ -264,7 +267,7 @@ import Testing
     }
 
     private func goalkeeper(_ change: (inout [String: Any]) -> Void) throws -> [String: Any] {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         var goalkeeper = try #require(object["goalkeeper"] as? [String: Any])
         change(&goalkeeper)
         object["goalkeeper"] = goalkeeper
@@ -305,7 +308,7 @@ import Testing
     }
 
     @Test func positionalEmphasisAtItsLimitsLoads() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         object["positionalEmphasis"] = ["share": 1.0, "cap": 1.0]
         #expect(throws: Never.self) { try load(object) }
         object["positionalEmphasis"] = ["share": 0.0, "cap": 1.0]
@@ -321,7 +324,7 @@ import Testing
     }
 
     @Test func aSlopeListThatDoesNotMatchTheBandsFailsToLoad() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         var slopes = try #require(object["curveSlopesPerPoint"] as? [String: [Double]])
         slopes["Pace"] = [2.64, 4.47]
         object["curveSlopesPerPoint"] = slopes
@@ -332,7 +335,7 @@ import Testing
     }
 
     @Test func aNegativeSlopeFailsToLoad() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         var slopes = try #require(object["curveSlopesPerPoint"] as? [String: [Double]])
         slopes["Heading"] = [1.04, -0.27, 0]
         object["curveSlopesPerPoint"] = slopes
@@ -342,7 +345,7 @@ import Testing
     }
 
     @Test func bandsWithAGapFailToLoad() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         object["curveBands"] = [[1, 6], [7, 12], [12, 18]]
         #expect(throws: CatalogError.malformed(reason: "the FM27 rating profile's curve bands must run on from 1 without gaps")) {
             try load(object)
@@ -350,7 +353,7 @@ import Testing
     }
 
     @Test func aMissingFieldFailsToLoadInPlainWords() throws {
-        var object = try bundledObject()
+        var object = try fixtureObject()
         object["curveBands"] = nil
         do {
             _ = try load(object)

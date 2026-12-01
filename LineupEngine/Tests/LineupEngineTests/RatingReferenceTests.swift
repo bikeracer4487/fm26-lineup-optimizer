@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import LineupEngine
 
-/// The cases `tools/export_rating_reference.py` wrote from `rating_calculator.py`.
+/// The cases `tools/export_rating_reference.py` wrote from `rating_calculator.py`. Both left the tree at the clean-up;
+/// `Fixtures/reference/README.md` says where they are now.
 struct RatingReference: Decodable {
     struct Case: Decodable {
         let player: String

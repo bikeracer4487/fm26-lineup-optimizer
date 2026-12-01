@@ -186,4 +186,4 @@ This repository is public. Player data and app state never go in it, except test
 
 ## Git
 
-Work on branch `fm27-native`. Say why in commit messages. Leave `main` as it is and do not merge or open a pull request for the rewrite unless asked: the owner may move it to its own repository. `main` and `origin/customizable-tactics` are the old app's last commit, which the tag `fm26-final` marks; do not delete the branch or the tag, since the engine's sources name them.
+Work on branch `fm27-native`. Say why in commit messages. Leave `main` as it is and do not merge or open a pull request for the rewrite unless asked: the owner may move it to its own repository. `main` and `origin/customizable-tactics` are the old app's last commit, which the tag `fm26-final` marks; do not delete the branch or the tag: the engine's sources name the branch, and the README, this file and the reference fixtures' note name the tag.
