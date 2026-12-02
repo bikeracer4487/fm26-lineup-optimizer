@@ -382,7 +382,7 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 
 **P15. The condition a match costs (new, from Study 36).** `matchConditionCost` 0.25 becomes 0.237, `staminaCostPerPoint` 0.015 becomes 0.025, and `positionConditionLoad` becomes 0.2 in goal, 0.9 for a centre back and a striker, 1.1 for full backs, wing backs and the defensive midfielder and 1.0 for the rest, all FM27 measured. A projected condition moves by 1 to 4 points at the whistle. Work Rate, `jadednessPerMatch` and `sharpnessGainPerMinute` are left as they are.
 
-**The design and the plan:** `docs/superpowers/specs/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover-design.md` and `docs/superpowers/plans/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover.md`.
+**The design and the plan:** `docs/superpowers/specs/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover-design.md` and `docs/superpowers/plans/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover.md`. **Built the same day** (P13 at the app's own fit, P15, and the two lines); what it showed is in `docs/notes/history.md`.
 
 **Waiting on the lab:**
 
