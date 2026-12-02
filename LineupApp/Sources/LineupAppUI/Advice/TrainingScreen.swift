@@ -14,7 +14,7 @@ public struct TrainingStart: Sendable {
     }
 }
 
-/// The Training screen: its heading with the two tabs beside it and, on Mentoring, the squad menu at the end of the
+/// The Training screen: its heading with the three tabs beside it and, on Mentoring, the squad menu at the end of the
 /// row, then the chosen tab, scrolling down. The heading row is there whatever the advice's state, so Mentoring, which
 /// needs no tactic, can always be reached.
 public struct TrainingScreen: View {
@@ -33,6 +33,7 @@ public struct TrainingScreen: View {
                 switch navigation.trainingView {
                 case .retraining: RetrainingTab(model: model)
                 case .mentoring: MentoringTab(model: model, navigation: navigation)
+                case .individual: IndividualTrainingTab(model: model)
                 }
             }
             .padding(.bottom, Theme.Spacing.l)
@@ -48,7 +49,7 @@ public struct TrainingScreen: View {
             BoardTabs(choices: TrainingView.allCases.map { ($0, $0.title) }, selection: $navigation.trainingView)
         } trailing: {
             switch navigation.trainingView {
-            case .retraining: EmptyView()
+            case .retraining, .individual: EmptyView()
             case .mentoring: squadMenu
             }
         }

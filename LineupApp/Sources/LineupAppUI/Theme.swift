@@ -647,6 +647,15 @@ public enum Theme {
         /// The marks in the key under the track.
         public static let keyMark: CGFloat = 12
         public static let keySolidHeight: CGFloat = 14
+        /// The Individual tab's columns: a player's name and age, his slot's token, the focus and each of the two roles,
+        /// room for "Splitting Outlet Attacking Midfielder" on two lines; together no wider than `columnMaximumWidth`.
+        public static let individualNameWidth: CGFloat = 210
+        public static let individualSlotWidth: CGFloat = 70
+        public static let individualFocusWidth: CGFloat = 160
+        public static let individualRoleWidth: CGFloat = 210
+        public static let individualColumnGap: CGFloat = 16
+        /// A setting's label before it in a narrow window, room for the longest: "Out of Possession role".
+        public static let individualLabelWidth: CGFloat = 160
     }
 
     // MARK: Mentoring

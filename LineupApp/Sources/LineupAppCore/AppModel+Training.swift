@@ -2,6 +2,33 @@ import Foundation
 import LineupEngine
 
 extension AppModel {
+    /// Which focus and roles to set for each player the club can train, for the primary tactic, from the advice's
+    /// elevens and the retrainings handed to the planner. Worked out when first read after a replan, and kept until the
+    /// next.
+    public var individualTraining: IndividualTrainingState {
+        let state = adviceState
+        guard case .ready(let report) = state else { return .notReady(state) }
+        if let kept = adviceCache?.individualTraining { return kept }
+        let advice = workedOutIndividualTraining(elevens: report.elevens)
+        adviceCache?.individualTraining = advice
+        return advice
+    }
+
+    private func workedOutIndividualTraining(elevens: ElevensReport) -> IndividualTrainingState {
+        timesIndividualTrainingWorkedOut += 1
+        guard let primary = primaryTactic else {
+            return .failed([Self.noPrimaryTactic])   // the advice is ready only with a primary tactic, so never seen
+        }
+        do {
+            return .ready(try IndividualTraining.report(
+                tactic: primary.tactic, players: squad.book.allPlayers, ownClub: ownClub, elevens: elevens,
+                accepted: retrainingForPlan, catalog: catalog, training: trainingCatalog, profile: profile,
+                parameters: planParameters))
+        } catch {
+            return .failed([ErrorDescriptions.describe(error)])
+        }
+    }
+
     /// How soon after one training action has finished another is ignored. Accepting or turning down a recommendation
     /// removes its card at once and the model replans before the click is over, so the next card's buttons move up under
     /// the pointer: without this, the second click of a double-click would accept or turn down the next player. The

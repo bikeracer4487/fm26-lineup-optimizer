@@ -933,7 +933,7 @@ import Testing
         #expect(MentoringPresentation.readOn(readDay) == "read \(DayText.short(readDay))")
         #expect([MentoringPresentation.recordTitle, MentoringPresentation.addTitle, MentoringPresentation.editTitle,
                  MentoringPresentation.endTitle] == ["Record as set", "Add a group", "Edit", "End group"])
-        #expect(TrainingView.allCases.map(\.title) == ["Retraining", "Mentoring"])
+        #expect(TrainingView.allCases.map(\.title) == ["Retraining", "Mentoring", "Individual"])
         #expect(MentoringEditing.hierarchy(.u21).id != MentoringEditing.hierarchy(.firstTeam).id)
         let draft = MentoringGroupDraft(squad: .firstTeam)
         #expect(MentoringEditing.group(draft).id != MentoringEditing.hierarchy(.firstTeam).id)

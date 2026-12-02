@@ -43,16 +43,26 @@ public enum MentoringAdvice: Equatable, Sendable {
     case ready(MentoringReport)
 }
 
-/// The Training screen's two tabs.
+/// The Training screen's three tabs.
 public enum TrainingView: CaseIterable, Hashable, Sendable {
-    case retraining, mentoring
+    case retraining, mentoring, individual
 
     public var title: String {
         switch self {
         case .retraining: "Retraining"
         case .mentoring: "Mentoring"
+        case .individual: "Individual"
         }
     }
+}
+
+/// What the Individual tab can show: which focus and roles to set for each player, for the primary tactic.
+public enum IndividualTrainingState: Equatable, Sendable {
+    /// No squad, or no usable primary tactic, or the advice stopped: as the advice says.
+    case notReady(AdviceState)
+    /// The engine's sentences for why the squad's data cannot be used.
+    case failed([String])
+    case ready(IndividualTrainingReport)
 }
 
 /// The Scouting screen's two tabs.
@@ -106,4 +116,6 @@ struct AdviceCache {
     /// are emptied on their own by a new paste and by "Clear".
     var scoutingNeeds: [UUID: ScoutingNeedsState] = [:]
     var candidates: [UUID: CandidatesState] = [:]
+    /// The individual training advice for the primary tactic.
+    var individualTraining: IndividualTrainingState?
 }

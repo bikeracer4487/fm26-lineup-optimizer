@@ -109,6 +109,8 @@ public struct AppEnvironment: Sendable {
     /// neither for a moment. Not saved: after a restart the count starts again, which only keeps a mark longer.
     @ObservationIgnored var marksAbsentFrom: [PlayerID: Set<Squad>] = [:]
     public let catalog: RoleCatalog
+    /// What the game's individual training screen marks for each focus and role.
+    let trainingCatalog: TrainingCatalog
     /// The rating profile the plan is made with: the engine's standard one.
     let profile: RatingProfile
 
@@ -161,6 +163,8 @@ public struct AppEnvironment: Sendable {
     /// How many times the advice, and the elevens of a tactic other than the primary, have been worked out.
     @ObservationIgnored var timesAdvised = 0
     @ObservationIgnored var timesElevensWorkedOut = 0
+    /// How many times the individual training advice has been worked out.
+    @ObservationIgnored var timesIndividualTrainingWorkedOut = 0
     /// How many times one squad's mentoring advice has been worked out.
     @ObservationIgnored var timesMentoringWorkedOut = 0
     /// How many times the held candidates have been judged.
@@ -178,6 +182,11 @@ public struct AppEnvironment: Sendable {
             fatalError("The engine's role list could not be loaded: the app was built without the engine's resources.")
         }
         self.catalog = catalog
+        do {
+            trainingCatalog = try TrainingCatalog.fm27()
+        } catch {
+            fatalError("The engine's training lists could not be loaded: the app was built without the engine's resources.")
+        }
         do {
             profile = try RatingProfile.standard()
         } catch {
