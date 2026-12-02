@@ -1,0 +1,171 @@
+{
+ "meta": {
+  "game": "Football Manager 27",
+  "evidence_label": "FM27 observation: the owner's reading of the game's individual training screen, 2 December 2026",
+  "source": "docs/Research/fm27-individual-training-focuses-and-roles.md",
+  "focuses": "Each individual training focus, in the game's menu order, who is offered it and the attributes the screen marks for it.",
+  "trainingScreenRoles": "The In Possession roles whose key and preferable attributes on the training screen differ from fm27_roles.json. Every other role is marked as that file has it."
+ },
+ "focuses": [
+  {
+   "name": "Quickness",
+   "for": "everyone",
+   "attributes": ["Acceleration", "Pace"]
+  },
+  {
+   "name": "Agility and Balance",
+   "for": "everyone",
+   "attributes": ["Agility", "Balance"]
+  },
+  {
+   "name": "Resistance",
+   "for": "everyone",
+   "attributes": ["Jumping Reach", "Strength"]
+  },
+  {
+   "name": "Endurance",
+   "for": "everyone",
+   "attributes": ["Work Rate", "Stamina"]
+  },
+  {
+   "name": "Chance Conversion",
+   "for": "outfield",
+   "attributes": ["Finishing", "Heading", "Long Shots", "Technique", "Anticipation", "Composure", "Off The Ball"]
+  },
+  {
+   "name": "Chance Creation",
+   "for": "outfield",
+   "attributes": ["Crossing", "Passing", "Technique", "Decisions", "Flair", "Vision"]
+  },
+  {
+   "name": "Ball Retention",
+   "for": "outfield",
+   "attributes": ["First Touch", "Composure", "Concentration", "Decisions", "Teamwork"]
+  },
+  {
+   "name": "Ball Progression",
+   "for": "outfield",
+   "attributes": ["Dribbling", "Passing", "Anticipation", "Decisions", "Teamwork", "Vision"]
+  },
+  {
+   "name": "Pressing",
+   "for": "outfield",
+   "attributes": ["Tackling", "Aggression", "Anticipation", "Decisions", "Work Rate"]
+  },
+  {
+   "name": "Containment",
+   "for": "outfield",
+   "attributes": ["Marking", "Anticipation", "Concentration", "Positioning", "Teamwork"]
+  },
+  {
+   "name": "Defensive Positioning",
+   "for": "outfield",
+   "attributes": ["Concentration", "Decisions", "Positioning"]
+  },
+  {
+   "name": "Attacking Movement",
+   "for": "outfield",
+   "attributes": ["Anticipation", "Decisions", "Off The Ball"]
+  },
+  {
+   "name": "Final Third",
+   "for": "outfield",
+   "attributes": ["Composure", "Decisions", "Vision"]
+  },
+  {
+   "name": "Shooting",
+   "for": "outfield",
+   "attributes": ["Finishing", "Long Shots", "Technique"]
+  },
+  {
+   "name": "Passing",
+   "for": "outfield",
+   "attributes": ["Passing", "Technique"]
+  },
+  {
+   "name": "Crossing",
+   "for": "outfield",
+   "attributes": ["Crossing", "Technique"]
+  },
+  {
+   "name": "Ball Control",
+   "for": "outfield",
+   "attributes": ["Dribbling", "First Touch", "Technique"]
+  },
+  {
+   "name": "Tackling",
+   "for": "outfield",
+   "attributes": ["Tackling", "Aggression"]
+  },
+  {
+   "name": "Marking",
+   "for": "outfield",
+   "attributes": ["Marking", "Concentration"]
+  },
+  {
+   "name": "Aerial",
+   "for": "outfield",
+   "attributes": ["Heading", "Bravery"]
+  },
+  {
+   "name": "GK Shot Stopping",
+   "for": "goalkeeper",
+   "attributes": ["Reflexes", "Anticipation", "Positioning", "Agility"]
+  },
+  {
+   "name": "GK Handling",
+   "for": "goalkeeper",
+   "attributes": ["Aerial Reach", "Handling", "Concentration", "Balance"]
+  },
+  {
+   "name": "GK Sweeping",
+   "for": "goalkeeper",
+   "attributes": ["Command Of Area", "Communication", "One On Ones", "Rushing Out (Tendency)"]
+  },
+  {
+   "name": "GK Distribution",
+   "for": "goalkeeper",
+   "attributes": ["First Touch", "Kicking", "Passing", "Throwing", "Composure", "Vision"]
+  },
+  {
+   "name": "Free Kick Taking",
+   "for": "everyone",
+   "attributes": ["Technique", "Free Kick Taking"]
+  },
+  {
+   "name": "Corner Taking",
+   "for": "everyone",
+   "attributes": ["Technique", "Corners"]
+  },
+  {
+   "name": "Penalty Taking",
+   "for": "everyone",
+   "attributes": ["Technique", "Penalty Taking"]
+  },
+  {
+   "name": "Long Throws",
+   "for": "everyone",
+   "attributes": ["Long Throws"]
+  }
+ ],
+ "trainingScreenRoles": [
+  {
+   "name": "Deep-Lying Playmaker",
+   "phase": "ip",
+   "key": ["First Touch", "Passing", "Technique", "Composure", "Decisions", "Teamwork", "Vision"],
+   "preferable": ["Marking", "Tackling", "Anticipation", "Concentration", "Off The Ball", "Positioning", "Work Rate", "Balance", "Stamina"]
+  },
+  {
+   "name": "Ball-Playing Goalkeeper",
+   "phase": "ip",
+   "key": ["Aerial Reach", "Command Of Area", "Communication", "Handling", "Reflexes", "Concentration", "Positioning", "Agility"],
+   "preferable": ["Kicking", "One On Ones", "Throwing", "Anticipation", "Decisions"]
+  },
+  {
+   "name": "No-Nonsense Goalkeeper",
+   "phase": "ip",
+   "key": ["Aerial Reach", "Command Of Area", "Communication", "Handling", "Reflexes", "Concentration", "Positioning", "Agility"],
+   "preferable": ["Kicking", "One On Ones", "Throwing", "Anticipation", "Decisions"]
+  }
+ ]
+}
