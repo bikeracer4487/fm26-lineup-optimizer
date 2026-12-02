@@ -357,7 +357,7 @@ import Testing
         // 7 rest days from 401 at 20 a day is 261; a fractional rate would give a fraction.
         var params = EngineParameters.fm27
         params.jadednessRecoveryPerDay = Parameter(20.4, .derived, source: "test")
-        params.jadednessCost = EngineParameters.withAMarkDownFrom200.jadednessCost  // a cost above 0 at 258: 0.58 points
+        params.kickOffSharpness = EngineParameters.withAKickOffDropFrom200.kickOffSharpness  // a drop above 0 at 258: 11.6 points
         let custom = Planner(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.standard(), parameters: params)
         let players = changing(.AM_C, in: try PlannerFixture.squad(first: 14, second: 6)) { $0.jadedness = 401 }
         let plan = try custom.plan(request([fixture("a", day: 7)], players: players))
@@ -365,9 +365,11 @@ import Testing
         #expect(abs(projected - (401 - 7 * 20.4)) < 1e-9)
         let am = try #require(pick(plan.fixtures[0], .AM_C))
         #expect(am.player == id(.AM_C))
-        let scale = try #require(plan.fixtures[0].selection.pointScale)
-        #expect(abs(am.fitness.jadedness - scale.factor(pointsLower: 0.58)) < 1e-12)
-        #expect(am.reasons.contains("Projected jadedness \(Int(projected.rounded())) (×0.97)"), "\(am.reasons)")
+        let sharpness = try #require(plan.fixtures[0].fitness[id(.AM_C)]).sharpness
+        #expect(Int(projected.rounded()) == 258)
+        #expect(abs(am.fitness.kickOffSharpness - (sharpness - 0.116)) < 1e-12)
+        #expect(am.reasons.contains { $0.hasPrefix("Projected sharpness") && $0.contains("at kick-off with jadedness 258 (") },
+                "\(am.reasons)")
     }
 
     // MARK: - The manager's choices

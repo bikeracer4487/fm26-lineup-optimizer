@@ -2,23 +2,14 @@ import Testing
 @testable import LineupEngine
 
 extension EngineParameters {
-    /// A jadedness cost above 0 from 200 (2 points at 400, ×0.80 on `PointScale.tenth`), for tests that need a factor under 1
-    /// on a player who can still be picked: above 400 a player is left out of every match that is not high importance.
-    static var withAMarkDownFrom200: EngineParameters {
-        var parameters = EngineParameters.fm27
-        parameters.jadednessCost = Parameter(
-            [CostPoint(x: 200, points: 0), CostPoint(x: 400, points: 2)],
-            .derived, source: "test: a cost from 200")
-        return parameters
-    }
-
-    /// The kick-off rule with its line at 200 and 10 jadedness a point, for tests that need a player marked down by
-    /// jadedness who can still be picked: at 300 he kicks off 10 points of sharpness lower, and above 400 a player is left
-    /// out of every match that is not high importance.
+    /// The kick-off rule with its line at 200 and 5 jadedness a point, for tests that need a player marked down by
+    /// jadedness who can still be picked: at 300 he kicks off 20 points of sharpness lower (a fully sharp player at 80%,
+    /// 0.733 attribute points, ×0.927 on `PointScale.tenth`), and above 400 a player is left out of every match that is not
+    /// high importance.
     static var withAKickOffDropFrom200: EngineParameters {
         var parameters = EngineParameters.fm27
         parameters.kickOffSharpness = Parameter(
-            KickOffSharpnessRule(line: 200, jadednessPerPoint: 10, floor: 0.50),
+            KickOffSharpnessRule(line: 200, jadednessPerPoint: 5, floor: 0.50),
             .derived, source: "test: a drop from 200")
         return parameters
     }
@@ -79,17 +70,30 @@ extension EngineParameters {
         #expect(abs(f.sharpness - expected) < 1e-9)
     }
 
-    @Test(arguments: [(-500, 1.0), (400, 1.0), (500, 0.98), (600, 0.93), (700, 0.91), (850, 0.87), (1000, 0.82), (1500, 0.82)])
-    func jadednessFactor(_ jadedness: Int, _ expected: Double) {
-        let f = FitnessModel.factors(condition: 1, sharpness: 1, jadedness: jadedness, scale: .tenth, parameters: .fm27)
-        #expect(abs(f.jadedness - expected) < 1e-9)
+    // The sharpness cost at the sharpness he kicks off with: 0.117 points at 94.15%, 0.512 at 84.15%, 1.273 at 69.15%,
+    // 1.734 at 59.15%, 2.1 at the 50% floor (a player at 35% and 600 is lifted to it), 2.7 at 35% when he is under the line.
+    @Test(arguments: [(1.0, 300, 1.0), (1.0, 500, 0.9883), (1.0, 700, 0.9488), (1.0, 1000, 0.8727), (1.0, 1500, 0.8727),
+                      (0.75, 700, 0.8266), (0.75, 1000, 0.79), (0.35, 600, 0.79), (0.35, 300, 0.73), (0.90, -500, 0.98)])
+    func theSharpnessFactorIsReadAtKickOffSharpness(_ sharpness: Double, _ jadedness: Int, _ expected: Double) {
+        let f = FitnessModel.factors(condition: 1, sharpness: sharpness, jadedness: jadedness, scale: .tenth, parameters: .fm27)
+        #expect(abs(f.sharpness - expected) < 1e-4)
+        #expect(f.product == f.condition * f.sharpness)
+        #expect(abs(f.kickOffSharpness - FitnessModel.kickOffSharpness(sharpness: sharpness, jadedness: jadedness, parameters: .fm27)) < 1e-12)
+    }
+
+    @Test func theLiftRatesAJadedPlayerBelowTheFloorAboveARestedOne() {
+        let jaded = FitnessModel.factors(condition: 1, sharpness: 0.35, jadedness: 600, scale: .tenth, parameters: .fm27)
+        let rested = FitnessModel.factors(condition: 1, sharpness: 0.35, jadedness: 300, scale: .tenth, parameters: .fm27)
+        #expect(jaded.kickOffSharpness == 0.50 && rested.kickOffSharpness == 0.35)
+        #expect(jaded.sharpness > rested.sharpness)
     }
 
     @Test func atFullFitnessTheFactorIsOneWhateverTheScale() {
+        // 383 is the kick-off rule's line: at it nothing comes off.
         for scale in [PointScale.tenth, PointScale(shares: [1, 0.5])] {
-            let f = FitnessModel.factors(condition: 1, sharpness: 1, jadedness: 400, scale: scale, parameters: .fm27)
+            let f = FitnessModel.factors(condition: 1, sharpness: 1, jadedness: 383, scale: scale, parameters: .fm27)
             #expect(f.product == 1)
-            #expect(f == FitnessFactors(condition: 1, sharpness: 1, jadedness: 1))
+            #expect(f == FitnessFactors(condition: 1, sharpness: 1, kickOffSharpness: 1))
         }
     }
 
@@ -114,11 +118,12 @@ extension EngineParameters {
     }
 
     @Test func aPlayerAt300IsRatedTheSameAsAt100() {
-        let at = { FitnessModel.factors(condition: 1, sharpness: 1, jadedness: $0, scale: .tenth, parameters: .fm27).jadedness }
-        #expect(at(100) == 1 && at(300) == 1 && at(400) == 1)
-        // Above 400 the cost rises along the lab's curve: 0.002 points at 401, 0.9 at 700, 1.8 at 1,000.
-        #expect(at(401) < 1 && abs(at(401) - 0.9998) < tolerance)
-        #expect(abs(at(700) - 0.91) < tolerance && at(701) < at(700) && abs(at(1000) - 0.82) < tolerance)
+        let at = { FitnessModel.factors(condition: 1, sharpness: 1, jadedness: $0, scale: .tenth, parameters: .fm27).sharpness }
+        #expect(at(100) == 1 && at(300) == 1 && at(383) == 1)
+        // Above 383 he kicks off less sharp: a twentieth of a point at 384 (0.001 attribute points), 15.85 points at 700
+        // (0.512), 30.85 at 1,000 (1.273).
+        #expect(at(384) < 1 && abs(at(384) - 0.9999) < tolerance)
+        #expect(abs(at(700) - 0.9488) < tolerance && at(701) < at(700) && abs(at(1000) - 0.8727) < tolerance)
     }
 
     @Test func aFullyFitPlayerHasProductOne() {
@@ -126,10 +131,11 @@ extension EngineParameters {
         #expect(abs(factors.product - 1.0) < tolerance)
     }
 
-    @Test func theProductMultipliesTheThreeFactors() {
-        // 1.1 points at 90% condition, 1.0 at 75% sharpness, 0.1 at 450 jadedness, each a tenth of the rating a point.
+    @Test func theProductMultipliesTheTwoFactors() {
+        // 1.1 points at 90% condition; 75% sharpness at jadedness 450 kicks off at 71.65%, 1.156 points; each a tenth of
+        // the rating a point.
         let factors = FitnessModel.factors(condition: 0.90, sharpness: 0.75, jadedness: 450, scale: .tenth, parameters: .fm27)
-        #expect(abs(factors.product - 0.89 * 0.90 * 0.99) < tolerance)
+        #expect(abs(factors.product - 0.89 * 0.88437) < tolerance)
     }
 
     @Test(arguments: [(1.0, 0.0), (0.95, 0.55), (0.90, 1.1), (0.85, 1.7), (0.80, 2.1), (0.75, 2.65), (0.70, 3.2), (0.60, 4.3), (0.30, 5.5), (0.0, 6.7)])
@@ -140,11 +146,6 @@ extension EngineParameters {
     @Test(arguments: [(1.0, 0.0), (0.90, 0.2), (0.75, 1.0), (0.60, 1.7), (0.50, 2.1), (0.35, 2.7), (0.0, 2.8)])
     func sharpnessCost(_ sharpness: Double, _ expected: Double) {
         #expect(abs(FitnessModel.sharpnessCost(sharpness, parameters: .fm27) - expected) < 1e-9)
-    }
-
-    @Test(arguments: [(-500, 0.0), (200, 0.0), (400, 0.0), (450, 0.1), (500, 0.2), (600, 0.7), (700, 0.9), (850, 1.3), (1000, 1.8), (1500, 1.8)])
-    func jadednessCost(_ jadedness: Int, _ expected: Double) {
-        #expect(abs(FitnessModel.jadednessCost(jadedness, parameters: .fm27) - expected) < 1e-9)
     }
 
     @Test func aCostCurveIsHeldBeyondItsEnds() {
@@ -172,7 +173,6 @@ extension EngineParameters {
         parameters.conditionCost = Parameter([CostPoint(x: 1, points: 0)], .fm27Measured, source: "test")
         parameters.sharpnessCost = parameters.conditionCost
         parameters.sharpnessCostUntested = parameters.conditionCostUntested
-        parameters.jadednessCost = parameters.conditionCost
         #expect(FitnessModel.scaleDepth(for: parameters) == 1)
     }
 
@@ -188,8 +188,8 @@ extension EngineParameters {
         #expect(FitnessModel.problems(in: repeated) == ["sharpnessCost has two points at the same level"])
 
         var below = EngineParameters.fm27
-        below.jadednessCost = Parameter([CostPoint(x: 400, points: 0), CostPoint(x: 500, points: -0.1)], .fm27Measured, source: "test")
-        #expect(FitnessModel.problems(in: below) == ["jadednessCost has a cost below 0"])
+        below.conditionCost = Parameter([CostPoint(x: 1, points: 0), CostPoint(x: 0.9, points: -0.1)], .fm27Measured, source: "test")
+        #expect(FitnessModel.problems(in: below) == ["conditionCost has a cost below 0"])
     }
 
     @Test func fm27ParametersHaveNoProblems() {
@@ -203,22 +203,21 @@ extension EngineParameters {
         parameters.conditionCostUntested = none
         parameters.sharpnessCost = none
         parameters.sharpnessCostUntested = none
-        parameters.jadednessCost = none
         let factors = FitnessModel.factors(condition: 0.5, sharpness: 0.5, jadedness: 700, scale: .tenth, parameters: parameters)
         #expect(factors.condition == 1.0)
         #expect(factors.sharpness == 1.0)
-        #expect(factors.jadedness == 1.0)
-        #expect(FitnessModel.problems(in: parameters) == ["conditionCost is empty", "sharpnessCost is empty", "jadednessCost is empty"])
+        #expect(factors.product == 1.0)
+        #expect(FitnessModel.problems(in: parameters) == ["conditionCost is empty", "sharpnessCost is empty"])
     }
 
     @Test func problemsReportCostCurvesWithARepeatedLevel() {
         var parameters = EngineParameters.fm27
         parameters.conditionCost = Parameter([CostPoint(x: 1, points: 0), CostPoint(x: 0.5, points: 3), CostPoint(x: 0.5, points: 4)],
                                              .derived, source: "test")
-        parameters.jadednessCost = Parameter([CostPoint(x: 600, points: 1), CostPoint(x: 400, points: 0), CostPoint(x: 600, points: 2)],
+        parameters.sharpnessCost = Parameter([CostPoint(x: 0.6, points: 1), CostPoint(x: 1, points: 0), CostPoint(x: 0.6, points: 2)],
                                              .derived, source: "test")
         #expect(FitnessModel.problems(in: parameters)
-            == ["conditionCost has two points at the same level", "jadednessCost has two points at the same level"])
+            == ["conditionCost has two points at the same level", "sharpnessCost has two points at the same level"])
     }
 
     @Test func aSharpnessNeedRangeThatIsEmptyOrReversedIsReported() {

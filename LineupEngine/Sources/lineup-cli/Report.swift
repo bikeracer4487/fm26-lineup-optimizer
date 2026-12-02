@@ -454,7 +454,7 @@ enum Report {
             let f = pick.fitness
             out.append("  \(pad(pick.slot.rawValue, 5)) \(pad("\(ip) / \(oop)", 52)) \(pad(pick.name, 22)) \(pad(squad, 10))"
                 + " rating \(fixed(pick.rating.value, 1))  fitness cond \(fixed(f.condition, 2)) sharp \(fixed(f.sharpness, 2))"
-                + " jaded \(fixed(f.jadedness, 2))  value \(fixed(pick.value, 1))")
+                + "  value \(fixed(pick.value, 1))")
             for warning in pick.warnings {
                 out.append("        ! " + ErrorDescriptions.describe(warning, parameters: parameters, projected: projected))
             }

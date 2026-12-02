@@ -76,14 +76,16 @@ The largest cost any curve can give, which says how deep the point scale is meas
 
 ### 7.3 What it gives
 
-On the captured squad's scale (×0.898 for one point, ×0.791 for two), worked by hand from the formula and the present costs. The build's test on the captured squad holds these; if it gives other figures to two decimals the formula is right and this table is restated, marked revised, and shown to the owner again.
+On the captured squad's scale (×0.898 for one point, ×0.791 for two), worked by hand from the formula and the present costs, and held by the build's test on the captured squad (`PointScaleTests`).
+
+**Revised at the build (1 December 2026).** The built scale gives ×0.98 at 100% and 600 (0.975, where the hand figure of ×0.97 was rounded the wrong way); every other factor stood. "Kicks off at" is now written as the engine writes a percentage, rounded down (76%, where 76.65% had been written 77%).
 
 | Stored sharpness | Jadedness | Kicks off at | Now | New |
 |---|---|---|---|---|
 | 100% | 500 | 94% | ×0.98 | ×0.99 |
-| 100% | 600 | 89% | ×0.93 | ×0.97 |
+| 100% | 600 | 89% | ×0.93 | ×0.98 |
 | 100% | 700 | 84% | ×0.91 | ×0.95 |
-| 100% | 850 | 77% | ×0.87 | ×0.91 |
+| 100% | 850 | 76% | ×0.87 | ×0.91 |
 | 100% | 1,000 | 69% | ×0.81 | ×0.87 |
 | 75% | 600 | 64% | ×0.83 | ×0.84 |
 | 75% | 700 | 59% | ×0.82 | ×0.82 |
@@ -143,7 +145,7 @@ The owner says whether to install.
 - **The line is 383, a number of its own,** not `jadedThreshold`'s 400. The lab says 400 is close enough; 383 is what it measured, and the rule's line and the drop's line are different things that happen to be near each other.
 - **The lift is built as measured.** A jaded player stored below 50% sharpness rates higher than the same player rested. Every such player the lab read kicked off at 50%.
 - **A player at or under the line is not lifted,** so a player at 35% sharpness steps up as his jadedness passes 383. The lab read "lifted for some" at 400 and all at 500; the formula takes the step at the line.
-- **The long line appears only when the two percentages print differently.** A jaded player already at 50% reads as an ordinary sharpness line.
+- **The long line appears only when the two percentages print differently.** A jaded player already at 50% reads as an ordinary sharpness line. Percentages are written rounded down, so a drop of a third of a point from exactly 75% reads "75%, 74% at kick-off" (found at the build).
 - **The Sharpness card shows the stored figure,** the one he sees in the game, with the factor for the kick-off figure. The line beside it explains the difference.
 
 ## 10. Testing

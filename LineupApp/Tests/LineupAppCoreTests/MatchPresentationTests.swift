@@ -200,7 +200,7 @@ import LineupEngine
         let adjustments = [Adjustment(kind: .savedForLater, cost: 4, reason: saving),
                            Adjustment(kind: .restedBeforeLine, cost: 6, reason: rested)]
         let reasons = ["Rating 106.9: …"] + adjustments.map(\.reason)
-        let marked = MarkedReason.marks(reasons: reasons, fitness: FitnessFactors(condition: 1, sharpness: 1, jadedness: 1),
+        let marked = MarkedReason.marks(reasons: reasons, fitness: FitnessFactors(condition: 1, sharpness: 1, kickOffSharpness: 1),
                                         adjustments: adjustments)
         #expect(marked.map(\.text) == reasons)
         #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered])
@@ -462,9 +462,8 @@ import LineupEngine
             PickFigure(label: "Projected sharpness", figure: MatchText.percent(onTheDay.sharpness),
                        factor: MatchText.factor(pick.fitness.sharpness),
                        direction: ReasonDirection(fitnessFactor: pick.fitness.sharpness)),
-            PickFigure(label: "Projected jadedness", figure: BoardText.signed(Int(onTheDay.jadedness.rounded())),
-                       factor: MatchText.factor(pick.fitness.jadedness),
-                       direction: ReasonDirection(fitnessFactor: pick.fitness.jadedness)),
+            // Jadedness has no factor of its own: it counts through the sharpness he kicks off with.
+            PickFigure(label: "Projected jadedness", figure: BoardText.signed(Int(onTheDay.jadedness.rounded())), factor: nil),
             PickFigure(label: "Match-day value", figure: MatchText.oneDecimal(pick.value), factor: nil),
         ])
         #expect(model.pickDetail(at: .M_C, in: plan) == nil)

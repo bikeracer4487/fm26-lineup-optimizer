@@ -40,8 +40,9 @@ public enum PickWarning: Equatable, Sendable {
     case overridesRule(Exclusion)
 }
 
+/// A fitness factor. Jadedness is not one: it counts through the sharpness a player kicks off with.
 public enum FactorKind: String, Sendable {
-    case condition, sharpness, jadedness
+    case condition, sharpness
 }
 
 public struct Pick: Equatable, Sendable {
@@ -326,9 +327,18 @@ public struct LineupSelector: Sendable {
         var lines: [String] = []
         func label(_ name: String) -> String { projected ? "Projected " + name.lowercased() : name }
         if fitness.condition < 1 { lines.append("\(label("Condition")) \(percent(player.condition)) (×\(twoDecimals(fitness.condition)))") }
-        if fitness.sharpness < 1 { lines.append("\(label("Sharpness")) \(percent(player.sharpness)) (×\(twoDecimals(fitness.sharpness)))") }
-        if fitness.jadedness < 1 { lines.append("\(label("Jadedness")) \(player.jadedness) (×\(twoDecimals(fitness.jadedness)))") }
+        if fitness.sharpness < 1 {
+            lines.append("\(label("Sharpness")) \(sharpnessFigures(player, fitness)) (×\(twoDecimals(fitness.sharpness)))")
+        }
         return lines + adjustments.map(\.reason)
+    }
+
+    /// His sharpness as a line or a phrase gives it: "75%", or "75%, 59% at kick-off with jadedness 700" when the game
+    /// lowers or lifts it for his jadedness and the two figures print differently.
+    private func sharpnessFigures(_ player: Player, _ fitness: FitnessFactors) -> String {
+        let stored = percent(player.sharpness)
+        let kickOff = percent(fitness.kickOffSharpness)
+        return kickOff == stored ? stored : "\(stored), \(kickOff) at kick-off with jadedness \(player.jadedness)"
     }
 
     /// What the solver maximises and every explanation reports: the slot rating scaled by condition,
@@ -541,21 +551,22 @@ public struct LineupSelector: Sendable {
 
     /// The fitness factors below 1 and the fall in his value they cause, as it follows "Left out: "; nil when none is below 1.
     private func fitnessPhrase(_ player: Player, rating: SlotRating, fitness: FitnessFactors, projected: Bool) -> String? {
-        let below = [(FactorKind.condition, fitness.condition), (.sharpness, fitness.sharpness), (.jadedness, fitness.jadedness)]
+        let below = [(FactorKind.condition, fitness.condition), (.sharpness, fitness.sharpness)]
             .filter { $0.1 < 1 }
             .map { kind, _ in
                 switch kind {
                 case .condition: "condition \(percent(player.condition))"
-                case .sharpness: "sharpness \(percent(player.sharpness))"
-                case .jadedness: "jadedness \(player.jadedness)"
+                case .sharpness: "sharpness \(sharpnessFigures(player, fitness))"
                 }
             }
         let fall = "lowers him from \(oneDecimal(rating.value)) to \(oneDecimal(matchDayValue(rating, fitness)))"
         let figures = projected ? "projected " : ""
+        // A part that holds a comma of its own (the kick-off clause) is set off from the others by a semicolon.
+        let separator = below.contains { $0.contains(",") } ? "; " : ", "
         return switch below.count {
         case 0: nil
         case 1: "\(figures)\(below[0]) \(fall)"
-        default: "\(figures)fitness \(fall) (\(below.joined(separator: ", ")))"
+        default: "\(figures)fitness \(fall) (\(below.joined(separator: separator)))"
         }
     }
 
@@ -565,14 +576,9 @@ public struct LineupSelector: Sendable {
         return names.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// The smallest factor; ties go to condition, then sharpness, then jadedness.
+    /// The smaller factor; a tie goes to condition.
     private func limitingFactor(_ fitness: FitnessFactors) -> FactorKind {
-        var limiting = (kind: FactorKind.condition, factor: fitness.condition)
-        for candidate in [(kind: FactorKind.sharpness, factor: fitness.sharpness), (.jadedness, fitness.jadedness)]
-        where candidate.factor < limiting.factor {
-            limiting = candidate
-        }
-        return limiting.kind
+        fitness.sharpness < fitness.condition ? .sharpness : .condition
     }
 
     /// The broken rule, in plain words, as it follows "overriding: ". With `projected`, a fitness figure is called projected.

@@ -153,10 +153,10 @@ public struct MarkedReason: Hashable, Sendable {
     }
 
     /// The reasons marked in the order the engine writes them: the rating line, then a line for each fitness factor
-    /// below 1 (condition, sharpness, jadedness), then each adjustment's reason, then the override line. The rating and
-    /// override lines, and any line beyond those, are unchanged.
+    /// below 1 (condition, then sharpness, which carries what jadedness takes off at kick-off), then each adjustment's
+    /// reason, then the override line. The rating and override lines, and any line beyond those, are unchanged.
     public static func marks(reasons: [String], fitness: FitnessFactors, adjustments: [Adjustment]) -> [MarkedReason] {
-        let fitnessLines = [fitness.condition, fitness.sharpness, fitness.jadedness]
+        let fitnessLines = [fitness.condition, fitness.sharpness]
             .filter { $0 < 1 }
             .map(ReasonDirection.init(fitnessFactor:))
         let directions = [ReasonDirection.unchanged] + fitnessLines

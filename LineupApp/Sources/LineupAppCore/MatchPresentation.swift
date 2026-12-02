@@ -159,7 +159,7 @@ public struct PickDetail: Equatable, Sendable {
     public let slotText: String
     /// The role in each phase, and where he plays it.
     public let roles: [String]
-    /// Rating, condition, sharpness and jadedness on the day with their factors.
+    /// Rating, then condition, sharpness and jadedness on the day; condition and sharpness carry a factor.
     public let cards: [PickFigure]
     /// The match-day value to one decimal place.
     public let valueText: String
@@ -665,9 +665,9 @@ extension AppModel {
                 PickFigure(label: label("Sharpness"), figure: onTheDay.map { MatchText.percent($0.sharpness) } ?? MatchText.noFigure,
                            factor: MatchText.factor(pick.fitness.sharpness),
                            direction: ReasonDirection(fitnessFactor: pick.fitness.sharpness)),
+                // No factor: jadedness counts through the sharpness he kicks off with, which the sharpness card's factor is for.
                 PickFigure(label: label("Jadedness"), figure: onTheDay.map { BoardText.signed(Int($0.jadedness.rounded())) } ?? MatchText.noFigure,
-                           factor: MatchText.factor(pick.fitness.jadedness),
-                           direction: ReasonDirection(fitnessFactor: pick.fitness.jadedness)),
+                           factor: nil),
             ],
             valueText: MatchText.oneDecimal(pick.value),
             cautions: PickDetail.cautions(pick.warnings, parameters: planParameters, projected: plan.fitnessIsProjected),

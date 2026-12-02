@@ -34,16 +34,22 @@ import Testing
 
     @Test func theFitnessCostsThresholdAndFloorCiteWhereTheyCameFrom() {
         let p = EngineParameters.fm27
-        #expect(p.jadednessCost.source.contains("FM27 Match Lab, Study 32") && p.jadednessCost.source.contains("fm27-jadedness-in-a-match.md"))
+        #expect(p.kickOffSharpness.source.contains("FM27 Match Lab, Study 34") && p.kickOffSharpness.source.contains("fm27-jadedness-in-a-match.md"))
         #expect(p.jadedThreshold.source.contains("FM27 Match Lab, Study 32, found no cost in a match up to 400"))
+        #expect(p.jadedThreshold.source.contains("Study 34 found that the drop in sharpness at kick-off starts at about 383"))
+        #expect(p.sharpnessCost.source.contains("Study 34 measured the costs again on the two clubs' own squads"))
         #expect(p.jadedThreshold.evidence == .fm27Observation)
         #expect(p.conditionFloor.source.contains("fm_match_ready_selector.py"))
         #expect(p.conditionFloor.source.contains("docs/Research/physical-condition-claude.md"))
-        for source in [p.jadednessCost.source, p.jadedThreshold.source, p.conditionFloor.source] {
+        for source in [p.kickOffSharpness.source, p.jadedThreshold.source, p.conditionFloor.source] {
             #expect(!source.contains("rating_calculator.py"), "\(source)")
         }
-        #expect(p.jadednessCost.evidence == .fm27Measured)
+        #expect(p.kickOffSharpness.evidence == .fm27Measured)
         #expect(p.conditionFloor.evidence == .carriedOverFM26)
+    }
+
+    @Test func thereIsNoJadednessCostOfItsOwn() {
+        #expect(!EngineParameters.fm27.all.contains { $0.name == "jadednessCost" })
     }
 
     @Test func theKickOffRuleIsTheLabsAndSaysWhereItCameFrom() {
@@ -84,13 +90,13 @@ import Testing
 
     @Test func theCostCurvesAreListedWithEvidenceAndSource() {
         let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
-        for name in ["conditionCost", "conditionCostUntested", "sharpnessCost", "sharpnessCostUntested", "jadednessCost"] {
+        for name in ["conditionCost", "conditionCostUntested", "sharpnessCost", "sharpnessCostUntested", "kickOffSharpness"] {
             #expect(listed[name] != nil, "\(name) is not listed")
             #expect(!(listed[name]?.source.isEmpty ?? true), "\(name) has no source")
         }
         for (name, document) in [("conditionCost", "fm27-condition-and-sharpness-per-player"),
                                  ("sharpnessCost", "fm27-condition-and-sharpness-per-player"),
-                                 ("jadednessCost", "fm27-jadedness-in-a-match")] {
+                                 ("kickOffSharpness", "fm27-jadedness-in-a-match")] {
             #expect(listed[name]?.evidence == .fm27Measured)
             #expect(listed[name]?.source.contains("FM27 Match Lab") == true)
             #expect(listed[name]?.source.contains(document) == true)

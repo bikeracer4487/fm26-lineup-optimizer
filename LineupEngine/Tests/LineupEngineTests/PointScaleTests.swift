@@ -28,6 +28,16 @@ import Testing
         for (got, want) in zip(scale.shares, expected) { #expect(abs(got - want) < 0.0005) }
     }
 
+    /// The "New" column of the jadedness design's table (section 7.3), on the captured squad's scale, to two decimals.
+    @Test(arguments: [(1.0, 500, 0.99), (1.0, 600, 0.98), (1.0, 700, 0.95), (1.0, 850, 0.91), (1.0, 1000, 0.87),
+                      (0.75, 600, 0.84), (0.75, 700, 0.82), (0.75, 1000, 0.78), (0.60, 700, 0.78), (0.60, 1000, 0.78),
+                      (0.35, 600, 0.78), (0.35, 300, 0.71)])
+    func onTheCapturedSquadAJadedPlayersSharpnessFactor(_ sharpness: Double, _ jadedness: Int, _ expected: Double) throws {
+        let scale = try PointScaleFixture.capturedSquadScale(depth: 7)
+        let f = FitnessModel.factors(condition: 1, sharpness: sharpness, jadedness: jadedness, scale: scale, parameters: .fm27)
+        #expect((f.sharpness * 100).rounded() / 100 == expected, "\(f.sharpness)")
+    }
+
     @Test func aBetterSquadHasAMilderScale() throws {
         let captured = try PointScaleFixture.capturedSquadScale(depth: 7)
         let better = try PointScaleFixture.capturedSquadScale(depth: 7, raisedBy: 2)

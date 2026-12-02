@@ -506,9 +506,8 @@ public struct EngineParameters: Sendable {
     public var sharpnessCost: Parameter<[CostPoint]>
     /// The end of the sharpness curve the lab did not test.
     public var sharpnessCostUntested: Parameter<[CostPoint]>
-    /// What a starter's jadedness costs, in attribute points; nothing at or below the first point, and the last point's cost above it.
-    public var jadednessCost: Parameter<[CostPoint]>
-    /// The sharpness a jaded player kicks off with, from his stored sharpness and his jadedness.
+    /// The sharpness a jaded player kicks off with, from his stored sharpness and his jadedness. It is all jadedness
+    /// costs in a match: the sharpness cost is read at this sharpness.
     public var kickOffSharpness: Parameter<KickOffSharpnessRule>
     /// A player below this condition is kept out at every match importance.
     public var conditionFloor: Parameter<Double>
@@ -801,19 +800,14 @@ public struct EngineParameters: Sendable {
                  CostPoint(x: 0.60, points: 1.7), CostPoint(x: 0.50, points: 2.1), CostPoint(x: 0.35, points: 2.7)],
                 .fm27Measured,
                 source: "FM27 Match Lab, Study 31: one starter at each match sharpness, the same seven runs; standard errors of the mean "
-                    + "0.08 to 0.13 attribute points (0.12 at 90%); docs/Research/fm27-condition-and-sharpness-per-player.md"),
+                    + "0.08 to 0.13 attribute points (0.12 at 90%); docs/Research/fm27-condition-and-sharpness-per-player.md. "
+                    + "Study 34 measured the costs again on the two clubs' own squads and agrees within about 0.25 attribute points "
+                    + "(docs/Research/fm27-jadedness-in-a-match.md)"),
             sharpnessCostUntested: Parameter(
                 [CostPoint(x: 0.00, points: 2.8)],
                 .derived,
                 source: "The first design's guess of ×0.70 below 35% sharpness, restated as the cost that gives ×0.70 on the captured squad's scale, "
                     + "to one decimal; FM27 Match Lab, Study 31 tested nothing below 35%"),
-            jadednessCost: Parameter(
-                [CostPoint(x: 400, points: 0), CostPoint(x: 500, points: 0.2), CostPoint(x: 600, points: 0.7),
-                 CostPoint(x: 700, points: 0.9), CostPoint(x: 850, points: 1.3), CostPoint(x: 1000, points: 1.8)],
-                .fm27Measured,
-                source: "FM27 Match Lab, Study 32: the owner's whole squad at each jadedness in 12 matches of 30 seeds, the cost divided by eleven "
-                    + "(adding up over players not checked for jadedness); no cost found at -500 to 400 (all t of 1 or less); "
-                    + "docs/Research/fm27-jadedness-in-a-match.md"),
             kickOffSharpness: Parameter(
                 KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: 0.50),
                 .fm27Measured,
@@ -826,7 +820,8 @@ public struct EngineParameters: Sendable {
                     + "rather than leaving the player out); docs/Research/physical-condition-claude.md (85% condition minimum for starting players)"),
             jadedThreshold: Parameter(
                 400, .fm27Observation,
-                source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400"),
+                source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400; "
+                    + "Study 34 found that the drop in sharpness at kick-off starts at about 383 (the kickOffSharpness rule)"),
             matchConditionCost: Parameter(
                 0.25, .carriedOverFM26,
                 source: "docs/Research/physical-condition.md: 100% to about 75% over 90 minutes"),

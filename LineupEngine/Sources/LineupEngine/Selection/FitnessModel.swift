@@ -22,29 +22,35 @@ public struct CostPoint: Sendable, Equatable {
     }
 }
 
+/// What a player's fitness leaves of his slot rating. Jadedness has no factor of its own: the game lowers a jaded
+/// player's match sharpness at kick-off, and the sharpness factor is read there.
 public struct FitnessFactors: Equatable, Sendable {
     public let condition: Double
+    /// The factor for the sharpness he kicks off with.
     public let sharpness: Double
-    public let jadedness: Double
-    public var product: Double { condition * sharpness * jadedness }
+    /// The sharpness he kicks off with, a fraction of 1: his stored sharpness, lowered or lifted for his jadedness.
+    public let kickOffSharpness: Double
+    public var product: Double { condition * sharpness }
 
-    public init(condition: Double, sharpness: Double, jadedness: Double) {
+    public init(condition: Double, sharpness: Double, kickOffSharpness: Double) {
         self.condition = condition
         self.sharpness = sharpness
-        self.jadedness = jadedness
+        self.kickOffSharpness = kickOffSharpness
     }
 }
 
 /// How condition, sharpness and jadedness scale a player's slot rating on match day.
 public enum FitnessModel {
     /// Each factor is the share of rating `scale` leaves at that level's cost in attribute points: the lab's measured
-    /// cost of the level, read on the scale measured for this squad and tactic. A cost of 0 is ×1 exactly.
+    /// cost of the level, read on the scale measured for this squad and tactic. A cost of 0 is ×1 exactly. The sharpness
+    /// cost is read at the sharpness he kicks off with (`kickOffSharpness`), which is where jadedness counts.
     public static func factors(condition: Double, sharpness: Double, jadedness: Int, scale: PointScale,
                                parameters: EngineParameters) -> FitnessFactors {
-        FitnessFactors(
+        let kickOff = kickOffSharpness(sharpness: sharpness, jadedness: jadedness, parameters: parameters)
+        return FitnessFactors(
             condition: scale.factor(pointsLower: conditionCost(condition, parameters: parameters)),
-            sharpness: scale.factor(pointsLower: sharpnessCost(sharpness, parameters: parameters)),
-            jadedness: scale.factor(pointsLower: jadednessCost(jadedness, parameters: parameters)))
+            sharpness: scale.factor(pointsLower: sharpnessCost(kickOff, parameters: parameters)),
+            kickOffSharpness: kickOff)
     }
 
     /// Straight-line interpolation between neighbouring points, clamped at the ends.
@@ -85,11 +91,6 @@ public enum FitnessModel {
         cost(parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value, at: sharpness)
     }
 
-    /// At or below the first point's level the cost is that point's; above the last, the last's.
-    static func jadednessCost(_ jadedness: Int, parameters: EngineParameters) -> Double {
-        cost(parameters.jadednessCost.value, at: Double(jadedness))
-    }
-
     /// The sharpness a player kicks off with: the game lowers a jaded player's match sharpness when the match starts.
     /// `sharpness` is the stored figure, imported or projected. At or under the rule's line it is returned as it is.
     /// Jadedness above `jadednessCeiling` is read as the ceiling. A rule `problems(in:)` reports changes nothing.
@@ -112,8 +113,7 @@ public enum FitnessModel {
     /// The largest cost any curve can give, rounded up, and at least 1: how deep a scale must be measured.
     public static func scaleDepth(for parameters: EngineParameters) -> Int {
         let largest = (parameters.conditionCost.value + parameters.conditionCostUntested.value
-            + parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value
-            + parameters.jadednessCost.value).map(\.points).max() ?? 0
+            + parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value).map(\.points).max() ?? 0
         return max(1, Int(largest.rounded(.up)))
     }
 
@@ -122,8 +122,7 @@ public enum FitnessModel {
     public static func problems(in parameters: EngineParameters) -> [String] {
         var found: [String] = []
         for (name, curve) in [("conditionCost", parameters.conditionCost.value + parameters.conditionCostUntested.value),
-                              ("sharpnessCost", parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value),
-                              ("jadednessCost", parameters.jadednessCost.value)] {
+                              ("sharpnessCost", parameters.sharpnessCost.value + parameters.sharpnessCostUntested.value)] {
             let levels = curve.map(\.x).sorted()
             if curve.isEmpty {
                 found.append("\(name) is empty")

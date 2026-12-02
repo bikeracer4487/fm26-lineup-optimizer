@@ -90,7 +90,7 @@ import Testing
         let lineup = try selector.select(request(changing("Striker", in: squad()) { $0.sharpness = 0.75 }))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.name == "Striker")
-        #expect(st.fitness == FitnessFactors(condition: 1, sharpness: 0.90, jadedness: 1))
+        #expect(st.fitness == FitnessFactors(condition: 1, sharpness: 0.90, kickOffSharpness: 0.75))
         #expect(st.value == st.rating.value * st.fitness.product)
         #expect(!st.isOverride)
     }
@@ -134,11 +134,14 @@ import Testing
     }
 
     @Test func everyFactorBelowFullIsExplainedInOrder() throws {
-        let lineup = try selectorWithAMarkDownFrom200().select(request(changing("Striker", in: squad()) {
+        // On the drop from 200, jadedness 300 takes 20 points off: 75% kicks off at 55%, 1.9 attribute points.
+        let lineup = try selectorWithAKickOffDropFrom200().select(request(changing("Striker", in: squad()) {
             $0.condition = 0.90; $0.sharpness = 0.75; $0.jadedness = 300
         }))
         let st = try #require(pick(lineup, .ST_C))
-        #expect(Array(st.reasons.dropFirst()) == ["Condition 90% (×0.89)", "Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
+        #expect(Array(st.reasons.dropFirst())
+            == ["Condition 90% (×0.89)", "Sharpness 75%, 55% at kick-off with jadedness 300 (×0.81)"])
+        #expect(!st.reasons.contains { $0.hasPrefix("Jadedness") })
     }
 
     @Test func twoLowFactorsAreBothNamedAndTheLowerIsTheLimit() throws {
@@ -153,26 +156,124 @@ import Testing
             == "Left out: fitness lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today)) (condition 90%, sharpness 50%)")
     }
 
-    @Test func sharpnessIsTheLimitWhenItTiesJadednessBelowCondition() throws {
-        // Condition 95% (0.55 points, ×0.945); sharpness 75% (1.0 point) and jadedness 300 (1.0 point on the cost from
-        // 200) both exactly ×0.90 on a tenth a point. 300 is under the 400 line, so a medium fixture does not exclude him,
-        // and ×0.945 × 0.90 × 0.90 leaves him below the rival's 0.95.
+    @Test func conditionIsTheLimitWhenItTiesSharpness() throws {
+        // With the sharpness costs set to the condition costs, 90% of each is 1.1 points: both exactly ×0.89 on a tenth a
+        // point, and ×0.89 × 0.89 leaves him below the rival's 0.95.
+        let alike = try selector {
+            $0.sharpnessCost = $0.conditionCost
+            $0.sharpnessCostUntested = $0.conditionCostUntested
+        }
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.95; $0.sharpness = 0.75; $0.jadedness = 300 }
-        let lineup = try selectorWithAMarkDownFrom200().select(request(players, importance: .medium))
+        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.90; $0.sharpness = 0.90 }
+        let lineup = try alike.select(request(players, importance: .medium))
         let striker = try #require(lineup.omissions.first)
         #expect(striker.player == id("Striker"))
-        let fitness = try selectorWithAMarkDownFrom200()
+        let fitness = try alike
             .worth(of: try #require(players.first { $0.id == id("Striker") }), in: try assignment(.ST_C), request(players)).fitness
-        // A tie: the two factors are equal, and both below condition's.
-        #expect(fitness.sharpness == fitness.jadedness)
-        #expect(abs(fitness.sharpness - 0.90) < 1e-9 && abs(fitness.condition - 0.945) < 1e-9)
+        // A tie: the two factors are equal.
+        #expect(fitness.sharpness == fitness.condition)
+        #expect(abs(fitness.sharpness - 0.89) < 1e-9)
         guard case .lowerMatchDayValue(let ideal, let today, let limiting) = striker.cause else {
             Issue.record("expected lowerMatchDayValue, got \(striker.cause)"); return
         }
-        #expect(limiting == .sharpness)
+        #expect(limiting == .condition)
         #expect(striker.reason == "Left out: fitness lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today))"
-            + " (condition 95%, sharpness 75%, jadedness 300)")
+            + " (condition 90%, sharpness 90%)")
+    }
+
+    // MARK: - Jadedness as lost sharpness
+
+    /// Two strikers alike, one of them with `jadedness`, in a high-importance fixture, where the jaded rule keeps nobody out.
+    func twoStrikers(sharpness: Double = 1, jadedness: Int, against other: Int) -> [Player] {
+        var rival = natural("Rival Striker", at: [.striker])
+        rival.sharpness = sharpness; rival.jadedness = other
+        return changing("Striker", in: squad(rival)) { $0.sharpness = sharpness; $0.jadedness = jadedness }
+    }
+
+    @Test func aJadedPlayerLosesHisPlaceToOneAlikeButRested() throws {
+        // Whichever of the two is at 700 loses to the one at 300, so it is not the order they are handed in.
+        let first = try selector.select(request(twoStrikers(jadedness: 700, against: 300), importance: .high))
+        #expect(pick(first, .ST_C)?.player == id("Rival Striker"))
+        let second = try selector.select(request(twoStrikers(jadedness: 300, against: 700), importance: .high))
+        #expect(pick(second, .ST_C)?.player == id("Striker"))
+    }
+
+    @Test func aFirstChoiceLeftOutForJadednessIsToldWhatHeKicksOffAt() throws {
+        // 850 kicks him off at 76.65% (×0.909), below a rival at familiarity 17 (0.95).
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 850 }, importance: .high))
+        #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
+        let omission = try #require(lineup.omissions.first)
+        #expect(omission.player == id("Striker"))
+        guard case .lowerMatchDayValue(let ideal, let today, let limiting) = omission.cause else {
+            Issue.record("expected lowerMatchDayValue, got \(omission.cause)"); return
+        }
+        #expect(limiting == .sharpness)
+        #expect(omission.reason == "Left out: sharpness 100%, 76% at kick-off with jadedness 850 lowers him from "
+            + "\(oneDecimal(ideal)) to \(oneDecimal(today))")
+    }
+
+    @Test func underTheLineJadednessChangesNoOrder() throws {
+        // 380 and 300 are both at or under 383: neither kicks off less sharp, so the pick is what it is with both rested.
+        let rested = try selector.select(request(twoStrikers(jadedness: 0, against: 0), importance: .high))
+        let under = try selector.select(request(twoStrikers(jadedness: 380, against: 300), importance: .high))
+        #expect(under.picks.map(\.player) == rested.picks.map(\.player))
+        #expect(under.picks.map(\.value) == rested.picks.map(\.value))
+        #expect(under.picks.allSatisfy { $0.fitness.product == 1 && $0.reasons.count == 1 })
+    }
+
+    @Test func theLiftPutsAJadedUnsharpPlayerAheadOfARestedOne() throws {
+        // Both at 35% sharpness. The one at jadedness 600 kicks off at the 50% floor (2.1 points); the one at 300 stays at
+        // 35% (2.7).
+        let lineup = try selector.select(request(twoStrikers(sharpness: 0.35, jadedness: 600, against: 300), importance: .high))
+        let st = try #require(pick(lineup, .ST_C))
+        #expect(st.player == id("Striker"))
+        #expect(st.fitness.kickOffSharpness == 0.50)
+        #expect(Array(st.reasons.dropFirst()) == ["Sharpness 35%, 50% at kick-off with jadedness 600 (×0.79)"])
+        // The other way round, the rival is the one lifted and picked.
+        let swapped = try selector.select(request(twoStrikers(sharpness: 0.35, jadedness: 300, against: 600), importance: .high))
+        #expect(pick(swapped, .ST_C)?.player == id("Rival Striker"))
+    }
+
+    /// The striker's reasons after his rating line, in a high-importance fixture.
+    func strikerLines(sharpness: Double, jadedness: Int, projected: Bool = false) throws -> [String] {
+        let players = changing("Striker", in: squad()) { $0.sharpness = sharpness; $0.jadedness = jadedness }
+        let lineup = try selector.select(adjusted(request(players, importance: .high), projected: projected))
+        return Array(try #require(pick(lineup, .ST_C)).reasons.dropFirst())
+    }
+
+    @Test func theSharpnessLineSaysWhatHeKicksOffAtAndWhy() throws {
+        #expect(try strikerLines(sharpness: 0.75, jadedness: 700) == ["Sharpness 75%, 59% at kick-off with jadedness 700 (×0.83)"])
+        #expect(try strikerLines(sharpness: 0.75, jadedness: 700, projected: true)
+            == ["Projected sharpness 75%, 59% at kick-off with jadedness 700 (×0.83)"])
+        #expect(try strikerLines(sharpness: 1, jadedness: 700) == ["Sharpness 100%, 84% at kick-off with jadedness 700 (×0.95)"])
+        #expect(try strikerLines(sharpness: 0.35, jadedness: 600) == ["Sharpness 35%, 50% at kick-off with jadedness 600 (×0.79)"])
+    }
+
+    @Test func theSharpnessLineIsPlainWhenTheTwoPercentagesPrintTheSame() throws {
+        #expect(try strikerLines(sharpness: 0.75, jadedness: 300) == ["Sharpness 75% (×0.90)"])
+        // 390 takes 0.35 of a point off. Percentages are written rounded down: 75.6% and 75.25% both print as 75%, so the
+        // line is plain; 75% and 74.65% print as 75% and 74%, so the line says so.
+        #expect(try strikerLines(sharpness: 0.756, jadedness: 390) == ["Sharpness 75% (×0.90)"])
+        #expect(try strikerLines(sharpness: 0.75, jadedness: 390) == ["Sharpness 75%, 74% at kick-off with jadedness 390 (×0.90)"])
+        #expect(try strikerLines(sharpness: 0.75, jadedness: -500) == ["Sharpness 75% (×0.90)"])
+        // Already at the floor: nothing comes off.
+        #expect(try strikerLines(sharpness: 0.50, jadedness: 700) == ["Sharpness 50% (×0.79)"])
+        // Fully sharp and under the line: no line at all.
+        #expect(try strikerLines(sharpness: 1, jadedness: 383).isEmpty)
+    }
+
+    @Test func leftOutForConditionAndKickOffSharpnessNamesBothPlainly() throws {
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let players = changing("Striker", in: squad(rival)) { $0.condition = 0.92; $0.sharpness = 0.75; $0.jadedness = 700 }
+        let lineup = try selector.select(request(players, importance: .high))
+        let omission = try #require(lineup.omissions.first)
+        #expect(omission.player == id("Striker"))
+        guard case .lowerMatchDayValue(let ideal, let today, _) = omission.cause else {
+            Issue.record("expected lowerMatchDayValue, got \(omission.cause)"); return
+        }
+        #expect(omission.reason == "Left out: fitness lowers him from \(oneDecimal(ideal)) to \(oneDecimal(today))"
+            + " (condition 92%; sharpness 75%, 59% at kick-off with jadedness 700)")
     }
 
     // MARK: - The point scale
@@ -275,20 +376,21 @@ import Testing
 
     @Test func jadednessAloneCostsAStart() throws {
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        // Jadedness 300 is a factor of 0.90, below the rival's 0.95, and under the 400 threshold.
-        let lineup = try selectorWithAMarkDownFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
+        // On the drop from 200, jadedness 300 kicks him off at 80%: ×0.927, below the rival's 0.95, and under the 400 threshold.
+        let lineup = try selectorWithAKickOffDropFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
         #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
         let omission = try #require(lineup.omissions.first)
-        #expect(omission.reason.hasPrefix("Left out: jadedness 300 lowers him from"))
+        #expect(omission.reason.hasPrefix("Left out: sharpness 100%, 80% at kick-off with jadedness 300 lowers him from"))
     }
 
     @Test func jadednessAgainstAWeakerRivalDoesNotCostAStart() throws {
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 10])
-        // Jadedness 300 (0.90) still beats a rival at familiarity 10 (0.80).
-        let lineup = try selectorWithAMarkDownFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
+        // Jadedness 300 (kicking off at 80%, ×0.927) still beats a rival at familiarity 10 (0.80).
+        let lineup = try selectorWithAKickOffDropFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.player == id("Striker"))
-        #expect(st.fitness.jadedness == 0.90)
+        #expect(abs(st.fitness.kickOffSharpness - 0.80) < 1e-12)
+        #expect(abs(st.fitness.sharpness - (1 - 0.0733333333333)) < 1e-9)
         #expect(lineup.omissions.isEmpty)
     }
 
@@ -300,16 +402,16 @@ import Testing
         return LineupSelector(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.carriedOver(), parameters: parameters)
     }
 
-    /// A selector with a jadedness cost from 200 (1 point at 300, ×0.90 on `PointScale.tenth`), for tests that need a
-    /// jadedness factor under 1 on a player who can still be picked.
-    func selectorWithAMarkDownFrom200() throws -> LineupSelector {
-        try selector { $0.jadednessCost = EngineParameters.withAMarkDownFrom200.jadednessCost }
+    /// A selector whose kick-off rule starts at 200 and takes 20 points of sharpness off at 300, for tests that need a
+    /// player marked down by jadedness who can still be picked.
+    func selectorWithAKickOffDropFrom200() throws -> LineupSelector {
+        try selector { $0.kickOffSharpness = EngineParameters.withAKickOffDropFrom200.kickOffSharpness }
     }
 
     @Test func aPlayerAt300IsPickedWithNoJadednessReason() throws {
         let players = changing("Striker", in: squad()) { $0.jadedness = 300 }
         let st = try #require(pick(try selector.select(request(players)), .ST_C))
-        #expect(st.fitness.jadedness == 1.0)
+        #expect(st.fitness.sharpness == 1.0 && st.fitness.kickOffSharpness == 1.0)
         #expect(st.reasons.count == 1)
     }
 
@@ -382,8 +484,8 @@ import Testing
         let high = try selector.select(request(players, importance: .high))
         let st = try #require(pick(high, .ST_C))
         #expect(st.player == id("Striker"))
-        // 430 costs 0.06 points: ×0.994.
-        #expect(abs(st.fitness.jadedness - 0.994) < 1e-9)
+        // 430 takes 2.35 points of sharpness off, 0.047 attribute points: ×0.9953.
+        #expect(abs(st.fitness.sharpness - 0.9953) < 1e-9)
         #expect(high.omissions.isEmpty)
     }
 
@@ -925,7 +1027,7 @@ import Testing
         let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
         var players = changing("Striker", in: squad(rival)) { $0.condition = 0.86 }
         players = changing("Playmaker", in: players) { $0.sharpness = 0.75; $0.jadedness = 300 }
-        let selector = try selectorWithAMarkDownFrom200()
+        let selector = try selectorWithAKickOffDropFrom200()
         let base = request(players)
         let lineup = try selector.select(base)
         for pick in lineup.picks {
@@ -933,7 +1035,7 @@ import Testing
             #expect(pick.adjustments.isEmpty)
         }
         let playmaker = try #require(pick(lineup, .AM_C))
-        #expect(Array(playmaker.reasons.dropFirst()) == ["Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
+        #expect(Array(playmaker.reasons.dropFirst()) == ["Sharpness 75%, 55% at kick-off with jadedness 300 (×0.81)"])
         // Empty lists, and adjustments for someone not in the squad, change nothing.
         #expect(try selector.select(adjusted(base, every: [id("Striker"): [], id("Nobody"): [Adjustment(kind: .development, factor: 0.5, reason: "x")]],
                                              slots: [id("Striker"): [.ST_C: []]])) == lineup)
@@ -1021,13 +1123,14 @@ import Testing
     }
 
     @Test func projectedFitnessIsLabelledAsProjected() throws {
-        let selector = try selectorWithAMarkDownFrom200()
+        let selector = try selectorWithAKickOffDropFrom200()
         let players = changing("Striker", in: squad()) { $0.condition = 0.90; $0.sharpness = 0.75; $0.jadedness = 300 }
         let projected = try #require(pick(try selector.select(adjusted(request(players), projected: true)), .ST_C))
         #expect(Array(projected.reasons.dropFirst())
-            == ["Projected condition 90% (×0.89)", "Projected sharpness 75% (×0.90)", "Projected jadedness 300 (×0.90)"])
+            == ["Projected condition 90% (×0.89)", "Projected sharpness 75%, 55% at kick-off with jadedness 300 (×0.81)"])
         let today = try #require(pick(try selector.select(request(players)), .ST_C))
-        #expect(Array(today.reasons.dropFirst()) == ["Condition 90% (×0.89)", "Sharpness 75% (×0.90)", "Jadedness 300 (×0.90)"])
+        #expect(Array(today.reasons.dropFirst())
+            == ["Condition 90% (×0.89)", "Sharpness 75%, 55% at kick-off with jadedness 300 (×0.81)"])
         #expect(projected.value == today.value)
     }
 

@@ -136,23 +136,34 @@ import LineupEngine
         ]
         let reasons = ["Rating 106.9: …", "Projected sharpness 54% (×0.80)"] + adjustments.map(\.reason) + ["Chosen by you"]
         let marked = MarkedReason.marks(reasons: reasons,
-                                        fitness: FitnessFactors(condition: 1, sharpness: 0.8, jadedness: 1),
+                                        fitness: FitnessFactors(condition: 1, sharpness: 0.8, kickOffSharpness: 0.54),
                                         adjustments: adjustments)
         #expect(marked.map(\.text) == reasons)
         #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered, .raised, .lowered, .unchanged])
     }
 
     @Test func everyFitnessLineBelowOneIsLowered() {
-        let reasons = ["Rating 100.0: …", "Condition 80% (×0.90)", "Sharpness 60% (×0.85)", "Jadedness 300 (×0.95)"]
+        let reasons = ["Rating 100.0: …", "Condition 80% (×0.90)", "Sharpness 60% (×0.85)"]
         let marked = MarkedReason.marks(reasons: reasons,
-                                        fitness: FitnessFactors(condition: 0.9, sharpness: 0.85, jadedness: 0.95),
+                                        fitness: FitnessFactors(condition: 0.9, sharpness: 0.85, kickOffSharpness: 0.60),
                                         adjustments: [])
-        #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered, .lowered])
+        #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered])
+    }
+
+    @Test func aJadedPicksTwoFitnessLinesAreMarkedAndThenHisAdjustments() {
+        // Jadedness has no line of its own: it is in the sharpness line, so the adjustment's mark follows two fitness lines.
+        let adjustment = Adjustment(kind: .needsSharpness, factor: 1.45, reason: "Needs minutes (×1.45)")
+        let reasons = ["Rating 100.0: …", "Condition 92% (×0.91)", "Sharpness 75%, 59% at kick-off with jadedness 700 (×0.82)",
+                       adjustment.reason]
+        let marked = MarkedReason.marks(reasons: reasons,
+                                        fitness: FitnessFactors(condition: 0.91, sharpness: 0.82, kickOffSharpness: 0.59),
+                                        adjustments: [adjustment])
+        #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered, .raised])
     }
 
     @Test func aPickWithOnlyHisRatingHasNoSign() {
         let marked = MarkedReason.marks(reasons: ["Rating 100.0: …"],
-                                        fitness: FitnessFactors(condition: 1, sharpness: 1, jadedness: 1), adjustments: [])
+                                        fitness: FitnessFactors(condition: 1, sharpness: 1, kickOffSharpness: 1), adjustments: [])
         #expect(marked == [MarkedReason(text: "Rating 100.0: …", direction: .unchanged)])
     }
 }
