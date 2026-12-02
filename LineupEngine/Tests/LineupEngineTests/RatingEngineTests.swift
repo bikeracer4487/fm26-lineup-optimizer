@@ -75,11 +75,89 @@ import Testing
         #expect((try engine.rating(for: finisher, in: s)).value == before.value)
     }
 
-    @Test func familiarityStepsApplyPerPhase() throws {
+    // MARK: - Familiarity
+
+    /// The same player with every attribute one lower, the feet left alone.
+    func oneLower(_ player: Player) -> Player {
+        var lower = player
+        for (attribute, value) in player.attributes where attribute != .leftFoot && attribute != .rightFoot {
+            lower.attributes[attribute] = max(1, value - 1)
+        }
+        return lower
+    }
+
+    @Test(arguments: [(18, 0.10), (15, 0.25), (10, 0.50), (5, 0.75), (1, 0.75)])
+    func outOfPositionCostsThatManyPointsOfHisOwnRating(_ familiarity: Int, _ cost: Double) throws {
+        let s = try slot(.D_CL)
+        let natural = Player.fixture(all: 12, familiarity: [dc: 20])
+        let base = try engine.rating(for: natural, in: s).inPossession.base
+        let lowered = try engine.rating(for: oneLower(natural), in: s).inPossession.base
+        let r = try engine.rating(for: Player.fixture(all: 12, familiarity: [dc: familiarity]), in: s).inPossession
+        #expect(r.familiarity == familiarity && r.base == base)
+        #expect(lowered < base)
+        #expect(abs(r.value - (base - cost * (base - lowered))) < 1e-9)
+    }
+
+    @Test func aNaturalKeepsHisWholeRating() throws {
+        let r = try engine.rating(for: Player.fixture(all: 12, familiarity: [dc: 20]), in: try slot(.D_CL)).inPossession
+        #expect(r.familiarityFactor == 1.0 && r.value == r.base)
+    }
+
+    @Test func theCostFallsOnThePhaseItBelongsTo() throws {
+        // AM_L slot: in possession AM (L), out of possession M (L)
+        let both = Player.fixture(familiarity: [aml: 20, ml: 20]), ipOnly = Player.fixture(familiarity: [aml: 20, ml: 9])
+        let a = try engine.rating(for: both, in: try slot(.AM_L)), b = try engine.rating(for: ipOnly, in: try slot(.AM_L))
+        #expect(b.inPossession.value == a.inPossession.value)
+        #expect(b.outOfPossession.familiarityFactor < 1 && b.outOfPossession.familiarityFactor > 0.9)
+        #expect(abs((a.value - b.value) - 2 * (1 - a.ipWeight) * (a.outOfPossession.value - b.outOfPossession.value)) < 1e-9)
+        #expect(a.ipWeight == 0.7)
+    }
+
+    @Test func theFeetAreLeftAloneWhenTheCostIsRead() throws {
+        let s = try slot(.D_CL)
+        let natural = Player.fixture(attributes: [.leftFoot: 6, .rightFoot: 20], familiarity: [dc: 20])
+        let base = try footEngine.rating(for: natural, in: s).inPossession.base
+        let lowered = try footEngine.rating(for: oneLower(natural), in: s).inPossession.base
+        let out = Player.fixture(attributes: [.leftFoot: 6, .rightFoot: 20], familiarity: [dc: 10])
+        #expect(abs(try footEngine.rating(for: out, in: s).inPossession.value - (base - 0.5 * (base - lowered))) < 1e-9)
+    }
+
+    @Test func aRatingOfNothingLosesNothing() throws {
+        let r = try engine.rating(for: Player.fixture(all: 1, familiarity: [dc: 1]), in: try slot(.D_CL)).inPossession
+        #expect(r.base == 0 && r.familiarityFactor == 1.0 && r.value == 0)
+    }
+
+    @Test(arguments: [(20, 1.0), (12, 0.80), (9, 0.60), (1, 0.10)])
+    func theGoalkeepersPositionKeepsTheSteps(_ familiarity: Int, _ factor: Double) throws {
+        let p = Player.fixture(familiarity: [.goalkeeper: familiarity])
+        #expect(try engine.rating(for: p, in: try slot(.GK)).inPossession.familiarityFactor == factor)
+    }
+
+    @Test func aGoalkeeperOutfieldKeepsTheStepsAndTheLineIsTen() throws {
+        let s = try slot(.D_CL)
+        let keeper = Player.fixture(familiarity: [.goalkeeper: 10, dc: 1]), almost = Player.fixture(familiarity: [.goalkeeper: 9, dc: 1])
+        var unrated = Player.fixture(familiarity: [dc: 1])
+        unrated.familiarity[.goalkeeper] = nil
+        #expect(try engine.rating(for: keeper, in: s).inPossession.familiarityFactor == 0.10)
+        #expect(try engine.rating(for: almost, in: s).inPossession.familiarityFactor > 0.9)
+        #expect(try engine.rating(for: unrated, in: s).inPossession.familiarityFactor
+                == engine.rating(for: almost, in: s).inPossession.familiarityFactor)
+    }
+
+    @Test func aRuleTheCheckRejectsCostsNothing() throws {
+        var parameters = EngineParameters.fm27
+        parameters.familiarityCost = Parameter(FamiliarityCost(perPoint: -1, heldAt: 5), .derived, source: "test")
+        #expect(FitnessModel.problems(in: parameters).contains { $0.contains("familiarityCost") })
+        #expect(!FitnessModel.problems(in: .fm27).contains { $0.contains("familiarityCost") })
+        let broken = RatingEngine(profile: Self.carried, parameters: parameters, configuration: .fm27)
+        #expect(try broken.rating(for: Player.fixture(familiarity: [dc: 1]), in: try slot(.D_CL)).inPossession.familiarityFactor == 1.0)
+    }
+
+    @Test func theReferenceKeepsTheStepsInEachPhase() throws {
         // AM_L slot: in possession AM (L), out of possession M (L)
         let both = Player.fixture(familiarity: [aml: 20, ml: 20])
         let ipOnly = Player.fixture(familiarity: [aml: 20, ml: 9])
-        let a = (try engine.rating(for: both, in: try slot(.AM_L))), b = (try engine.rating(for: ipOnly, in: try slot(.AM_L)))
+        let a = (try reference.rating(for: both, in: try slot(.AM_L))), b = (try reference.rating(for: ipOnly, in: try slot(.AM_L)))
         #expect(b.inPossession.value == a.inPossession.value)
         #expect(b.outOfPossession.familiarityFactor == 0.60)
         #expect(b.value < a.value)
@@ -88,9 +166,9 @@ import Testing
 
     @Test(arguments: [(20, 1.0), (18, 1.0), (17, 0.95), (15, 0.95), (14, 0.90), (13, 0.90), (12, 0.80), (10, 0.80),
                       (9, 0.60), (8, 0.60), (7, 0.35), (5, 0.35), (4, 0.10), (1, 0.10)])
-    func familiarityFactorAtEachStep(_ familiarity: Int, _ factor: Double) throws {
+    func theReferenceKeepsEachStep(_ familiarity: Int, _ factor: Double) throws {
         let p = Player.fixture(familiarity: [dc: familiarity])
-        let r = (try engine.rating(for: p, in: try slot(.D_CL)))
+        let r = (try reference.rating(for: p, in: try slot(.D_CL)))
         #expect(r.inPossession.familiarity == familiarity)
         #expect(r.inPossession.familiarityFactor == factor)
         #expect(abs(r.inPossession.value - r.inPossession.base * factor) < 1e-9)

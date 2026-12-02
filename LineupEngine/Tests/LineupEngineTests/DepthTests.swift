@@ -9,7 +9,7 @@ import Testing
 
     func report(_ players: [Player], ownClub: String? = "Oxford City") throws -> DepthReport {
         try Depth.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
-                         profile: profile, parameters: .fm27)
+                         profile: profile, parameters: .fm27OnTheOldLines)
     }
 
     func squad(_ edit: (inout Player) -> Void = { _ in }, without removed: Set<String> = []) throws -> [Player] {
@@ -19,6 +19,76 @@ import Testing
     func depth(_ r: DepthReport, _ slot: SlotID) throws -> SlotDepth { try #require(r.slots.first { $0.slot == slot }) }
 
     func named(_ slot: SlotID, _ tier: String) -> String { PlannerFixture.name(slot, tier) }
+
+    // MARK: - Who is an option, and who is solid (the shipped lines)
+
+    func shipped(_ players: [Player]) throws -> DepthReport {
+        try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog, profile: profile,
+                         parameters: .shipped)
+    }
+
+    func isOption(_ familiarity: [Position: Int], at slot: SlotID, parameters: EngineParameters = .shipped) throws -> Bool {
+        let assignment = try #require(try tactic.assignments(catalog: catalog).first { $0.slot == slot })
+        return try Depth.isOption(Player.fixture(familiarity: familiarity), at: assignment, parameters: parameters)
+    }
+
+    @Test func anyOutfieldPlayerIsAnOptionAtAnOutfieldSlot() throws {
+        #expect(try isOption([:], at: .D_CL))                    // rated 1 everywhere
+        #expect(try isOption([.attackingMidLeft: 20], at: .AM_L)) // rated 1 out of possession
+        let r = try shipped(PlannerFixture.squad())
+        #expect(try depth(r, .AM_C).options.count == 20)          // the squad's twenty outfield players
+        #expect(try depth(r, .GK).options.count == 2)
+    }
+
+    @Test func anOutfieldPlayerIsNoOptionInGoalBelowTen() throws {
+        #expect(try !isOption([.goalkeeper: 9], at: .GK))
+        #expect(try isOption([.goalkeeper: 10], at: .GK))
+    }
+
+    @Test func aGoalkeeperIsNoOptionOutfieldBelowTen() throws {
+        #expect(try !isOption([.goalkeeper: 20], at: .D_CL))
+        #expect(try !isOption([.goalkeeper: 10, .defenderCentral: 9], at: .D_CL))
+        #expect(try isOption([.goalkeeper: 10, .defenderCentral: 10], at: .D_CL))
+        #expect(try isOption([.goalkeeper: 9], at: .D_CL))        // not a goalkeeper: an outfield player rated 1 there
+    }
+
+    @Test func theOutfieldOptionLineIsAParameter() throws {
+        var q = EngineParameters.shipped
+        q.depthCoverFamiliarity = Parameter(10, .derived, source: "test: the option line at 10")
+        #expect(try !isOption([.defenderCentral: 9], at: .D_CL, parameters: q))
+        #expect(try isOption([.defenderCentral: 10], at: .D_CL, parameters: q))
+    }
+
+    @Test func aPlayerWithNoRatingForTheSlotsPositionIsAnError() throws {
+        var player = Player.fixture(name: "Unrated")
+        player.familiarity[.defenderCentral] = nil
+        let assignment = try #require(try tactic.assignments(catalog: catalog).first { $0.slot == .D_CL })
+        #expect(throws: RatingError.missingFamiliarity(player: "Unrated", position: .defenderCentral)) {
+            try Depth.isOption(player, at: assignment, parameters: .shipped)
+        }
+    }
+
+    @Test func solidStartsAtTenAndAnOptionShortOfItIsNoCover() throws {
+        let second = named(.AM_C, "second")
+        let ten = try depth(try shipped(squad { if $0.name == second { $0.familiarity[.attackingMidCentral] = 10 } }), .AM_C)
+        #expect(ten.options.first { $0.name == second }?.isSolid == true && ten.cover == 2)
+        let nine = try depth(try shipped(squad { if $0.name == second { $0.familiarity[.attackingMidCentral] = 9 } }), .AM_C)
+        let option = try #require(nine.options.first { $0.name == second })
+        #expect(!option.isSolid && !option.countsAsCover && !option.isBelowCoverShare)
+        #expect(nine.cover == 1 && nine.isThin)
+    }
+
+    @Test func aWholeSquadOfOptionsAddsNoCover() throws {
+        // Every outfield player is listed at every outfield slot. The squad's ratings are all 20 or 1, so the same
+        // players are solid on the old lines and the new, and the cover is the same slot for slot.
+        let r = try shipped(PlannerFixture.squad()), onTheOldLines = try report(PlannerFixture.squad())
+        for (slot, old) in zip(r.slots, onTheOldLines.slots) where slot.slot != .GK {
+            #expect(slot.options.count == 20 && old.options.count < 20)
+            #expect(slot.cover == old.cover && slot.standIns == old.standIns && slot.isThin == old.isThin)
+            #expect(slot.options.allSatisfy { $0.isSolid || (!$0.countsAsCover && !$0.isStandIn) })
+        }
+        #expect(r.thin == onTheOldLines.thin)
+    }
 
     @Test func everySlotListsItsOptionsBestFirst() throws {
         let r = try report(PlannerFixture.squad())
@@ -185,7 +255,7 @@ import Testing
         let seconds = all.filter { $0.name.hasSuffix("second") }.prefix(4)
         let r = try report(firsts + seconds)
         let tiers = try SquadTiers.compute(tactic: tactic, players: firsts + seconds, ownClub: "Oxford City",
-                                           catalog: catalog, profile: profile, parameters: .fm27, ignoringInjuries: true)
+                                           catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines, ignoringInjuries: true)
         var withDrop = 0, without = 0
         for slot in r.slots {
             let first = try #require(tiers.first[slot.slot])
@@ -212,7 +282,7 @@ import Testing
         let players = try squad({ if $0.name == rightBack { $0.familiarity[.defenderLeft] = 15 } },
                                 without: [named(.D_L, "second")]) + [spare]
         let tiers = try SquadTiers.compute(tactic: tactic, players: players, ownClub: "Oxford City",
-                                           catalog: catalog, profile: profile, parameters: .fm27, ignoringInjuries: true)
+                                           catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines, ignoringInjuries: true)
         try #require(tiers.second[.D_L] == spare.id)
         try #require(tiers.first[.D_L] == PlannerFixture.id(.D_L, "first"))
         try #require(tiers.second[.D_R] == PlannerFixture.id(.D_R, "second"))
@@ -232,7 +302,7 @@ import Testing
         let strong = named(.DM_R, "first")
         let players = try squad { if $0.name == strong { for a in Attribute.allCases { $0.attributes[a] = 18 } } }
         let tiers = try SquadTiers.compute(tactic: tactic, players: players, ownClub: "Oxford City",
-                                           catalog: catalog, profile: profile, parameters: .fm27, ignoringInjuries: true)
+                                           catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines, ignoringInjuries: true)
         let r = try report(players)
         let strongID = PlannerFixture.id(.DM_R, "first")
         let other = try #require([SlotID.DM_L, .DM_R].first { tiers.first[$0] != strongID })
@@ -252,7 +322,7 @@ import Testing
         let injured = named(.AM_C, "second")
         let players = try squad { if $0.name == injured { $0.isInjured = true } } + [third]
         let tiers = try SquadTiers.compute(tactic: tactic, players: players, ownClub: "Oxford City",
-                                           catalog: catalog, profile: profile, parameters: .fm27, ignoringInjuries: true)
+                                           catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines, ignoringInjuries: true)
         let am = try depth(report(players), .AM_C)
         try #require(am.options.contains { $0.player == PlannerFixture.id(.AM_C, "second") && $0.unavailable == .injured })
         let first = try #require(tiers.ratings[PlannerFixture.id(.AM_C, "first")]?[.AM_C])
@@ -274,7 +344,7 @@ import Testing
         // Ten players for eleven slots: nobody is first choice up front, so there is no drop either.
         let ten = try PlannerFixture.squad().filter { $0.name.hasSuffix("first") && !$0.name.hasPrefix("ST_C") }
         let tiers = try SquadTiers.compute(tactic: tactic, players: ten, ownClub: "Oxford City", catalog: catalog,
-                                           profile: profile, parameters: .fm27, ignoringInjuries: true)
+                                           profile: profile, parameters: .fm27OnTheOldLines, ignoringInjuries: true)
         try #require(tiers.first[.ST_C] == nil)
         #expect(try depth(report(ten), .ST_C).dropToNextBest == nil)
     }
@@ -402,7 +472,7 @@ import Testing
         let weak = try #require(am.options.first { $0.player == PlannerFixture.id(.AM_C, "second") })
         let share = weak.rating / first.rating
         func counts(atShare line: Double) throws -> Bool {
-            var parameters = EngineParameters.fm27
+            var parameters = EngineParameters.fm27OnTheOldLines
             parameters.depthCoverShare = Parameter(line, .derived, source: "test")
             let r = try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
                                      profile: profile, parameters: parameters)
@@ -431,7 +501,7 @@ import Testing
 
     @Test func theReportSaysWhatItRestsOn() throws {
         #expect(try report(PlannerFixture.squad()).basis == .derived)
-        var parameters = EngineParameters.fm27
+        var parameters = EngineParameters.fm27OnTheOldLines
         parameters.depthCoverFamiliarity = Parameter(10, .fm27Measured, source: "test")
         parameters.depthSolidFamiliarity = Parameter(15, .fm27Official, source: "test")
         parameters.depthThinBelow = Parameter(2, .fm27Measured, source: "test")

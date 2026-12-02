@@ -23,7 +23,8 @@ import Testing
 
     @Test func theCapturedSquadsScale() throws {
         let scale = try capturedSquadScale(depth: 7)
-        let expected = [1, 0.898, 0.791, 0.679, 0.569, 0.462, 0.362, 0.267]
+        // The best eleven moved a little when a position rating's cost became the measured one (2 December 2026).
+        let expected = [1, 0.8982, 0.7906, 0.6796, 0.5694, 0.4621, 0.3595, 0.2656]
         #expect(scale.shares.count == 8)
         for (got, want) in zip(scale.shares, expected) { #expect(abs(got - want) < 0.0005) }
     }

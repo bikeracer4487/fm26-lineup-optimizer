@@ -678,7 +678,7 @@ import Testing
     /// potential, is what is set against the first choice's ability.
     @Test func aCeilingBelowTheFirstChoicesAbilityDoesNotPassHimAndOneAboveItDoes() throws {
         var real = parameters
-        real.growthRules = EngineParameters.fm27.growthRules
+        real.growthRules = EngineParameters.fm27OnTheOldLines.growthRules
         let first = veteran("First Choice", ability: 85)
         // Professionalism 20, Ambition and Determination 10, facilities not typed: a score of 11.83, a ceiling of about
         // 87% of his potential. A potential of 90 reaches 78.7 and falls short of 85, though 90 is above it.

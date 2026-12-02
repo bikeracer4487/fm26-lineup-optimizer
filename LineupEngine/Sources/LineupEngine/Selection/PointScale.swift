@@ -36,11 +36,7 @@ public struct PointScale: Sendable, Equatable {
         for points in 1...depth {
             var lowered = 0.0
             for starter in starters {
-                var player = starter.player
-                for (attribute, value) in player.attributes where attribute != .leftFoot && attribute != .rightFoot {
-                    player.attributes[attribute] = max(1, value - points)
-                }
-                lowered += try engine.rating(for: player, in: starter.assignment).value
+                lowered += try engine.rating(for: starter.player.withEveryAttributeLowered(by: points), in: starter.assignment).value
             }
             shares.append(asTheyAre > 0 ? lowered / asTheyAre : 1)
         }

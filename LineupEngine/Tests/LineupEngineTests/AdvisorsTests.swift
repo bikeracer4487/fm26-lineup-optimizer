@@ -68,7 +68,7 @@ import Testing
     }
 
     func report(_ request: AdvisorsRequest, money: MoneyStyle = .weeklyPounds,
-                parameters: EngineParameters = .fm27) throws -> AdvisorsReport {
+                parameters: EngineParameters = .fm27OnTheOldLines) throws -> AdvisorsReport {
         try Advisors.report(request, money: money, catalog: catalog, profile: profile, parameters: parameters)
     }
 
@@ -108,7 +108,7 @@ import Testing
         let together = try report(r)
         #expect(together.trends == trends)
         #expect(together.rest.contains { $0.player == fresh.id && $0.level == .watch })
-        #expect(together == (try Self.oneByOne(r, catalog: catalog, profile: profile, parameters: .fm27)))
+        #expect(together == (try Self.oneByOne(r, catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)))
         // A request with none reports none, and lists him no more.
         let without = try report(request(squad))
         #expect(without.trends == .none)
@@ -121,14 +121,14 @@ import Testing
         let r = request(try busySquad(), tactics: [tactic, other], history: history,
                         accepted: [Retraining(player: id("Back B"), position: .defenderCentral, acceptedOn: asOf)])
         let together = try report(r)
-        #expect(together == (try Self.oneByOne(r, catalog: catalog, profile: profile, parameters: .fm27)))
+        #expect(together == (try Self.oneByOne(r, catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)))
         // Every advisor has something to say, so the comparison means something.
         #expect(!together.training.recommendations.isEmpty)
         // Player Removal writes money in the style handed in.
         let dollars = MoneyStyle(symbol: "$", period: .monthly)
         let inDollars = try report(r, money: dollars)
         #expect(inDollars.removal.money == dollars && together.removal.money == .weeklyPounds)
-        #expect(inDollars == (try Self.oneByOne(r, money: dollars, catalog: catalog, profile: profile, parameters: .fm27)))
+        #expect(inDollars == (try Self.oneByOne(r, money: dollars, catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)))
         #expect(!together.rest.isEmpty)
         #expect(!together.removal.advisedToLeave.isEmpty)
         #expect(!together.removal.loans.isEmpty)
@@ -191,7 +191,7 @@ import Testing
         }
         let players = try thinAtLeftBack([back])
         let alone = try Training.report(tactics: [tactic], players: players, ownClub: ownClub, accepted: [], rejected: [],
-                                        catalog: catalog, profile: profile, parameters: .fm27)
+                                        catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)
         try #require(alone.recommendations.map(\.choice.player) == [back.id])
 
         let r = try report(request(players))
@@ -209,13 +209,15 @@ import Testing
     @Test func twoSavedTacticsGiveNeedsFromBoth() throws {
         let other = try Self.twoStrikers(from: tactic, catalog: catalog)
         let players = try thinAtLeftBack()
-        // The two shapes really are judged differently: the other is thin at both striker slots, the primary at neither.
+        // The two shapes really are judged differently: the other is thin at a striker slot, the primary at neither. (The
+        // other shape has no playmaker's slot, and its first-choice playmaker is worth a striker's place out of position,
+        // which leaves the two strikers of the squad to cover one slot between them.)
         let primaryDepth = try Depth.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
-                                            profile: profile, parameters: .fm27)
+                                            profile: profile, parameters: .fm27OnTheOldLines)
         let otherDepth = try Depth.report(tactic: other, players: players, ownClub: ownClub, catalog: catalog,
-                                          profile: profile, parameters: .fm27)
+                                          profile: profile, parameters: .fm27OnTheOldLines)
         try #require(primaryDepth.thin == [.D_L])
-        try #require(Set(otherDepth.thin) == [.D_L, .ST_L, .ST_C])
+        try #require(Set(otherDepth.thin) == [.D_L, .ST_L])
         let primaryNeed = RetrainingNeed(tactic: tactic.name, slot: .D_L)
         let otherNeeds = otherDepth.thin.map { RetrainingNeed(tactic: other.name, slot: $0) }
 
@@ -237,7 +239,7 @@ import Testing
         let swapped = try Advisors.report(
             AdvisorsRequest(primary: other, tactics: [tactic], players: players, ownClub: ownClub, history: StartHistory([]),
                             asOf: asOf, intensity: .medium, accepted: [], rejected: []),
-            money: .weeklyPounds, catalog: catalog, profile: profile, parameters: .fm27)
+            money: .weeklyPounds, catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)
         #expect(swapped.depth == otherDepth)
         #expect(swapped.elevens.first.map(\.slot).contains(.ST_L))
         #expect(thinToday(swapped) == otherNeeds + [primaryNeed])
@@ -263,7 +265,7 @@ import Testing
     }
 
     @Test func aBadParameterThrowsBadParametersOnce() throws {
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27OnTheOldLines
         var rules = q.removalRules.value
         rules.weakestShare = 1.5
         q.removalRules = Parameter(rules, .carriedOverFM26, source: "test")

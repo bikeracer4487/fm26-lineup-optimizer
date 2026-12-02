@@ -9,7 +9,7 @@ import Testing
 
     func report(_ players: [Player], ownClub: String? = "Oxford City") throws -> ElevensReport {
         try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
-                           profile: profile, parameters: .fm27)
+                           profile: profile, parameters: .fm27OnTheOldLines)
     }
 
     @Test func theReportListsBothElevensInSlotOrderWithTheirRatings() throws {
@@ -18,7 +18,7 @@ import Testing
         #expect(r.first.map(\.slot) == assignments.map(\.slot))
         #expect(r.second.map(\.slot) == assignments.map(\.slot))
         #expect(r.unfilledFirst.isEmpty && r.unfilledSecond.isEmpty)
-        let engine = RatingEngine(profile: profile, parameters: .fm27, configuration: .fm27)
+        let engine = RatingEngine(profile: profile, parameters: .fm27OnTheOldLines, configuration: .fm27)
         let squad = try PlannerFixture.squad()
         for place in r.first + r.second {
             let player = try #require(squad.first { $0.id == place.player })
@@ -106,7 +106,7 @@ import Testing
     }
 
     @Test func aPlayerBelowTheCoverLineInEitherPhaseIsOutOfPosition() throws {
-        let cover = EngineParameters.fm27.depthCoverFamiliarity.value
+        let cover = EngineParameters.fm27OnTheOldLines.depthCoverFamiliarity.value
         let (r, place) = try oneLeftAttackingMid(ip: 20, oop: cover - 1)
         #expect(place.name == "Odd One")
         #expect(place.ipFamiliarity == 20 && place.oopFamiliarity == cover - 1)
@@ -116,8 +116,23 @@ import Testing
         #expect(inPossession.name == "Odd One" && inPossession.isOutOfPosition)
     }
 
+    @Test func onTheShippedLinesTheMarkIsStillAtTen() throws {
+        // Everyone outfield is an option since 2 December 2026, and the mark keeps its own line, `outOfPositionBelow`.
+        func place(ip: Int, oop: Int) throws -> ElevenPlace {
+            let squad = try PlannerFixture.squad().filter { !$0.name.hasPrefix(SlotID.AM_L.rawValue + " ") }
+                + [Player.fixture(name: "Odd One", all: 16, familiarity: [.attackingMidLeft: ip, .midfielderLeft: oop])]
+            let r = try Elevens.report(tactic: tactic, players: squad, ownClub: "Oxford City", catalog: catalog, profile: profile,
+                                       parameters: .shipped)
+            return try #require(r.first.first { $0.name == "Odd One" })
+        }
+        #expect(try place(ip: 20, oop: 9).isOutOfPosition)
+        #expect(try place(ip: 9, oop: 20).isOutOfPosition)
+        #expect(try !place(ip: 10, oop: 10).isOutOfPosition)
+        #expect(EngineParameters.shipped.depthCoverFamiliarity.value < 9)
+    }
+
     @Test func aPlayerAtTheCoverLineInBothPhasesIsNotOutOfPosition() throws {
-        let cover = EngineParameters.fm27.depthCoverFamiliarity.value
+        let cover = EngineParameters.fm27OnTheOldLines.depthCoverFamiliarity.value
         let (r, place) = try oneLeftAttackingMid(ip: cover, oop: cover)
         #expect(place.name == "Odd One")
         #expect(!place.isOutOfPosition)

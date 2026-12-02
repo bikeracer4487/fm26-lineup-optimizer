@@ -81,6 +81,25 @@ public enum Depth {
         return true
     }
 
+    /// Whether a player is an option at a slot at all. An outfield player at an outfield slot is one with both
+    /// familiarities at or over `depthCoverFamiliarity`, which since 2 December 2026 leaves nobody out. Between goal and
+    /// outfield (the goalkeeper's slot, or a goalkeeper by `RatingEngine.isGoalkeeper` at any slot) the line is
+    /// `outOfPositionBelow`, where the rating still marks a player down by the carried-over steps.
+    /// Throws `RatingError.missingFamiliarity` for a player with no rating at one of the slot's positions.
+    static func isOption(_ player: Player, at assignment: SlotAssignment, parameters: EngineParameters) throws -> Bool {
+        func familiarity(_ position: Position) throws -> Int {
+            guard let value = player.familiarity[position] else {
+                throw RatingError.missingFamiliarity(player: player.name, position: position)
+            }
+            return value
+        }
+        let ip = try familiarity(assignment.ipPosition), oop = try familiarity(assignment.oopPosition)
+        let betweenGoalAndOutfield = assignment.ipPosition == .goalkeeper || assignment.oopPosition == .goalkeeper
+            || RatingEngine.isGoalkeeper(player, parameters: parameters)
+        let line = betweenGoalAndOutfield ? parameters.outOfPositionBelow.value : parameters.depthCoverFamiliarity.value
+        return ip >= line && oop >= line
+    }
+
     /// Depth's cover test: solid at the slot (`depthSolidFamiliarity` in both phases), and rated at least
     /// `depthCoverShare` of the first choice's rating there; with no first choice there is no such line. Whether he is
     /// injured or first choice at another slot is asked apart (`canStepIn`).
@@ -111,7 +130,6 @@ public enum Depth {
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         // Sorting by key makes every list independent of input order.
         let sorted = players.sorted { $0.id.key < $1.id.key }
-        let coverFrom = parameters.depthCoverFamiliarity.value
         let solidFrom = parameters.depthSolidFamiliarity.value
 
         func familiarity(_ player: Player, _ position: Position) throws -> Int {
@@ -130,7 +148,7 @@ public enum Depth {
             for player in sorted {
                 let ip = try familiarity(player, assignment.ipPosition)
                 let oop = try familiarity(player, assignment.oopPosition)
-                guard ip >= coverFrom, oop >= coverFrom else { continue }
+                guard try isOption(player, at: assignment, parameters: parameters) else { continue }
                 let loan = LoanStatus.of(player, ownClub: ownClub)
                 let tier = tiers.tier(of: player.id)
                 var also: [SlotID] = []

@@ -428,7 +428,7 @@ public enum Training {
             "Timings are estimates from earlier versions of the game; none is published for FM27",
             "His familiarity at \(PositionText.plain(c.from)) may fall while he learns a new position",
         ]
-        if c.currentFamiliarity < parameters.depthCoverFamiliarity.value { cautions.append("He may never become natural there") }
+        if c.currentFamiliarity < parameters.outOfPositionBelow.value { cautions.append("He may never become natural there") }
         if c.versatility < parameters.learnabilityRules.value.lowVersatilityBelow {
             cautions.append("Low Versatility: this may take 18 months or more")
         }

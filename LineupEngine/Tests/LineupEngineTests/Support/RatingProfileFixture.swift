@@ -75,5 +75,5 @@ extension RatingProfile {
 extension RatingConfiguration {
     /// The FM27 configuration with the FM26 role thresholds switched back on.
     static let thresholdsOn = RatingConfiguration(appliesCurrentAbilityFactor: false, roundsLikeThePythonReference: false,
-                                                  appliesRoleThresholds: true)
+                                                  appliesRoleThresholds: true, usesFamiliarityCost: true)
 }

@@ -143,6 +143,9 @@ public enum FitnessModel {
             }
         }
         found += kickOffProblems(parameters.kickOffSharpness.value)
+        if !parameters.familiarityCost.value.isUsable {
+            found.append("familiarityCost needs a cost a point of 0 or more and a rating from 1 to 20 to be held at")
+        }
         for (name, curve) in [("conditionRecoveryPerDay", parameters.conditionRecoveryPerDay.value),
                               ("sharpnessGainTaper", parameters.sharpnessGainTaper.value)] where curve.isEmpty {
             found.append("\(name) is empty")

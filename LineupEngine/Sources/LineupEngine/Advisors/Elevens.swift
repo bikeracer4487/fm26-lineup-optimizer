@@ -12,7 +12,8 @@ public struct ElevenPlace: Equatable, Sendable {
     public let oopFamiliarity: Int
     public let isInjured: Bool
 
-    /// His familiarity is below `depthCoverFamiliarity` in either phase: he is not even an option for the slot in Depth.
+    /// His familiarity is below `outOfPositionBelow` in either phase, the line a pick's own warning uses. (Until
+    /// 2 December 2026 this was Depth's line for an option, which had the same value.)
     public let isOutOfPosition: Bool
 }
 
@@ -41,7 +42,7 @@ public enum Elevens {
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         let byID = Dictionary(uniqueKeysWithValues: players.map { ($0.id, $0) })
 
-        let coverFrom = parameters.depthCoverFamiliarity.value
+        let outOfPositionBelow = parameters.outOfPositionBelow.value
 
         func familiarity(_ player: Player, _ position: Position) throws -> Int {
             guard let value = player.familiarity[position] else {
@@ -63,7 +64,7 @@ public enum Elevens {
                 let oop = try familiarity(player, assignment.oopPosition)
                 places.append(ElevenPlace(slot: assignment.slot, player: id, name: player.name, rating: rating,
                                           ipFamiliarity: ip, oopFamiliarity: oop, isInjured: player.isInjured,
-                                          isOutOfPosition: ip < coverFrom || oop < coverFrom))
+                                          isOutOfPosition: ip < outOfPositionBelow || oop < outOfPositionBelow))
             }
             return (places, unfilled)
         }

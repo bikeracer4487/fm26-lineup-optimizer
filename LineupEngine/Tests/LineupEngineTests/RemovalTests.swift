@@ -1406,10 +1406,12 @@ import Testing
         // choice he is getting his matches here.
         let firstID = PlannerFixture.id(.D_L, "first")
         let other = assignment(.AM_L)
-        let first19 = try advice(firstID, in: try squad(changing: firstID) { p in
+        // His other slot has to be one he is much weaker at, which a position rating alone no longer makes him: here a
+        // rating of 10 is made to cost 10 attribute points.
+        let first19 = try #require(try report(try squad(changing: firstID) { p in
             p.age = 19; p.potentialAbility = 100; p.monthsLeft = 24
             p.familiarity[other.ipPosition] = 10; p.familiarity[other.oopPosition] = 10
-        })
+        }, parameters: parameters.withSpecialists()).advice.first { $0.player == firstID })
         try #require(first19.tier == .first(.D_L))
         try #require(first19.outlook?.level == .couldBeCover || first19.outlook?.level == .markedlyLower)
         #expect(first19.action == .play && first19.watchReason == nil)
@@ -1452,8 +1454,10 @@ import Testing
             p.familiarity[other.ipPosition] = 1; p.familiarity[other.oopPosition] = 1
         }
         let retraining = [Retraining(player: firstID, position: other.ipPosition, acceptedOn: asOf)]
+        // His other slot has to be one he is much weaker at, which a position rating alone no longer makes him: here a
+        // rating of 1 is made to cost 15 attribute points.
         func advice(in players: [Player]) throws -> RemovalAdvice {
-            try #require(try report(players, retraining: retraining).advice.first { $0.player == firstID })
+            try #require(try report(players, parameters: parameters.withSpecialists(), retraining: retraining).advice.first { $0.player == firstID })
         }
         let a = try advice(in: players)
         try #require(a.tier == .first(.D_L) && a.outlook?.level == .markedlyLower)

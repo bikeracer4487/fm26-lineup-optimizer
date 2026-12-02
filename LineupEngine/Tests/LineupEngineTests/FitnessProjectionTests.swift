@@ -23,20 +23,23 @@ import Testing
         #expect(f == fitness(0.9, 0.8, 120, since: nil))
     }
 
-    @Test func aFullMatchCostsAQuarterOfConditionAtAverageStamina() throws {
-        #expect(abs(try match(fitness(), .midfielderCentral).condition - 0.75) < 1e-9)
+    @Test func aFullMatchCostsTheMeasuredConditionAtAverageStamina() throws {
+        #expect(abs(try match(fitness(), .midfielderCentral).condition - 0.763) < 1e-9)
         #expect(try match(fitness(), .midfielderCentral).daysSinceMatch == 0)
     }
 
     @Test func staminaChangesTheCost() throws {
-        #expect(abs(try match(fitness(), .midfielderCentral, stamina: 20).condition - 0.7875) < 1e-9)
-        #expect(abs(try match(fitness(), .midfielderCentral, stamina: 1).condition - 0.71625) < 1e-9)
+        #expect(abs(try match(fitness(), .midfielderCentral, stamina: 20).condition - 0.82225) < 1e-9)
+        #expect(abs(try match(fitness(), .midfielderCentral, stamina: 1).condition - 0.709675) < 1e-9)
     }
 
     @Test func positionChangesTheCost() throws {
-        #expect(abs(try match(fitness(), .defenderLeft).condition - 0.70) < 1e-9)
-        #expect(abs(try match(fitness(), .goalkeeper).condition - 0.95) < 1e-9)
-        #expect(abs(try match(fitness(), .defenderCentral).condition - 0.80) < 1e-9)
+        #expect(abs(try match(fitness(), .defenderLeft).condition - 0.7393) < 1e-9)
+        #expect(abs(try match(fitness(), .goalkeeper).condition - 0.9526) < 1e-9)
+        #expect(abs(try match(fitness(), .defenderCentral).condition - 0.7867) < 1e-9)
+        #expect(abs(try match(fitness(), .striker).condition - 0.7867) < 1e-9)
+        #expect(abs(try match(fitness(), .wingBackRight).condition - 0.7393) < 1e-9)
+        #expect(abs(try match(fitness(), .attackingMidLeft).condition - 0.763) < 1e-9)
     }
 
     @Test func conditionNeverGoesBelowZero() throws {

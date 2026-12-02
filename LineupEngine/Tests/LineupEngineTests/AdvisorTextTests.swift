@@ -2,7 +2,7 @@ import Testing
 @testable import LineupEngine
 
 @Suite struct AdvisorTextTests {
-    let parameters = EngineParameters.fm27
+    let parameters = EngineParameters.fm27OnTheOldLines
 
     @Test func thePointScalesSentence() {
         #expect(AdvisorText.pointScale(PointScale(shares: [1, 0.898, 0.791])) == "In this squad one point on every attribute is worth 10.2% of a starter's rating.")
@@ -414,7 +414,7 @@ import Testing
     @Test func theReachWorkingDoesNotCallACeilingBelowHisPotentialHisPotential() throws {
         let player = Player.fixture(age: 18, attributes: [.professionalism: 12, .ambition: 12, .determination: 12],
                                     currentAbility: 90, potentialAbility: 100)
-        let estimate = try Reach.estimate(for: player, parameters: .fm27, growth: GrowthContext(trainingFacilities: 8, trends: [:]))
+        let estimate = try Reach.estimate(for: player, parameters: .fm27OnTheOldLines, growth: GrowthContext(trainingFacilities: 8, trends: [:]))
         #expect(estimate.ceiling < 100 && estimate.reach == estimate.ceiling && estimate.reachesCeiling)
         let text = AdvisorText.reachWorking(estimate)
         #expect(text.contains("could reach about 97. "))

@@ -20,7 +20,7 @@ import Testing
             #expect(!names.contains(moved), "\(moved)")
         }
         for kept in ["consensusCap", "balanceBonus", "thresholdPenaltyPerPoint", "thresholdPenaltyFloor", "emptyRoleScore",
-                     "familiaritySteps", "defensivePhaseWeightIP", "otherPhaseWeightIP"] {
+                     "familiaritySteps", "familiarityCost", "defensivePhaseWeightIP", "otherPhaseWeightIP"] {
             #expect(names.contains(kept), "\(kept)")
         }
     }
@@ -67,6 +67,28 @@ import Testing
         #expect(EngineParameters.fm27.familiaritySteps.source.contains("Study 5"))
         #expect(EngineParameters.fm27.outOfPositionBelow.value == 10)
         #expect(EngineParameters.fm27.outOfPositionBelow.evidence == .derived)
+    }
+
+    @Test(arguments: [(20, 0.0), (18, 0.10), (15, 0.25), (10, 0.50), (5, 0.75), (4, 0.75), (1, 0.75)])
+    func familiarityCostFollowsTheLineAndIsHeldAtFive(_ rating: Int, _ points: Double) {
+        #expect(abs(EngineParameters.fm27.familiarityCost.value.points(at: rating) - points) < 1e-12)
+    }
+
+    @Test func theConditionAMatchCostsIsMeasured() {
+        let p = EngineParameters.fm27
+        for (evidence, source) in [(p.matchConditionCost.evidence, p.matchConditionCost.source),
+                                   (p.staminaCostPerPoint.evidence, p.staminaCostPerPoint.source),
+                                   (p.positionConditionLoad.evidence, p.positionConditionLoad.source)] {
+            #expect(evidence == .fm27Measured && source.contains("Study 36"))
+        }
+        #expect(Set(p.positionConditionLoad.value.keys) == Set(Position.allCases))
+    }
+
+    @Test func familiarityCostIsMeasuredAndNamesItsStudies() {
+        let p = EngineParameters.fm27.familiarityCost
+        #expect(p.value == FamiliarityCost(perPoint: 0.05, heldAt: 5))
+        #expect(p.evidence == .fm27Measured)
+        #expect(p.source.contains("Study 38") && p.source.contains("tools/lab_scoring"))
     }
 
     @Test func theProjectionParametersHaveNoProblems() {
@@ -287,11 +309,15 @@ import Testing
         let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
         for name in ["depthCoverFamiliarity", "depthSolidFamiliarity", "depthThinBelow"] {
             #expect(listed[name] != nil, "\(name) is not listed")
-            #expect(listed[name]?.evidence == .derived)
             #expect(!(listed[name]?.source.isEmpty ?? true), "\(name) has no source")
         }
-        #expect(EngineParameters.fm27.depthCoverFamiliarity.value == 10)
-        #expect(EngineParameters.fm27.depthSolidFamiliarity.value == 15)
+        // The two lines are the lab's since 2 December 2026: anyone outfield is an option, and solid starts at 10.
+        for name in ["depthCoverFamiliarity", "depthSolidFamiliarity"] {
+            #expect(listed[name]?.evidence == .fm27Measured && listed[name]?.source.contains("Studies 35 and 38") == true, "\(name)")
+        }
+        #expect(listed["depthThinBelow"]?.evidence == .derived)
+        #expect(EngineParameters.fm27.depthCoverFamiliarity.value == 1)
+        #expect(EngineParameters.fm27.depthSolidFamiliarity.value == 10)
         #expect(EngineParameters.fm27.depthThinBelow.value == 2)
         #expect(listed["depthCoverShare"]?.evidence == .carriedOverFM26)
         #expect(listed["depthCoverShare"]?.source.contains("lineup-depth-strategy") == true)

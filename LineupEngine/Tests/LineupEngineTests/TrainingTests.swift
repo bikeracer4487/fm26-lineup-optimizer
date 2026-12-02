@@ -10,7 +10,7 @@ import Testing
 
     func report(_ players: [Player], tactics: [Tactic]? = nil, ownClub: String? = "Oxford City",
                 accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [], leaving: Set<PlayerID> = [],
-                parameters: EngineParameters = .fm27) throws -> TrainingReport {
+                parameters: EngineParameters = .fm27OnTheOldLines) throws -> TrainingReport {
         try Training.report(tactics: tactics ?? [tactic], players: players, ownClub: ownClub, accepted: accepted,
                             rejected: rejected, leaving: leaving, catalog: catalog, profile: profile, parameters: parameters)
     }
@@ -54,7 +54,7 @@ import Testing
 
     /// His rating in `slot` at familiarity 20 in both of its positions, over the slot's first choice's rating there.
     func share(of player: Player, at slot: SlotID, firstChoice: Player) throws -> (rating: Double, share: Double) {
-        let engine = RatingEngine(profile: profile, parameters: .fm27, configuration: .fm27)
+        let engine = RatingEngine(profile: profile, parameters: .fm27OnTheOldLines, configuration: .fm27)
         let a = try assignment(slot)
         var learnt = player
         learnt.familiarity[a.ipPosition] = 20
@@ -78,7 +78,7 @@ import Testing
     @Test func aRightBackIsRecommendedForThinCoverAtLeftBack() throws {
         let players = try thinAtLeftBack([rightBack()])
         let depth = try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
-                                     profile: profile, parameters: .fm27)
+                                     profile: profile, parameters: .fm27OnTheOldLines)
         try #require(depth.thin == [.D_L])
         let r = try report(players)
         #expect(r.recommendations.count == 1)
@@ -123,10 +123,10 @@ import Testing
         // would not count as cover at left back, so he is not offered it.
         let firstAtRight = try squad(without: [named(.D_L, "second"), named(.D_R, "first")]) + [rightBack()]
         let elevens = try Elevens.report(tactic: tactic, players: firstAtRight, ownClub: "Oxford City", catalog: catalog,
-                                         profile: profile, parameters: .fm27)
+                                         profile: profile, parameters: .fm27OnTheOldLines)
         try #require(elevens.first.first { $0.slot == .D_R }?.player == id("Right Back"))
         let depth = try Depth.report(tactic: tactic, players: firstAtRight, ownClub: "Oxford City", catalog: catalog,
-                                     profile: profile, parameters: .fm27)
+                                     profile: profile, parameters: .fm27OnTheOldLines)
         try #require(depth.thin == [.D_L])
         let r = try report(firstAtRight)
         #expect(r.recommendations.isEmpty)
@@ -134,7 +134,7 @@ import Testing
         // Behind the first-choice right back he is second choice there, and free to learn left back.
         let second = try thinAtLeftBack([rightBack()])
         let secondElevens = try Elevens.report(tactic: tactic, players: second, ownClub: "Oxford City", catalog: catalog,
-                                               profile: profile, parameters: .fm27)
+                                               profile: profile, parameters: .fm27OnTheOldLines)
         try #require(!secondElevens.first.contains { $0.player == id("Right Back") })
         #expect(choices(try report(second)) == [RetrainingChoice(player: id("Right Back"), position: .defenderLeft)])
     }
@@ -173,7 +173,7 @@ import Testing
             return p
         }
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
-                                         profile: profile, parameters: .fm27)
+                                         profile: profile, parameters: .fm27OnTheOldLines)
         try #require(elevens.first.first { $0.slot == .AM_L }?.player == id(first))
         let r = try report(players)
         let rec = try #require(r.recommendations.first)
@@ -199,10 +199,10 @@ import Testing
         #expect(choices(try report(thinAtLeftBack([able]))) == [RetrainingChoice(player: id("Right Back"), position: .defenderLeft)])
         // The line is the parameter, either side of his own share.
         let s = try share(of: able, at: .D_L, firstChoice: first).share
-        var above = EngineParameters.fm27
+        var above = EngineParameters.fm27OnTheOldLines
         above.retrainingMinimumShare = Parameter(s + 0.001, .derived, source: "test")
         #expect(try report(thinAtLeftBack([able]), parameters: above).recommendations.isEmpty)
-        var below = EngineParameters.fm27
+        var below = EngineParameters.fm27OnTheOldLines
         below.retrainingMinimumShare = Parameter(s - 0.001, .derived, source: "test")
         #expect(try report(thinAtLeftBack([able]), parameters: below).recommendations.count == 1)
     }
@@ -212,8 +212,8 @@ import Testing
         func player(_ professionalism: Int) -> Player {
             rightBack(age: 30, versatility: 15, professionalism: professionalism, currentAbility: 110, potentialAbility: 110)
         }
-        #expect(abs(try Training.learnability(of: player(4), parameters: .fm27) - 0.39) < 1e-9)
-        #expect(abs(try Training.learnability(of: player(6), parameters: .fm27) - 0.41) < 1e-9)
+        #expect(abs(try Training.learnability(of: player(4), parameters: .fm27OnTheOldLines) - 0.39) < 1e-9)
+        #expect(abs(try Training.learnability(of: player(6), parameters: .fm27OnTheOldLines) - 0.41) < 1e-9)
         #expect(try report(thinAtLeftBack([player(4)])).recommendations.isEmpty)
         let r = try report(thinAtLeftBack([player(6)]))
         #expect(choices(r) == [RetrainingChoice(player: id("Right Back"), position: .defenderLeft)])
@@ -271,19 +271,19 @@ import Testing
     @Test func learnabilityFollowsTheWeights() throws {
         // 0.45 × 14/20 + 0.25 × 1.0 (age 20) + 0.20 × 12/20 + 0.10 × 20/30
         let young = rightBack(age: 20, versatility: 14, professionalism: 12, currentAbility: 100, potentialAbility: 120)
-        #expect(abs(try Training.learnability(of: young, parameters: .fm27) - 0.7516666666666667) < 1e-9)
+        #expect(abs(try Training.learnability(of: young, parameters: .fm27OnTheOldLines) - 0.7516666666666667) < 1e-9)
         // Versatility 9 counts 9/20 × 0.3; age 26 is 0.40; potential below current leaves no room to grow.
         // 0.45 × 0.135 + 0.25 × 0.40 + 0.20 × 10/20 + 0.10 × 0
         let older = rightBack(age: 26, versatility: 9, professionalism: 10, currentAbility: 120, potentialAbility: 100)
-        #expect(abs(try Training.learnability(of: older, parameters: .fm27) - 0.26075) < 1e-9)
+        #expect(abs(try Training.learnability(of: older, parameters: .fm27OnTheOldLines) - 0.26075) < 1e-9)
         // Room to grow is kept at 1 however large the gap.
         let gap = rightBack(age: 20, versatility: 20, professionalism: 20, currentAbility: 60, potentialAbility: 200)
-        #expect(abs(try Training.learnability(of: gap, parameters: .fm27) - 1.0) < 1e-9)
+        #expect(abs(try Training.learnability(of: gap, parameters: .fm27OnTheOldLines) - 1.0) < 1e-9)
         // Each age band.
         for (age, factor) in [(20, 1.0), (21, 0.95), (23, 0.95), (24, 0.70), (25, 0.70), (26, 0.40), (27, 0.40),
                               (28, 0.15), (29, 0.15), (30, 0.05), (35, 0.05)] {
             let p = rightBack(age: age, versatility: 10, professionalism: 10, currentAbility: 100, potentialAbility: 100)
-            #expect(abs(try Training.learnability(of: p, parameters: .fm27) - (0.45 * 0.5 + 0.25 * factor + 0.20 * 0.5)) < 1e-9,
+            #expect(abs(try Training.learnability(of: p, parameters: .fm27OnTheOldLines) - (0.45 * 0.5 + 0.25 * factor + 0.20 * 0.5)) < 1e-9,
                     "age \(age)")
         }
     }
@@ -330,7 +330,7 @@ import Testing
     }
 
     @Test func theTransitionTableIsTheBranchs() {
-        let transitions = EngineParameters.fm27.retrainingTransitions.value
+        let transitions = EngineParameters.fm27OnTheOldLines.retrainingTransitions.value
         #expect(transitions.pairs.count == 35)
         #expect(transitions.difficulty(from: .defenderLeft, to: .wingBackLeft) == .fluid)
         #expect(transitions.difficulty(from: .defensiveMidfielder, to: .defenderCentral) == .structural)
@@ -464,7 +464,7 @@ import Testing
         let accepted = [Retraining(player: id("Back B"), position: .defenderCentral, acceptedOn: acceptedOn),
                         Retraining(player: id("Back A"), position: .defenderLeft, acceptedOn: acceptedOn)]
         let depth = try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
-                                     profile: profile, parameters: .fm27)
+                                     profile: profile, parameters: .fm27OnTheOldLines)
         let thin = depth.thin.filter { [.D_L, .D_CL, .D_CR].contains($0) }
         try #require(thin.count == 3)
         let r = try report(players, tactics: [other, tactic], accepted: accepted,
@@ -478,7 +478,7 @@ import Testing
 
     func leftBackCover(_ players: [Player]) throws -> Int {
         let depth = try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
-                                     profile: profile, parameters: .fm27)
+                                     profile: profile, parameters: .fm27OnTheOldLines)
         return try #require(depth.slots.first { $0.slot == .D_L }).cover
     }
 
@@ -486,7 +486,7 @@ import Testing
         // Cover 1 (the first choice) and one retraining toward the slot make 2, the thin line.
         let players = try thinAtLeftBack([rightBack("Back A", versatility: 14), rightBack("Back B", versatility: 13)])
         try #require(try leftBackCover(players) == 1)
-        try #require(EngineParameters.fm27.depthThinBelow.value == 2)
+        try #require(EngineParameters.fm27OnTheOldLines.depthThinBelow.value == 2)
         let r = try report(players, accepted: [Retraining(player: id("Back A"), position: .defenderLeft, acceptedOn: acceptedOn)])
         #expect(r.recommendations.isEmpty)
         #expect(r.needsBeingRetrained == [leftBackNeed])
@@ -564,7 +564,7 @@ import Testing
         let r = try report(thinAtLeftBack(backs))
         #expect(choices(r) == [RetrainingChoice(player: id("Back A"), position: .defenderLeft),
                                RetrainingChoice(player: id("Back B"), position: .defenderLeft)])
-        var three = EngineParameters.fm27
+        var three = EngineParameters.fm27OnTheOldLines
         three.retrainingPerPosition = Parameter(3, .derived, source: "test")
         #expect(try report(thinAtLeftBack(backs), parameters: three).recommendations.count == 3)
     }
@@ -595,16 +595,16 @@ import Testing
         let back = rightBack(leftBack: 8)
         let rec = try #require(try report(thinAtLeftBack([back])).recommendations.first)
         #expect(rec.weeks == 16)
-        #expect(try Training.estimatedWeeks(for: back, learning: .defenderLeft, from: 8, parameters: .fm27) == rec.weeks)
+        #expect(try Training.estimatedWeeks(for: back, learning: .defenderLeft, from: 8, parameters: .fm27OnTheOldLines) == rec.weeks)
         // It is worked out from the familiarity he started at, not the one he has now: 16 × 0.7 from 10.
         var further = back
         further.familiarity[.defenderLeft] = 14
-        #expect(try Training.estimatedWeeks(for: further, learning: .defenderLeft, from: 8, parameters: .fm27) == 16)
-        #expect(try Training.estimatedWeeks(for: back, learning: .defenderLeft, from: 10, parameters: .fm27) == 12)
+        #expect(try Training.estimatedWeeks(for: further, learning: .defenderLeft, from: 8, parameters: .fm27OnTheOldLines) == 16)
+        #expect(try Training.estimatedWeeks(for: back, learning: .defenderLeft, from: 10, parameters: .fm27OnTheOldLines) == 12)
         // An inversion has no estimate.
         let striker = Player.fixture(name: "Striker", age: 20, all: 13, attributes: [.versatility: 14, .professionalism: 12],
                                      familiarity: [.striker: 20])
-        #expect(try Training.estimatedWeeks(for: striker, learning: .defenderLeft, from: 1, parameters: .fm27) == nil)
+        #expect(try Training.estimatedWeeks(for: striker, learning: .defenderLeft, from: 1, parameters: .fm27OnTheOldLines) == nil)
     }
 
     @Test func aRetrainingForASlotThatIsNotThinIsNotNeeded() throws {
@@ -704,7 +704,7 @@ import Testing
         let players = try squad(without: [named(.D_L, "second"), named(.ST_C, "first"), named(.ST_C, "second")])
             + [rightBack(), forward]
         let depth = try Depth.report(tactic: tactic, players: players, ownClub: "Oxford City", catalog: catalog,
-                                     profile: profile, parameters: .fm27)
+                                     profile: profile, parameters: .fm27OnTheOldLines)
         let st = try #require(depth.thin.firstIndex(of: .ST_C)), dl = try #require(depth.thin.firstIndex(of: .D_L))
         try #require(st < dl)
         // Each is kept to one position, so the order of the needs is what is tested.
@@ -774,7 +774,7 @@ import Testing
         let rec = try #require(r.recommendations.first { $0.choice.player == id("Forward") })
         #expect(rec.reasons.first == "Cover at striker is thin in Sample 4-2-3-1 (nobody counts as cover)")
         // A slot is thin below three when the line is raised, so two solid players can be named.
-        var three = EngineParameters.fm27
+        var three = EngineParameters.fm27OnTheOldLines
         three.depthThinBelow = Parameter(3, .derived, source: "test")
         let r3 = try report(try squad() + [rightBack()], parameters: three)
         let any = try #require(r3.recommendations.first)
@@ -785,7 +785,7 @@ import Testing
     @Test func theBasisIsTheWeakestEvidenceBehindTheAdvice() throws {
         let players = try thinAtLeftBack([rightBack()])
         #expect(try #require(try report(players).recommendations.first).basis == .derived)
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27OnTheOldLines
         func measured<V>(_ p: Parameter<V>) -> Parameter<V> { Parameter(p.value, .fm27Measured, source: "test") }
         q.depthCoverFamiliarity = measured(q.depthCoverFamiliarity)
         q.depthSolidFamiliarity = measured(q.depthSolidFamiliarity)
@@ -825,7 +825,7 @@ import Testing
     }
 
     @Test func badParametersAreAnError() throws {
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27OnTheOldLines
         var weeks = q.retrainingWeeks.value
         weeks.fluid = WeekRange(fewest: 8, most: 4)
         q.retrainingWeeks = Parameter(weeks, .derived, source: "test")

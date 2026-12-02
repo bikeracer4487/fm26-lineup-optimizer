@@ -9,7 +9,7 @@ import Testing
 
     func needs(_ players: [Player], going: [Going] = [], retraining: [Retraining] = []) throws -> ScoutingNeeds {
         try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: going, retraining: retraining,
-                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling)
+                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling.withSpecialists())
     }
     /// The fixture squad with every attribute of the named players set to the level given.
     func squad(levels: [String: Int] = [:], edit: (inout Player) -> Void = { _ in }) throws -> [Player] {
@@ -101,7 +101,7 @@ import Testing
         let players = try squad()
         let r = try needs(players)
         #expect(r.elevens == (try Elevens.report(tactic: tactic, players: players, ownClub: "Oxford City",
-                                                 catalog: catalog, profile: profile, parameters: .fm27)))
+                                                 catalog: catalog, profile: profile, parameters: .fm27.withSpecialists())))
         #expect(r.going.isEmpty && r.betterPlayers.isEmpty && r.moreDepth.isEmpty)
         #expect(r.fine == (try tactic.assignments(catalog: catalog)).map(\.slot))
     }

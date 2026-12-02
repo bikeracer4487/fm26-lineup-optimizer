@@ -9,7 +9,7 @@ import Testing
 
     func needs(_ players: [Player], going: [Going] = []) throws -> ScoutingNeeds {
         try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: going, retraining: [],
-                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling)
+                           catalog: catalog, profile: profile, parameters: .fm27WithoutCeiling.withSpecialists())
     }
     /// Familiarity 20 at the slot's two positions, then `also` at each other slot's two positions, then `edit`.
     func candidate(_ slot: SlotID, level: Int, also: [SlotID: Int] = [:], edit: (inout Player) -> Void = { _ in }) -> Player {

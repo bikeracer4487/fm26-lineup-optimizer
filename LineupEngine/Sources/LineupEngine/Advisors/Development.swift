@@ -278,15 +278,7 @@ public enum Development {
     /// An option in both phases, or retraining at either position, matched as `ImportanceRules` matches a retraining.
     private static func canPlay(_ player: Player, _ assignment: SlotAssignment, retraining: [Retraining],
                                 parameters: EngineParameters) throws -> Bool {
-        func familiarity(_ position: Position) throws -> Int {
-            guard let value = player.familiarity[position] else {
-                throw RatingError.missingFamiliarity(player: player.name, position: position)
-            }
-            return value
-        }
-        let coverFrom = parameters.depthCoverFamiliarity.value
-        let ip = try familiarity(assignment.ipPosition), oop = try familiarity(assignment.oopPosition)
-        if ip >= coverFrom && oop >= coverFrom { return true }
+        if try Depth.isOption(player, at: assignment, parameters: parameters) { return true }
         return retraining.contains { item in
             item.player == player.id && (item.position == assignment.ipPosition || item.position == assignment.oopPosition)
         }

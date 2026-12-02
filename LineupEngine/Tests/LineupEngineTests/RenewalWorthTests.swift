@@ -3,7 +3,7 @@ import Testing
 @testable import LineupEngine
 
 @Suite struct RenewalWorthTests {
-    let rules = EngineParameters.fm27.declineRules.value
+    let rules = EngineParameters.fm27OnTheOldLines.declineRules.value
 
     @Test func theFallIsTheLastStepAtOrUnderTheAge() {
         for (age, points) in [(29, 0.0), (30, 3), (31, 3), (32, 6), (34, 6), (35, 9), (40, 9)] {
@@ -34,7 +34,7 @@ import Testing
             #expect(sentences.count == 1)
             #expect(sentences.first?.contains("declineRules") == true)
         }
-        var bad = EngineParameters.fm27
+        var bad = EngineParameters.fm27OnTheOldLines
         bad.declineRules = Parameter(DeclineRules(steps: [], seasons: 2), .derived, source: "test")
         #expect(FitnessModel.problems(in: bad).contains { $0.contains("declineRules") })
         #expect(!FitnessModel.problems(in: .fm27).contains { $0.contains("declineRules") })
@@ -46,8 +46,8 @@ import Testing
         let profile = try RatingProfile.standard()
         let players = try PlannerFixture.squad()
         let needs = try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: [], retraining: [],
-                                       catalog: catalog, profile: profile, parameters: .fm27)
-        let standard = Renewal.standard(elevens: needs.elevens, depth: needs.depth, players: players, parameters: .fm27)
+                                       catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)
+        let standard = Renewal.standard(elevens: needs.elevens, depth: needs.depth, players: players, parameters: .fm27OnTheOldLines)
         #expect(standard.rating != nil)
         #expect(standard.rating == needs.outfieldAverageRating)
         #expect(standard.ability == needs.outfieldAverageAbility)
@@ -61,8 +61,8 @@ import Testing
         let players = try PlannerFixture.squad().filter { $0.id == PlannerFixture.id(keeper.slot, "first") }
         #expect(players.count == 1)
         let needs = try Scouting.needs(tactic: tactic, players: players, ownClub: "Oxford City", going: [], retraining: [],
-                                       catalog: catalog, profile: profile, parameters: .fm27)
-        let standard = Renewal.standard(elevens: needs.elevens, depth: needs.depth, players: players, parameters: .fm27)
+                                       catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)
+        let standard = Renewal.standard(elevens: needs.elevens, depth: needs.depth, players: players, parameters: .fm27OnTheOldLines)
         #expect(standard == SquadStandard(rating: nil, ability: nil))
     }
 }
@@ -72,7 +72,7 @@ import Testing
     let tactic = try! PlannerFixture.tactic()
     let catalog = try! RoleCatalog.fm27()
     let profile = try! RatingProfile.standard()
-    let parameters = EngineParameters.fm27
+    let parameters = EngineParameters.fm27OnTheOldLines
     let ownClub = "Oxford City"
     var offset: Double { parameters.ratingAbilityOffset.value }
 
@@ -101,7 +101,7 @@ import Testing
         }
     }
 
-    func measure(_ players: [Player], parameters: EngineParameters = .fm27,
+    func measure(_ players: [Player], parameters: EngineParameters = .fm27OnTheOldLines,
                  growth: GrowthContext = .unknown) throws -> Measured {
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
                                          profile: profile, parameters: parameters)
@@ -340,7 +340,7 @@ import Testing
         func label<T: Sendable>(_ p: Parameter<T>, _ evidence: Evidence) -> Parameter<T> {
             Parameter(p.value, evidence, source: "test")
         }
-        var strong = EngineParameters.fm27
+        var strong = EngineParameters.fm27OnTheOldLines
         strong.scoutingWeakShare = label(strong.scoutingWeakShare, .fm27Measured)
         strong.ratingAbilityOffset = label(strong.ratingAbilityOffset, .fm27Measured)
         strong.growthPerSeason = label(strong.growthPerSeason, .fm27Observation)

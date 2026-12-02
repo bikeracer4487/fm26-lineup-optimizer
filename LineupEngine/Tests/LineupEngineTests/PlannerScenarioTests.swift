@@ -129,7 +129,8 @@ import Testing
         var players = try PlannerFixture.squad(first: 14, second: 12)
         players = changing(players, .ST_C) { $0.sharpness = 0.80 }
         players = changing(players, .AM_C, "second") { $0.sharpness = 0.60 }
-        let third = Player.fixture(name: "ST third", all: 11, familiarity: [.striker: 20], sharpness: 0.50)
+        // He is weak enough that a sharp first choice, marked down to ×0.60, still beats him out of position anywhere.
+        let third = Player.fixture(name: "ST third", all: 9, attributes: [.pace: 12], familiarity: [.striker: 20], sharpness: 0.50)
         players.append(third)
         let tiers = try tiers(players)
         try #require(tiers.slot(of: third.id) == nil)
@@ -139,10 +140,10 @@ import Testing
         #expect(pick(planned, .ST_C)?.player == id(.ST_C))
         #expect(pick(planned, .AM_C)?.player == id(.AM_C, "second"))
         let omission = try #require(planned.lineup.omissions.first { $0.player == id(.AM_C) })
-        // Only both together bring him back: his own ×0.60 and his cover's need for minutes.
+        // His own ×0.60 is enough to explain it: without it he would start, at another slot if not his own, since a
+        // place out of position costs him less than 4%.
         #expect(omission.cause == .heldBack([.needsSharpness]))
-        #expect(omission.reason == "Left out: Already sharp: others need the minutes more (×0.60); "
-            + "AM_C second is preferred: Needs minutes: sharpness 60% (×1.76)")
+        #expect(omission.reason == "Left out: Already sharp: others need the minutes more (×0.60)")
 
         // The third striker would beat the first choice if being unsharp earned him what it earns the elevens; it does not.
         let st = try #require(pick(planned, .ST_C))
@@ -158,12 +159,12 @@ import Testing
     // MARK: - Young prospects
 
     @Test func youngProspectsGetTheLowFixture() throws {
-        // A 19-year-old with room to grow, 5% below the first-choice striker (familiarity 15 against 20): within what
+        // A 19-year-old with room to grow, 5% below the first-choice striker (every attribute 13 against 14): within what
         // the floor at his age (×1.07) can overturn. Professionalism 1 slows his growth so that he is not expected to pass
         // the first choice soon: he is no successor, and the floor alone favours him.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 14, attributes: [.professionalism: 1],
-                                      familiarity: [.striker: 15], currentAbility: 100, potentialAbility: 130)
+        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 13, attributes: [.professionalism: 1],
+                                      familiarity: [.striker: 20], currentAbility: 100, potentialAbility: 130)
         players.append(prospect)
         let gap = try rating(prospect.id, at: .ST_C, in: players) / rating(id(.ST_C), at: .ST_C, in: players)
         try #require(gap > 1 / 1.07 && gap < 1)
@@ -198,8 +199,8 @@ import Testing
         // are those of the full squad: with room to grow he could pass the first choice and is favoured; stalled his
         // reach is his ability, which only covers the second choice, and no favour is given.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 12, attributes: [.professionalism: 20],
-                                      familiarity: [.striker: 15], currentAbility: 60, potentialAbility: 160)
+        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 11, attributes: [.professionalism: 20],
+                                      familiarity: [.striker: 20], currentAbility: 60, potentialAbility: 160)
         players.append(prospect)
         players = changing(players, .ST_C) { $0.isInjured = true }
         let low = fixture("l", .low, day: 4)
@@ -222,7 +223,7 @@ import Testing
 
     @Test func withDevelopmentOffAYoungPlayerMissingAPersonalityValueDoesNotStopThePlan() throws {
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        var young = Player.fixture(name: "ST young", age: 19, all: 13, familiarity: [.striker: 15],
+        var young = Player.fixture(name: "ST young", age: 19, all: 12, attributes: [.pace: 13], familiarity: [.striker: 20],
                                    currentAbility: 100, potentialAbility: 130)
         young.attributes[.ambition] = nil
         players.append(young)
@@ -254,7 +255,7 @@ import Testing
 
     @Test func anInjuredYoungPlayersOutlookIsWhatItIsWhenFit() throws {
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let young = Player.fixture(name: "ST young", age: 19, all: 13, familiarity: [.striker: 15],
+        let young = Player.fixture(name: "ST young", age: 19, all: 12, attributes: [.pace: 13], familiarity: [.striker: 20],
                                    currentAbility: 100, potentialAbility: 130)
         players.append(young)
         let low = fixture("l", .low, day: 0)
@@ -287,13 +288,14 @@ import Testing
     }
 
     @Test func thePlanHandsTheRulesOutlooksWithInjuredPlayersKeptIn() throws {
-        // Both strikers of the elevens are injured, so the young striker is the only one fit to play there. Compared
+        // Both strikers of the elevens are injured, and the young striker is the best of those fit to play there (a second
+        // choice from another slot rates lower out of position than he does at 12 throughout). Compared
         // with them, as when they are fit, his reach is markedly lower and he gets no floor; tiers that left them out
         // would make him first choice, with nobody to be markedly lower than, and favour him.
-        var players = try PlannerFixture.squad(first: 14, second: 12)
+        var players = try PlannerFixture.squad(first: 18, second: 12)
         players = changing(players, .ST_C) { $0.isInjured = true }
         players = changing(players, .ST_C, "second") { $0.isInjured = true }
-        let young = Player.fixture(name: "ST young", age: 19, all: 9, familiarity: [.striker: 20],
+        let young = Player.fixture(name: "ST young", age: 19, all: 12, familiarity: [.striker: 20],
                                    currentAbility: 100, potentialAbility: 115)
         players.append(young)
         let low = fixture("l", .low, day: 0)
@@ -314,8 +316,8 @@ import Testing
         // fixtures a week apart: the plan starts him in the first four, and by the fifth he has had four starts in the
         // thirty days before it.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 14, attributes: [.professionalism: 1],
-                                      familiarity: [.striker: 15], currentAbility: 100, potentialAbility: 130)
+        let prospect = Player.fixture(name: "ST prospect", age: 19, all: 13, attributes: [.professionalism: 1],
+                                      familiarity: [.striker: 20], currentAbility: 100, potentialAbility: 130)
         players.append(prospect)
         let fixtures = (0..<5).map { fixture("l\($0)", .low, day: 7 * $0) }
         let result = try plan(fixtures, players, settings: PlanSettings(savingPlayers: 0))
@@ -586,7 +588,9 @@ import Testing
                 for: Fixture(id: FixtureID("x"), date: day0, opponent: "X", importance: .low, tactic: tactic),
                 players: players, ownClub: "Oxford City", retraining: [], growth: .unknown)[young]).slots.map(\.slot)
         }
-        #expect(slots == [[.ST_C], [.ST_L]])
+        // He is an option at every outfield slot of each tactic, and only the second has a left striker's.
+        #expect(slots.map(\.count) == [10, 10])
+        #expect(slots[0].contains(.ST_C) && !slots[0].contains(.ST_L) && slots[1].contains(.ST_L))
         let mixed = [tactic, target, tactic, target, tactic]
         let alternating = try plan(fixtures(mixed), players, settings: settings)
         expectSame(alternating, try plan(fixtures(renamed(mixed)), players, settings: settings))
@@ -641,9 +645,9 @@ import Testing
     }
 
     @Test func aMarkedPlayerWhoIsClearlyWorseDoesNotStart() throws {
-        // 5% below the first-choice striker (familiarity 15 against 20), as the prospect scenario's player is.
+        // 5% below the first-choice striker (every attribute 13 against 14), as the prospect scenario's player is.
         var players = try PlannerFixture.squad(first: 14, second: 12)
-        let marked = Player.fixture(name: "ST marked", age: 28, all: 14, familiarity: [.striker: 15],
+        let marked = Player.fixture(name: "ST marked", age: 28, all: 13, familiarity: [.striker: 20],
                                     currentAbility: 100, potentialAbility: 100)
         players.append(marked)
         let gap = try rating(marked.id, at: .ST_C, in: players) / rating(id(.ST_C), at: .ST_C, in: players)
@@ -738,17 +742,17 @@ import Testing
     }
 
     @Test func whenTheSavingRuleBrokeARiskRuleAtTheRestRulesFixtureButNamedAnotherOnlyOneCostIsKept() throws {
-        // A second-choice striker close behind him: 14 on everything but five attributes at 13, about 2.7 below him.
+        // A second-choice striker close behind him: 14 on everything but four attributes at 13, about 1.7 below him.
         var players = changing(try PlannerFixture.squad(first: 14, second: 12), .ST_C) { $0.jadedness = 350 }
         players = changing(players, .ST_C, "second") { player in
             for attribute in Attribute.allCases { player.attributes[attribute] = 14 }
-            for attribute in [Attribute.finishing, .composure, .offTheBall, .pace, .acceleration] { player.attributes[attribute] = 13 }
+            for attribute in [Attribute.finishing, .composure, .offTheBall, .acceleration] { player.attributes[attribute] = 13 }
         }
         let rates = [id(.ST_C): falling(gain: 120)]
         let fixtures = [fixture("l", .low, day: 0), fixture("m", .medium, day: 7), fixture("x", .high, day: 10)]
         // Starting today leaves him at 456 before the medium match and resting at 336: both rules count its whole
-        // advantage. The high match three days later weighs more, and starting today costs him about 1.7 there, which
-        // weighted (×3.75) is more than the medium match's whole advantage weighted (2.7 × 1.875): the saving rule names
+        // advantage. The high match three days later weighs more, and starting today costs him about 1.3 there, which
+        // weighted (×3.75) is more than the medium match's whole advantage weighted (1.7 × 1.875): the saving rule names
         // the high match, not the medium one.
         let laterTiers = try tiers(players)
         let laterScale = try scale(players)
@@ -776,8 +780,9 @@ import Testing
     // MARK: - Retraining
 
     func retrainee(familiarity: Int) -> Player {
-        // Natural nowhere in the tactic; learning D (L).
-        Player.fixture(name: "D_L retrainee", all: 17, familiarity: [.defenderLeft: familiarity])
+        // Natural nowhere in the tactic; learning D (L). A little quicker than the first choice, by about a quarter of an
+        // attribute point: at familiarity 12 (0.4 points) he rates below him, at 17 (0.15 points) above.
+        Player.fixture(name: "D_L retrainee", all: 14, attributes: [.pace: 15, .acceleration: 15], familiarity: [.defenderLeft: familiarity])
     }
 
     func retrainingPlan(_ importance: Importance, familiarity: Int) throws -> PlannedFixture {
@@ -798,9 +803,9 @@ import Testing
         #expect(pick(medium, .D_L)?.player == id(.D_L))
         #expect(!starters(medium).contains(player.id))
 
-        let later = try retrainingPlan(.medium, familiarity: 15)
+        let later = try retrainingPlan(.medium, familiarity: 17)
         let atMedium = try #require(pick(later, .D_L))
         #expect(atMedium.player == player.id)
-        #expect(atMedium.reasons.contains { $0.hasPrefix("Retraining at left back (familiarity 15)") })
+        #expect(atMedium.reasons.contains { $0.hasPrefix("Retraining at left back (familiarity 17)") })
     }
 }

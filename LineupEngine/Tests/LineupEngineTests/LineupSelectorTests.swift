@@ -98,8 +98,8 @@ import Testing
     // MARK: - Fitness
 
     @Test func lowConditionCostsAStartWhenARivalIsClose() throws {
-        // Same attributes at familiarity 17 (factor 0.95 in both phases): a rating exactly 5% lower.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        // Same attributes at familiarity 11 (0.45 attribute points, a factor of 0.95 in both phases for a player at 10 throughout): a rating exactly 5% lower.
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let tired = try selector.select(request(changing("Striker", in: squad(rival)) { $0.condition = 0.86 }))
         #expect(pick(tired, .ST_C)?.player == id("Rival Striker"))
         #expect(tired.omissions.count == 1)
@@ -145,7 +145,7 @@ import Testing
     }
 
     @Test func twoLowFactorsAreBothNamedAndTheLowerIsTheLimit() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.condition = 0.90; $0.sharpness = 0.50 }))
         let omission = try #require(lineup.omissions.first)
         guard case .lowerMatchDayValue(let ideal, let today, let limiting) = omission.cause else {
@@ -163,7 +163,7 @@ import Testing
             $0.sharpnessCost = $0.conditionCost
             $0.sharpnessCostUntested = $0.conditionCostUntested
         }
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.90; $0.sharpness = 0.90 }
         let lineup = try alike.select(request(players, importance: .medium))
         let striker = try #require(lineup.omissions.first)
@@ -199,8 +199,8 @@ import Testing
     }
 
     @Test func aFirstChoiceLeftOutForJadednessIsToldWhatHeKicksOffAt() throws {
-        // 850 kicks him off at 76.65% (×0.909), below a rival at familiarity 17 (0.95).
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        // 850 kicks him off at 76.65% (×0.909), below a rival at familiarity 11 (0.95).
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 850 }, importance: .high))
         #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
         let omission = try #require(lineup.omissions.first)
@@ -287,7 +287,7 @@ import Testing
     }
 
     @Test func leftOutForConditionAndKickOffSharpnessNamesBothPlainly() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.92; $0.sharpness = 0.75; $0.jadedness = 700 }
         let lineup = try selector.select(request(players, importance: .high))
         let omission = try #require(lineup.omissions.first)
@@ -332,10 +332,10 @@ import Testing
         #expect(try selector.worth(of: someone, in: slot, request(nil)) == selector.worth(of: someone, in: slot, request(measured)))
     }
 
-    /// A first choice at 60% condition, and a backup at familiarity 8 at striker (×0.60 in both phases) who rates 60% of
-    /// him. The 85% floor would leave the first choice out, so it is lowered to 50%.
+    /// A first choice at 60% condition, and a backup at 7 throughout who rates two thirds of him. The 85% floor would
+    /// leave the first choice out, so it is lowered to 50%.
     func aCloseCall() throws -> (selector: LineupSelector, players: [Player]) {
-        let backup = Player.fixture(name: "Backup Striker", familiarity: [.striker: 8])
+        let backup = natural("Backup Striker", at: [.striker], all: 7)
         let lowFloor = try selector { $0.conditionFloor = Parameter(0.50, .derived, source: "test: lowered floor") }
         return (lowFloor, changing("Striker", in: squad(backup)) { $0.condition = 0.60 })
     }
@@ -344,14 +344,14 @@ import Testing
 
     @Test func theScaleDecidesACloseCall() throws {
         let (selector, players) = try aCloseCall()
-        // 4.3 points at 60% condition: ×0.57 on a tenth a point, below the backup's 0.60.
+        // 4.3 points at 60% condition: ×0.57 on a tenth a point, below the backup's two thirds.
         let onTenth = try selector.select(request(players, scale: .tenth))
         #expect(pick(onTenth, .ST_C)?.player == id("Backup Striker"))
         let backup = try #require(pick(onTenth, .ST_C))
         let first = try selector.worth(of: try #require(players.first { $0.id == id("Striker") }),
                                        in: try #require(try tactic.assignments(catalog: RoleCatalog.fm27()).first { $0.slot == .ST_C }),
                                        request(players, scale: .tenth))
-        #expect(abs(backup.rating.value / first.rating.value - 0.60) < 1e-9)
+        #expect(abs(backup.rating.value / first.rating.value - 2.0 / 3) < 1e-9)
         #expect(abs(first.fitness.condition - 0.57) < 1e-9)
         // ×0.785 on a twentieth a point: the first choice starts.
         let onMilder = try selector.select(request(players, scale: milderScale))
@@ -376,10 +376,10 @@ import Testing
         #expect(Display.percent(1) == "100%")
     }
 
-    // Each factor on its own against a rival at familiarity 17 (factor 0.95, a rating exactly 5% lower).
+    // Each factor on its own against a rival at familiarity 11 (0.45 attribute points: a factor of 0.95, a rating exactly 5% lower).
 
     @Test func lowSharpnessAloneCostsAStart() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         // Sharpness 50% costs 2.1 points, a factor of 0.79, below the rival's 0.95.
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.sharpness = 0.50 }))
         #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
@@ -388,7 +388,7 @@ import Testing
     }
 
     @Test func slightlyLowSharpnessDoesNotCostAStart() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         // Sharpness 90% costs 0.2 points, a factor of 0.98, above the rival's 0.95.
         let lineup = try selector.select(request(changing("Striker", in: squad(rival)) { $0.sharpness = 0.90 }))
         let st = try #require(pick(lineup, .ST_C))
@@ -398,7 +398,7 @@ import Testing
     }
 
     @Test func jadednessAloneCostsAStart() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         // On the drop from 200, jadedness 300 kicks him off at 80%: ×0.927, below the rival's 0.95, and under the 400 threshold.
         let lineup = try selectorWithAKickOffDropFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
         #expect(pick(lineup, .ST_C)?.player == id("Rival Striker"))
@@ -407,8 +407,8 @@ import Testing
     }
 
     @Test func jadednessAgainstAWeakerRivalDoesNotCostAStart() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 10])
-        // Jadedness 300 (kicking off at 80%, ×0.927) still beats a rival at familiarity 10 (0.80).
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 5])
+        // Jadedness 300 (kicking off at 80%, ×0.927) still beats a rival at familiarity 5 (0.75 attribute points, ×0.917).
         let lineup = try selectorWithAKickOffDropFrom200().select(request(changing("Striker", in: squad(rival)) { $0.jadedness = 300 }))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.player == id("Striker"))
@@ -439,7 +439,8 @@ import Testing
     }
 
     @Test func aRaisedConditionFloorKeepsOutAPlayerTheDefaultLetsStart() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
+        // A cover at 8 throughout rates 0.78 of him, below his value at 88% condition.
+        let cover = natural("Cover Striker", at: [.striker], all: 8)
         let players = changing("Striker", in: squad(cover)) { $0.condition = 0.88 }
         #expect(pick(try selector.select(request(players)), .ST_C)?.player == id("Striker"))
 
@@ -472,8 +473,8 @@ import Testing
 
     @Test(arguments: Importance.allCases)
     func belowTheFloorDoesNotStartAtAnyImportance(_ importance: Importance) throws {
-        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.83, for 1.7 points).
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
+        // A cover at 8 throughout rates 0.78 of him, below his value at the floor (condition factor 0.83, for 1.7 points).
+        let cover = natural("Cover Striker", at: [.striker], all: 8)
         let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.84 }, importance: importance))
         #expect(!picked(lineup, "Striker"))
         #expect(pick(lineup, .ST_C)?.player == id("Cover Striker"))
@@ -485,8 +486,8 @@ import Testing
 
     @Test(arguments: Importance.allCases)
     func atTheFloorHeStillStarts(_ importance: Importance) throws {
-        // Familiarity 10 (factor 0.80) is below his value at the floor (condition factor 0.83, for 1.7 points).
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
+        // A cover at 8 throughout rates 0.78 of him, below his value at the floor (condition factor 0.83, for 1.7 points).
+        let cover = natural("Cover Striker", at: [.striker], all: 8)
         let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.85 }, importance: importance))
         #expect(pick(lineup, .ST_C)?.player == id("Striker"))
     }
@@ -545,7 +546,7 @@ import Testing
     }
 
     @Test func injuredAndLoanedOutPlayersNeverStart() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let away = Player.fixture(name: "Away Striker", all: 15, familiarity: [.striker: 20], loanedTo: "Wallingford")
         let lineup = try selector.select(request(changing("Striker", in: squad(cover, away)) { $0.isInjured = true }, importance: .high))
         #expect(!picked(lineup, "Striker"))
@@ -561,7 +562,7 @@ import Testing
     }
 
     @Test func aBannedPlayerMissesOnlyTheNextFixture() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(cover)) { $0.isBanned = true }
 
         let next = try selector.select(request(players, isNextFixture: true))
@@ -575,7 +576,7 @@ import Testing
     }
 
     @Test func aRejectedPlayerIsLeftOutAndSaysSo() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let rejected = try selector.select(request(squad(cover), rejected: [id("Striker")]))
         #expect(pick(rejected, .ST_C)?.player == id("Cover Striker"))
         let omission = try #require(rejected.omissions.first)
@@ -588,7 +589,7 @@ import Testing
     }
 
     @Test func aRuleExclusionTakesPrecedenceOverARejection() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.isInjured = true }, rejected: [id("Striker")]))
         #expect(lineup.omissions.first?.cause == .excluded(.injured))
     }
@@ -602,8 +603,8 @@ import Testing
     }
 
     @Test func omissionsFollowTheIdealSlotOrder() throws {
-        let coverStriker = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
-        let coverBack = Player.fixture(name: "Cover Back", familiarity: [.defenderLeft: 17])
+        let coverStriker = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
+        let coverBack = Player.fixture(name: "Cover Back", familiarity: [.defenderLeft: 11])
         var players = changing("Striker", in: squad(coverStriker, coverBack)) { $0.isInjured = true }
         players = changing("Left Back", in: players) { $0.isBanned = true }
         let lineup = try selector.select(request(players))
@@ -631,7 +632,7 @@ import Testing
     // MARK: - Overrides
 
     @Test func anOverrideFixesThePlayerInTheSlot() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let without = try selector.select(request(squad(rival)))
         #expect(pick(without, .ST_C)?.player == id("Striker"))
 
@@ -652,7 +653,7 @@ import Testing
         // rival into ST_C moves the Striker to AM_C, so the fit Playmaker, whose own slot was not
         // overridden, loses his place because of the override.
         let striker = Player.fixture(name: "Striker", all: 12, familiarity: [.striker: 20, .attackingMidCentral: 20])
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = squad().filter { $0.name != "Striker" } + [striker, rival]
         try #require(pick(try selector.select(request(players)), .ST_C)?.player == id("Striker"))
 
@@ -697,7 +698,7 @@ import Testing
     }
 
     @Test func aPlayerLeftOutWithOrWithoutTheOverridesKeepsHisFitnessReason() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.86 }
         try #require(pick(try selector.select(request(players)), .ST_C)?.player == id("Rival Striker"))
         let elsewhere = try selector.select(request(players, overrides: [.D_L: id("Right Back"), .D_R: id("Left Back")]))
@@ -714,7 +715,7 @@ import Testing
     }
 
     @Test func anIdealPlayerOverriddenIntoHisOwnSlotIsNotAnOmission() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.86 }
         try #require(try selector.select(request(players)).omissions.map(\.player) == [id("Striker")])
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Striker")]))
@@ -724,7 +725,8 @@ import Testing
 
     @Test func anIdealPlayerOverriddenIntoAnotherSlotIsNotAnOmission() throws {
         // A spare playmaker fills AM_C, so the striker has nowhere to go.
-        let spare = natural("Spare Playmaker", at: [.attackingMidCentral], all: 9)
+        // He rates a little under the playmaker and above the striker out of position there.
+        let spare = Player.fixture(name: "Spare Playmaker", attributes: [.vision: 9], familiarity: [.attackingMidCentral: 20])
         let lineup = try selector.select(request(squad(spare), overrides: [.ST_C: id("Playmaker")]))
         #expect(pick(lineup, .ST_C)?.player == id("Playmaker"))
         #expect(pick(lineup, .AM_C)?.player == id("Spare Playmaker"))
@@ -736,7 +738,7 @@ import Testing
     }
 
     @Test func aPlayerDisplacedByYourOverrideIsToldSo() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.97 }
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Rival Striker")]))
         let omission = try #require(lineup.omissions.first)
@@ -771,7 +773,7 @@ import Testing
     }
 
     @Test func anExcludedPlayerWhoseSlotWasOverriddenKeepsHisExclusion() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(squad(rival), overrides: [.ST_C: id("Rival Striker")], rejected: [id("Striker")]))
         #expect(lineup.omissions.first?.cause == .excluded(.rejected))
     }
@@ -805,7 +807,7 @@ import Testing
     }
 
     @Test func anOverrideBeatsTheConditionFloorAndIsMarked() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(cover)) { $0.condition = 0.80 }
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Striker")]))
         let st = try #require(pick(lineup, .ST_C))
@@ -821,7 +823,7 @@ import Testing
     }
 
     @Test func anOverrideBeatsARejectionJadednessAndABan() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let rejected = try selector.select(request(squad(cover), overrides: [.ST_C: id("Striker")], rejected: [id("Striker")]))
         #expect(pick(rejected, .ST_C)?.warnings == [.overridesRule(.rejected)])
         #expect(pick(rejected, .ST_C)?.reasons.last == "Chosen by you, overriding: rejected for this fixture")
@@ -837,7 +839,7 @@ import Testing
 
     @Test func anOverrideBeatsAnInjuryAndIsMarked() throws {
         // The game can pass an injured player fit to play; FMRTE only says that he is injured.
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(cover)) { $0.isInjured = true }
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Striker")]))
         #expect(lineup.ignoredOverrides.isEmpty)
@@ -849,7 +851,7 @@ import Testing
     }
 
     @Test func anInjuredPlayerNobodyChoseDoesNotStart() throws {
-        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
+        let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
         let players = changing("Striker", in: squad(cover)) { $0.isInjured = true }
         let lineup = try selector.select(request(players))
         let st = try #require(pick(lineup, .ST_C))
@@ -880,14 +882,14 @@ import Testing
     }
 
     @Test func anOverrideIntoASlotTheTacticDoesNotUseIsReported() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(squad(rival), overrides: [.M_C: id("Rival Striker")]))
         #expect(lineup.ignoredOverrides == [.M_C: .slotNotInTactic])
         #expect(lineup == (try selector.select(request(squad(rival)))).withIgnoredOverrides(lineup.ignoredOverrides))
     }
 
     @Test func anOverrideIntoAnUnusedSlotDoesNotCountAsASecondUse() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let lineup = try selector.select(request(squad(rival), overrides: [.M_C: id("Rival Striker"), .ST_C: id("Rival Striker")]))
         #expect(lineup.ignoredOverrides == [.M_C: .slotNotInTactic])
         let st = try #require(pick(lineup, .ST_C))
@@ -967,7 +969,7 @@ import Testing
     @Test func resultDoesNotDependOnInputOrder() throws {
         let players = changing("Striker", in: squad(
             natural("Spare Centre Back", at: [.defenderCentral]),
-            Player.fixture(name: "Rival Striker", familiarity: [.striker: 17]),
+            Player.fixture(name: "Rival Striker", familiarity: [.striker: 11]),
             Player.fixture(name: "Utility", familiarity: [.defensiveMidfielder: 20, .defenderLeft: 20, .defenderRight: 20])
         )) { $0.condition = 0.86 }
         let baseline = try selector.select(request(players))
@@ -1003,12 +1005,13 @@ import Testing
     // MARK: - Profiles
 
     @Test func theSelectorUsesTheProfileItIsGiven() throws {
-        // Two strikers: one fast and a poor finisher, one slow and a fine finisher, otherwise equal.
-        let fast = Player.fixture(name: "Fast Striker", attributes: [.pace: 17, .acceleration: 17, .finishing: 6, .composure: 6,
-                                                                      .firstTouch: 6, .technique: 6],
+        // Two strikers: one quicker and a poorer finisher, one slower and a better finisher, otherwise equal. Neither
+        // differs by enough to be worth a place out of position, which costs 0.75 attribute points.
+        let fast = Player.fixture(name: "Fast Striker", attributes: [.pace: 12, .acceleration: 12, .finishing: 8, .composure: 8,
+                                                                      .firstTouch: 8, .technique: 8],
                                   familiarity: [.striker: 20])
-        let finisher = Player.fixture(name: "Finishing Striker", attributes: [.pace: 6, .acceleration: 6, .finishing: 17, .composure: 17,
-                                                                               .firstTouch: 17, .technique: 17],
+        let finisher = Player.fixture(name: "Finishing Striker", attributes: [.pace: 8, .acceleration: 8, .finishing: 12, .composure: 12,
+                                                                               .firstTouch: 12, .technique: 12],
                                       familiarity: [.striker: 20])
         let players = squad(fast, finisher).filter { $0.name != "Striker" }
         let carried = try selector.select(request(players))
@@ -1050,7 +1053,7 @@ import Testing
     }
 
     @Test func aRequestWithoutAdjustmentsGivesTheSameLineupAsBefore() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         var players = changing("Striker", in: squad(rival)) { $0.condition = 0.86 }
         players = changing("Playmaker", in: players) { $0.sharpness = 0.75; $0.jadedness = 300 }
         let selector = try selectorWithAKickOffDropFrom200()
@@ -1069,7 +1072,7 @@ import Testing
 
     @Test func aFactorBelowOneCanCostAPlayerHisPlace() throws {
         // The rival's rating is exactly 5% lower.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let base = request(squad(rival))
         try #require(pick(try selector.select(base), .ST_C)?.player == id("Striker"))
         let held = Adjustment(kind: .savedForLater, factor: 0.90, reason: "kept fresher for the cup final")
@@ -1078,7 +1081,7 @@ import Testing
     }
 
     @Test func aFactorCloseToOneDoesNot() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let held = Adjustment(kind: .savedForLater, factor: 0.99, reason: "kept fresher for the cup final")
         let lineup = try selector.select(adjusted(request(squad(rival)), every: [id("Striker"): [held]]))
         let st = try #require(pick(lineup, .ST_C))
@@ -1195,7 +1198,7 @@ import Testing
     }
 
     @Test func aProjectedFitnessOmissionSaysItIsProjected() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         for change in [{ (p: inout Player) in p.condition = 0.86 }, { (p: inout Player) in p.condition = 0.86; p.sharpness = 0.75 }] {
             let players = changing("Striker", in: squad(rival), change)
             let today = try #require(try selector.select(request(players)).omissions.first)
@@ -1207,7 +1210,7 @@ import Testing
     }
 
     @Test func anIdealPlayerLeftOutByAnAdjustmentSaysWhy() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let held = Adjustment(kind: .savedForLater, factor: 0.90, reason: "kept fresher for the cup final")
         let base = request(squad(rival))
         let lineup = try selector.select(adjusted(base, every: [id("Striker"): [held]]))
@@ -1247,7 +1250,7 @@ import Testing
     @Test func aRivalsFavourNotHisOwnRunIsNamedWhenOnlyTheFavourDecides() throws {
         // Striker 90.0 × 0.97 = 87.3; the rival 85.5 × 1.10 = 94.1. Without the run he is still out (90.0); without the
         // rival's favour he starts.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let run = Adjustment(kind: .consecutiveStarts, factor: 0.97, reason: "Has started the last 3 matches in quick succession (×0.97)")
         let lineup = try selector.select(adjusted(request(squad(rival)), every: [id("Striker"): [run], id("Rival Striker"): [development]]))
         let omission = try #require(lineup.omissions.first)
@@ -1274,7 +1277,7 @@ import Testing
 
     @Test func aCostThatDecidesIsNamed() throws {
         // 90.0 − 5 = 85.0, below the rival's 85.5.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let cost = Adjustment(kind: .savedForLater, cost: 5, reason: "Kept fresher for Wealdstone")
         let omission = try #require(try selector.select(adjusted(request(squad(rival)), every: [id("Striker"): [cost]])).omissions.first)
         #expect(omission.cause == .heldBack([.savedForLater]))
@@ -1283,7 +1286,7 @@ import Testing
 
     @Test func aCostUnderOnePointBesideALargerOneIsNotNamed() throws {
         // 90.0 − 5.3 = 84.7, below the rival's 85.5.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let small = Adjustment(kind: .consecutiveStarts, cost: 0.3, reason: "a little tired")
         let large = Adjustment(kind: .savedForLater, cost: 5, reason: "Kept fresher for Wealdstone")
         let omission = try #require(try selector.select(adjusted(request(squad(rival)), every: [id("Striker"): [small, large]])).omissions.first)
@@ -1303,7 +1306,7 @@ import Testing
 
     @Test func heldBackAndUnfitAreBothNamedWhenOnlyBothTogetherDecide() throws {
         // 90.0 × 0.89 − 5 = 75.1 against the rival's 85.5. Without the cost 80.1; at full fitness 85.0; without both 90.0.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let cost = Adjustment(kind: .savedForLater, cost: 5, reason: "Kept fresher for Wealdstone")
         let players = changing("Striker", in: squad(rival)) { $0.condition = 0.90 }
         let omission = try #require(try selector.select(adjusted(request(players), every: [id("Striker"): [cost]])).omissions.first)
@@ -1320,7 +1323,7 @@ import Testing
     @Test func heldBackAndARivalsFavourAreBothNamedWhenOnlyBothTogetherDecide() throws {
         // Striker 90.0 × 0.80 = 72.0; the rival 85.5 × 1.10 = 94.1. Without his ×0.80, 90.0 still loses to 94.1; without the
         // rival's favour, 72.0 still loses to 85.5; without both he starts.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let sharp = Adjustment(kind: .needsSharpness, factor: 0.80, reason: "Already sharp: others need the minutes more (×0.80)")
         let omission = try #require(try selector.select(adjusted(request(squad(rival)),
                                                                  every: [id("Striker"): [sharp], id("Rival Striker"): [development]])).omissions.first)
@@ -1330,8 +1333,8 @@ import Testing
     }
 
     @Test func twoFavouredRivalsEachNameOnlyTheRegularTheyDisplaced() throws {
-        let rivalStriker = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
-        let rivalPlaymaker = Player.fixture(name: "Rival Playmaker", familiarity: [.attackingMidCentral: 17])
+        let rivalStriker = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
+        let rivalPlaymaker = Player.fixture(name: "Rival Playmaker", familiarity: [.attackingMidCentral: 11])
         let lineup = try selector.select(adjusted(request(squad(rivalStriker, rivalPlaymaker)),
                                                   every: [id("Rival Striker"): [development], id("Rival Playmaker"): [development]]))
         let striker = try #require(lineup.omissions.first { $0.player == id("Striker") })
@@ -1345,8 +1348,8 @@ import Testing
     @Test func favouredPlayersAlongOneChainAreNamedInChainOrder() throws {
         // No Playmaker. Versatile (ST 17, AM (C) 20) is favoured at ST_C and holds it; Apprentice (AM (C) 17) is favoured
         // at AM_C and holds it. Without the favours the Striker takes ST_C, Versatile moves to AM_C and Apprentice drops out.
-        let versatile = Player.fixture(name: "Versatile", familiarity: [.striker: 17, .attackingMidCentral: 20])
-        let apprentice = Player.fixture(name: "Apprentice", familiarity: [.attackingMidCentral: 17])
+        let versatile = Player.fixture(name: "Versatile", familiarity: [.striker: 11, .attackingMidCentral: 20])
+        let apprentice = Player.fixture(name: "Apprentice", familiarity: [.attackingMidCentral: 11])
         let players = squad(versatile, apprentice).filter { $0.name != "Playmaker" }
         let retraining = Adjustment(kind: .retraining, factor: 1.10, reason: "favoured up front")
         let lineup = try selector.select(adjusted(request(players), slots: [id("Versatile"): [.ST_C: [retraining]],
@@ -1360,7 +1363,7 @@ import Testing
 
     @Test func withNoAdjustmentsTheCausesAndReasonsAreTodays() throws {
         // Condition: only full fitness brings him back. Sharpness and condition together: the same, named together.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let tired = try #require(try selector.select(request(changing("Striker", in: squad(rival)) { $0.condition = 0.86 })).omissions.first)
         guard case .lowerMatchDayValue(let ideal, let today, .condition) = tired.cause else {
             Issue.record("expected lowerMatchDayValue, got \(tired.cause)"); return
@@ -1409,7 +1412,7 @@ import Testing
         #expect(firstChoice.reason == "Left out: kept fresher for the cup final")
 
         // The ideal eleven's omissions come first, in slot order, then the available eleven's.
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let both = try selector.select(adjusted(request(players + [rival]), every: [id("Playmaker"): [held], id("Striker"): [held]]))
         #expect(both.omissions.map(\.player) == [id("Star Playmaker"), id("Striker"), id("Playmaker")])
         #expect(both.omissions.map(\.slot) == [.AM_C, .ST_C, .AM_C])
@@ -1460,7 +1463,7 @@ import Testing
     }
 
     @Test func anOverrideBeatsAnAdjustment() throws {
-        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 17])
+        let rival = Player.fixture(name: "Rival Striker", familiarity: [.striker: 11])
         let held = Adjustment(kind: .savedForLater, cost: 1_000, reason: "kept back for the cup final")
         let base = adjusted(request(squad(rival)), every: [id("Striker"): [held]])
         try #require(pick(try selector.select(base), .ST_C)?.player == id("Rival Striker"))

@@ -11,7 +11,7 @@ import Testing
     }
 
     func progress(_ observations: [FamiliarityObservation], expectedWeeks: Int? = nil,
-                  parameters: EngineParameters = .fm27) -> RetrainingProgress {
+                  parameters: EngineParameters = .fm27OnTheOldLines) -> RetrainingProgress {
         RetrainingTracker.progress(of: retraining, observations: observations, expectedWeeks: expectedWeeks,
                                    parameters: parameters)
     }
@@ -56,25 +56,25 @@ import Testing
         let back = Player.fixture(name: "Right Back", age: 23, attributes: [.versatility: 13],
                                   familiarity: [.defenderRight: 20, .defenderLeft: 4])
         let observations = [seen(0, 1), seen(148, 4)]
-        let p = RetrainingTracker.progress(of: retraining, observations: observations, player: back, parameters: .fm27)
+        let p = RetrainingTracker.progress(of: retraining, observations: observations, player: back, parameters: .fm27OnTheOldLines)
         #expect(p.expectedWeeks == 21 && p.state == .behind)
         #expect(p == progress(observations, expectedWeeks: 21))
         // With nothing read yet there is no start to estimate from.
-        let unread = RetrainingTracker.progress(of: retraining, observations: [], player: back, parameters: .fm27)
+        let unread = RetrainingTracker.progress(of: retraining, observations: [], player: back, parameters: .fm27OnTheOldLines)
         #expect(unread.state == .noData && unread.expectedWeeks == nil)
         // A striker learning left back is an inversion, which has no estimate: never behind.
         let striker = Player.fixture(name: "Striker", age: 23, attributes: [.versatility: 13], familiarity: [.striker: 20])
-        let inverted = RetrainingTracker.progress(of: retraining, observations: observations, player: striker, parameters: .fm27)
+        let inverted = RetrainingTracker.progress(of: retraining, observations: observations, player: striker, parameters: .fm27OnTheOldLines)
         #expect(inverted.expectedWeeks == nil && inverted.state == .improving)
         // Nor is a player whose Versatility is missing.
         var blank = back
         blank.attributes[.versatility] = nil
-        #expect(RetrainingTracker.progress(of: retraining, observations: observations, player: blank, parameters: .fm27)
+        #expect(RetrainingTracker.progress(of: retraining, observations: observations, player: blank, parameters: .fm27OnTheOldLines)
             == progress(observations))
     }
 
     @Test func theBehindLineIsTheParameter() {
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27OnTheOldLines
         q.retrainingBehindShare = Parameter(0.2, .derived, source: "test")
         // 0.142 a week against 0.667 needed is 21%: behind at a half, not at a fifth.
         #expect(progress([seen(0, 1), seen(148, 4)], expectedWeeks: 21, parameters: q).state == .improving)
@@ -123,6 +123,12 @@ import Testing
         #expect(progress([seen(0, 8), seen(28, 14)]).state == .improving)
     }
 
+    @Test func onTheShippedLineARetrainingHasArrivedAtTen() {
+        #expect(progress([seen(0, 8), seen(28, 12)], parameters: .shipped).state == .reached)
+        #expect(progress([seen(0, 10)], parameters: .shipped).state == .reached)
+        #expect(progress([seen(0, 6), seen(28, 9)], parameters: .shipped).state == .improving)
+    }
+
     @Test func noGainOverSixWeeksIsStalled() {
         let p = progress([seen(0, 9), seen(42, 9)])
         #expect(p.state == .stalled)
@@ -146,7 +152,7 @@ import Testing
     }
 
     @Test func theStalledLineIsTheParameter() {
-        var q = EngineParameters.fm27
+        var q = EngineParameters.fm27OnTheOldLines
         q.retrainingStalledAfterWeeks = Parameter(5, .derived, source: "test")
         #expect(progress([seen(0, 9), seen(35, 9)], parameters: q).state == .stalled)
         #expect(progress([seen(0, 9), seen(35, 9)]).state == .improving)

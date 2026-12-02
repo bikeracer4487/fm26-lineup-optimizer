@@ -391,11 +391,10 @@ public enum Scouting {
             }
             return value
         }
-        let coverFrom = parameters.depthCoverFamiliarity.value
         var found: [(assignment: SlotAssignment, ip: Int, oop: Int, rating: Double)] = []
         for assignment in assignments {
             let ip = try familiarity(assignment.ipPosition), oop = try familiarity(assignment.oopPosition)
-            guard ip >= coverFrom, oop >= coverFrom else { continue }
+            guard try Depth.isOption(player, at: assignment, parameters: parameters) else { continue }
             found.append((assignment, ip, oop, try engine.rating(for: player, in: assignment).value))
         }
         return found

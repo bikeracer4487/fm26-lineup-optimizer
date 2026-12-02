@@ -457,7 +457,9 @@ import Testing
         let byHand = try FitnessProjection.afterDays(7, played, player: player, intensity: .medium, parameters: parameters)
         #expect(second.fitness[player.id] == byHand)
         #expect(second.fitness[player.id]?.daysSinceMatch == 7)
-        #expect(second.fitness[id(.ST_C)]?.daysSinceMatch == nil)
+        // The rejected playmaker started nothing. (The first-choice striker, overridden out of his slot, is worth a
+        // place out of position and plays elsewhere.)
+        #expect(second.fitness[id(.AM_C)]?.daysSinceMatch == nil)
     }
 
     // MARK: - History

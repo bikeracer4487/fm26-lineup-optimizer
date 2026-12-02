@@ -9,6 +9,26 @@ public struct FamiliarityStep: Sendable, Equatable {
     }
 }
 
+/// What a position rating below 20 costs a player at that position, in attribute points: `perPoint` for each rating
+/// point below 20, with a rating under `heldAt` read as `heldAt`.
+public struct FamiliarityCost: Sendable, Equatable {
+    public let perPoint: Double
+    public let heldAt: Int
+
+    public init(perPoint: Double, heldAt: Int) {
+        self.perPoint = perPoint
+        self.heldAt = heldAt
+    }
+
+    /// The cost at `rating`, never below 0.
+    public func points(at rating: Int) -> Double {
+        max(0, perPoint * Double(20 - max(rating, heldAt)))
+    }
+
+    /// A cost a point that is a number of 0 or more, held at a rating from 1 to 20.
+    public var isUsable: Bool { perPoint.isFinite && perPoint >= 0 && (1...20).contains(heldAt) }
+}
+
 /// How the game lowers a jaded player's match sharpness when a match starts. Above `line`, one percentage point of
 /// sharpness comes off for every `jadednessPerPoint` of jadedness over it, down to `floor` (a fraction of 1) and no
 /// further; a player above the line whose sharpness is already under the floor kicks off at the floor.
@@ -493,8 +513,13 @@ public struct EngineParameters: Sendable {
     public var thresholdPenaltyFloor: Parameter<Double>
     /// The role score of a role that lists no key or preferable attributes.
     public var emptyRoleScore: Parameter<Double>
-    /// Highest minimum first. A familiarity below every minimum takes the last step's factor.
+    /// Highest minimum first. A familiarity below every minimum takes the last step's factor. Since 2 December 2026
+    /// these apply at the goalkeeper's position, to a goalkeeper at an outfield position, and at every position under
+    /// the FM26 reference configuration; everywhere else `familiarityCost` does.
     public var familiaritySteps: Parameter<[FamiliarityStep]>
+    /// What an outfield player's position rating costs him at an outfield position. `RatingEngine` reads the cost on
+    /// his own rating there: the share he would lose with every attribute that many points lower.
+    public var familiarityCost: Parameter<FamiliarityCost>
     public var defensivePhaseWeightIP: Parameter<Double>
     public var otherPhaseWeightIP: Parameter<Double>
     public var outOfPositionBelow: Parameter<Int>
@@ -609,7 +634,8 @@ public struct EngineParameters: Sendable {
     /// An adjustment that costs a left-out player less than this many rating points is not named as the reason,
     /// unless no adjustment that held him back reaches it.
     public var omissionReasonMinimumLoss: Parameter<Double>
-    /// The least familiarity, in both phases, at which a player counts as an option for a slot at all.
+    /// The least familiarity, in both phases, at which an outfield player counts as an option for an outfield slot
+    /// (`Depth.isOption`); between goal and outfield the line is `outOfPositionBelow`.
     public var depthCoverFamiliarity: Parameter<Int>
     /// The least familiarity, in both phases, at which an option counts as solid cover.
     public var depthSolidFamiliarity: Parameter<Int>
@@ -780,6 +806,12 @@ public struct EngineParameters: Sendable {
                  FamiliarityStep(minimum: 0, factor: 0.10)],
                 .carriedOverFM26,
                 source: "\(pythonSource); FM27 Match Lab Study 5 (cap 15 costs 0.26 points per game, cap 10 costs 0.85) is consistent with 0.95 and 0.80"),
+            familiarityCost: Parameter(
+                FamiliarityCost(perPoint: 0.05, heldAt: 5), .fm27Measured,
+                source: "FM27 Match Lab, Studies 35 and 38: a position rating costs the same from 5 down, and Study 35's rule holds on real "
+                    + "squads at 0.62 of its size with its terms for the ratings around the slot; the app's own fit of Study 38's 39,927 "
+                    + "replays with the slot's rating alone (tools/lab_scoring) gives 0.047 to 0.051 attribute points a rating point "
+                    + "below 20 (SE 0.005); docs/notes/proposed-changes-from-research.md"),
             defensivePhaseWeightIP: carried(0.5),
             otherPhaseWeightIP: carried(0.7),
             outOfPositionBelow: Parameter(10, .derived, source: "the Competent step of the familiarity table: below it a player is out of position"),
@@ -823,23 +855,27 @@ public struct EngineParameters: Sendable {
                 source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400; "
                     + "Study 34 found that the drop in sharpness at kick-off starts at about 383 (the kickOffSharpness rule)"),
             matchConditionCost: Parameter(
-                0.25, .carriedOverFM26,
-                source: "docs/Research/physical-condition.md: 100% to about 75% over 90 minutes"),
+                0.237, .fm27Measured,
+                source: "FM27 Match Lab, Study 36: the average outfield starter loses 29.7 points of condition over a whole match in the "
+                    + "engine and the game stores 6 points more afterwards, so the stored loss is 23.7 (8,983 replays, checked against one "
+                    + "match played in the game); a number of points, not a share of the condition at kick-off"),
             staminaCostPerPoint: Parameter(
-                0.015, .derived,
-                source: "SI says Stamina is a stronger factor in FM27 (\(fitnessSource)); the size is this design's guess, three times the branch's slope"),
+                0.025, .fm27Measured,
+                source: "FM27 Match Lab, Study 36: each level of Stamina moves the loss by 0.60 points, 2.5% of the stored loss"),
             positionConditionLoad: Parameter(
                 Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
                     switch position {
                     case .goalkeeper: (position, 0.2)
-                    case .defenderCentral: (position, 0.8)
-                    case .defenderLeft, .defenderRight, .wingBackLeft, .wingBackRight, .defensiveMidfielder: (position, 1.2)
+                    case .defenderCentral, .striker: (position, 0.9)
+                    case .defenderLeft, .defenderRight, .wingBackLeft, .wingBackRight, .defensiveMidfielder: (position, 1.1)
                     case .midfielderLeft, .midfielderCentral, .midfielderRight, .attackingMidLeft, .attackingMidCentral,
-                         .attackingMidRight, .striker: (position, 1.0)
+                         .attackingMidRight: (position, 1.0)
                     }
                 }),
-                .carriedOverFM26,
-                source: "fm_match_ready_selector.py (1.2 and 0.8) and ui/api/state_simulation.py (goalkeeper), branch customizable-tactics; no FM27 evidence"),
+                .fm27Measured,
+                source: "FM27 Match Lab, Study 36: the stored loss by position over the outfield average: goalkeeper 0.21, centre back 0.92, "
+                    + "striker 0.90, full backs, wing backs and the defensive midfielder 1.00 to 1.11, the rest 0.96 to 1.10; wide "
+                    + "midfielders are taken as the rest, the saved tactics having none"),
             conditionRecoveryPerDay: Parameter(
                 [CurvePoint(x: 0.70, factor: 0.124), CurvePoint(x: 0.80, factor: 0.0813),
                  CurvePoint(x: 0.90, factor: 0.0275), CurvePoint(x: 1.00, factor: 0)],
@@ -959,10 +995,14 @@ public struct EngineParameters: Sendable {
                 1.0, .derived,
                 source: "an adjustment that costs a player less than one rating point is not given as the reason he was left out"),
             depthCoverFamiliarity: Parameter(
-                10, .derived, source: "the Competent step of the familiarity table: below it a player is out of position"),
+                1, .fm27Measured,
+                source: "FM27 Match Lab, Studies 35 and 38: any outfield player covers any outfield slot for 0.75 attribute points or less "
+                    + "(a position rating of 5 and one of 1 cost the same), so no rating is too low to be an option; the owner's choice of "
+                    + "2 December 2026"),
             depthSolidFamiliarity: Parameter(
-                15, .derived,
-                source: "design spec 8.7's starting rule; FM27 Match Lab Study 5 puts a cap of 15 at 0.26 points a game and a cap of 10 at 0.85 (docs/Research/fm27-tactical-effectiveness-and-roles.md)"),
+                10, .fm27Measured,
+                source: "FM27 Match Lab, Studies 35 and 38: a position rating of 10 costs 0.5 attribute points and one of 15 costs 0.25, so 15 "
+                    + "was stricter than the game; the owner's choice of 2 December 2026"),
             depthThinBelow: Parameter(2, .derived, source: "design spec 8.7's starting rule: fewer than two is thin"),
             depthCoverShare: Parameter(
                 0.80, .carriedOverFM26,
