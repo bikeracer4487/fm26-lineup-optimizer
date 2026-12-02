@@ -283,3 +283,38 @@ In `EngineParametersTests`: `depthSolidFamiliarity` is 10 and `depthCoverFamilia
 - [ ] **Step 6: Install, on the owner's word.** `tools/build_app.sh` from the repository root. In the running app, look at the elevens, Depth and Training, and say what was not checked.
 - [ ] **Step 7: Close the plan.** Write "What the build showed on the captured squad and the owner's", "What changed during the build" and "Limits and small faults left". Commit.
 - [ ] **Step 8: Push.** Look at every unpushed commit, not only the files at the head, for anything from the owner's save or the lab's runs. Then `git push origin fm27-native` and `git fetch . fm27-native:main && git push origin main`.
+
+---
+
+## What the build showed on the captured squad and the owner's
+
+- **The captured squad.** The eleven picked for a high-importance match is the same. Depth's thin slots are the same four, with smaller drops to the next best. Training suggests a centre-back retraining it did not before and a different player for left back. The five-fixture plan fields the same strength of eleven at the high fixture, with a different stand-in in goal.
+- **The owner's squad.** Between one and six picks change in each of the five planned fixtures, and no starter has a position rating under 10. A striker rated 12 at left attacking midfield starts there in three fixtures ahead of the natural. The first eleven changes at three slots and one pick carries the out-of-position mark. No slot was thin before and none is after; every outfield slot lists every outfield player, and cover counts rise. Training recommended four retrainings and recommends none. No figure or name from his squad is in the repository.
+- **The pictures.** No view changed. A slot's list in Depth holds every outfield player and scrolls; the scroll check passed on all 43 lists.
+
+## What changed during the build
+
+- **Tasks 2 to 4 are one commit, not three.** Each of the three engine changes moves the same pinned outcomes on the captured squad, which were rewritten once.
+- **Not every test was brought to the new figures.** The advisors' scenario suites keep the old two lines as test parameters (`Support/ScenarioLines.swift`), the scouting-needs suites a steep test-only cost (`Support/SpecialistParameters.swift`), and four app tests the option line at 10 (`OptionLineAtTen.swift`): their squads need a player who is no option, or nobody worth a place out of position, which the shipped figures never give. The shipped figures are held by `RatingEngineTests`, `DepthTests`, `ElevensTests`, `RetrainingTrackerTests`, `EngineParametersTests`, `ShippedLinesTests` and the captured squads.
+- **Scenarios that used a position rating to make a rival much weaker** build him from attributes, or from the rating that costs the same now (11 for a rival 5% weaker at 10 throughout).
+- **New outcomes pinned as they are:** in a Sharpness fixture a sharp first choice's own markdown explains his omission, and an unsharp player is fielded out of position ahead of him; a player overridden out of his slot plays elsewhere; a two-striker shape on the fixture squad is thin at one striker slot.
+- **The contracts sample** sets aside a different player and raises a second attribute of its loaned player, because the tool's recommendations moved.
+
+## After the review
+
+One fresh reviewer read the whole change and found nothing wrong in the arithmetic, the goalkeeper cases, the call sites or the order of sums. The owner chose two things it raised, built in one pass with tests that failed first (`ShippedLinesTests`):
+
+- **Scouting lets the ratings decide** where an outfield place is filled out of position, in place of treating it as a vacancy.
+- **A player's own slots are those he is rated 10 or more at** (`Depth.isOwnSlot`), for a candidate's verdicts, a young player's outlook and the slot a contract's worth is quoted at. Depth's lists and the picker still range over every outfield slot. This wins over the design's section 8.3 for those three.
+
+## Limits and small faults left
+
+- **Every retraining card carries "He may never become natural there",** since every candidate is now under 10.
+- **The weeks a retraining is estimated to take** were not shortened for the nearer target of 10, and the head start for a player already at 10 to 14 no longer applies to a recommendation.
+- **The planner favours a retraining player from 10 up to 18,** while the tracker says he has arrived at 10.
+- **Training tells a goalkeeper by its own line** (`depthSolidFamiliarity`), the rating by `outOfPositionBelow`; both are 10.
+- **An outfield player rated 10 or more in goal** keeps the old steps at outfield positions.
+- **The average a contract's worth and a weak need are measured against** still leaves out a first choice who is out of position.
+- **The Training tests the plan named** for the caution at 9 and 10 were not written on the shipped lines, where the caution is on every card.
+- **Not looked at in the pictures:** the dark and small variants, Removal, Rest and Match Selection.
+- **The design's limits** (its section 13) stand.
