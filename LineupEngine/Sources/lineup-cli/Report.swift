@@ -478,8 +478,8 @@ enum Report {
     }
 
     /// "Ratings that move most": for each of the club's own outfield players (on the squad's own books, not on loan, not
-    /// goalkeepers), his best full-fitness rating at a slot of `tactic` he can play (Depth's options: familiarity at or
-    /// over `depthCoverFamiliarity` in both phases) under each profile; the fifteen largest absolute changes, largest
+    /// goalkeepers), his best full-fitness rating at a slot of `tactic` Depth lists him at (since
+    /// 2 December 2026 every outfield slot) under each profile; the fifteen largest absolute changes, largest
     /// first, ties by name then key. A goalkeeper is a player Depth lists at the tactic's goalkeeper slot.
     static func ratingsThatMoveMost(from old: RatingProfile, to new: RatingProfile, tactic: Tactic, players: [Player],
                                     ownClub: String?, catalog: RoleCatalog, parameters: EngineParameters) throws -> [String] {

@@ -576,20 +576,19 @@ import Testing
         let strangers = try report(elsewhere)
         #expect(!paste.players.isEmpty && strangers.leftOut.isEmpty && strangers.candidates.count == paste.players.count)
         // As the run gives them since 2 December 2026. Jonny Maxted, the only goalkeeper at the club, is advised to
-        // leave, so the squad that stays has nobody in goal. Every outfield candidate is judged at every outfield slot,
-        // and with solid cover starting at a position rating of 10 the squad has no depth need any of them would answer.
+        // leave, so the squad that stays has nobody in goal. With solid cover starting at a position rating of 10 the
+        // squad has no depth need any of the outfield candidates would answer at his own slots.
         let expectedParts: [String: (part: CandidatePart, headline: SlotID, answer: NeedAnswer?)] = [
             // He would start where the squad that stays has nobody.
             "Max Treml": (.answersToday, .GK, .betterPlayerToday),
             "Kauan Bitencourt de Oliveira": (.rest, .AM_R, nil),
-            "Brayden Daniel": (.rest, .D_L, nil),
+            "Brayden Daniel": (.rest, .AM_R, nil),
             "Tyrae Njogu": (.rest, .DM_R, nil),
             "Caleb Moir": (.rest, .D_CR, nil),
             "Aydin Ulas": (.rest, .D_CR, nil),
         ]
         #expect(Set(strangers.candidates.map(\.player.name)) == Set(expectedParts.keys))
         #expect(strangers.groups(orderedBy: .today).map(\.part) == [.answersToday, .rest])
-        #expect(strangers.candidates.filter { $0.player.name != "Max Treml" }.allSatisfy { $0.slots.count == 10 })
         let words = SlotID.allCases.map(\.rawValue).filter { $0.contains("_") }
         for candidate in strangers.candidates {
             let name = candidate.player.name

@@ -143,7 +143,7 @@ public enum Development {
     /// An outlook for each player of the club's own, not out on loan, aged `developingUpToAge` or under, with a current
     /// ability above 0.
     ///
-    /// A slot he can play is one where his familiarity is at least `depthCoverFamiliarity` at both of its positions, or
+    /// A slot he can play is one of his own (`Depth.isOwnSlot`: familiarity at least `outOfPositionBelow` at both of its positions), or
     /// he has a retraining entry for either. `tiers` must be worked out from these players with injured players kept in
     /// (`ignoringInjuries: true`), so that every player here is rated at every slot; a slot the tiers did not rate him
     /// at is passed over, and so is a first or second choice who is not among `players` or not rated there.
@@ -278,7 +278,7 @@ public enum Development {
     /// An option in both phases, or retraining at either position, matched as `ImportanceRules` matches a retraining.
     private static func canPlay(_ player: Player, _ assignment: SlotAssignment, retraining: [Retraining],
                                 parameters: EngineParameters) throws -> Bool {
-        if try Depth.isOption(player, at: assignment, parameters: parameters) { return true }
+        if try Depth.isOwnSlot(player, at: assignment, parameters: parameters) { return true }
         return retraining.contains { item in
             item.player == player.id && (item.position == assignment.ipPosition || item.position == assignment.oopPosition)
         }

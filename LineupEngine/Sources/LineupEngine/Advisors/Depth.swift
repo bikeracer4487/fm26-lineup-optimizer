@@ -100,6 +100,21 @@ public enum Depth {
         return ip >= line && oop >= line
     }
 
+    /// Whether a slot is one of a player's own: he is not out of position there, with both familiarities at or over
+    /// `outOfPositionBelow`. Depth lists every outfield player at every outfield slot (`isOption`); a candidate's verdicts,
+    /// a young player's outlook and the slot a contract's worth is quoted at are judged at his own slots only (the
+    /// owner's choice of 2 December 2026).
+    /// Throws `RatingError.missingFamiliarity` for a player with no rating at one of the slot's positions.
+    static func isOwnSlot(_ player: Player, at assignment: SlotAssignment, parameters: EngineParameters) throws -> Bool {
+        for position in [assignment.ipPosition, assignment.oopPosition] {
+            guard let value = player.familiarity[position] else {
+                throw RatingError.missingFamiliarity(player: player.name, position: position)
+            }
+            if value < parameters.outOfPositionBelow.value { return false }
+        }
+        return true
+    }
+
     /// Depth's cover test: solid at the slot (`depthSolidFamiliarity` in both phases), and rated at least
     /// `depthCoverShare` of the first choice's rating there; with no first choice there is no such line. Whether he is
     /// injured or first choice at another slot is asked apart (`canStepIn`).

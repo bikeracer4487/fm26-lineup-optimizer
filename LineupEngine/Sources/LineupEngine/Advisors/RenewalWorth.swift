@@ -136,8 +136,8 @@ public enum Renewal {
             ability: abilities.isEmpty ? nil : abilities.reduce(0, +) / Double(abilities.count))
     }
 
-    /// The worth of every player of the club's own, here or out on loan, who can play a slot (familiarity 10 or over in
-    /// both phases, as `depth` lists him), at the slot where his share is highest, the earlier in `depth.slots` on a
+    /// The worth of every player of the club's own, here or out on loan, who has a slot of his own (familiarity at or over
+    /// `outOfPositionBelow` in both phases, among those `depth` lists him at), at the slot where his share is highest, the earlier in `depth.slots` on a
     /// tie. Players on loan at the club get none, and with no standard nobody has one.
     ///
     /// His ability over a new contract is his reach at `developingUpToAge` or under, else his ability after the decline
@@ -159,7 +159,11 @@ public enum Renewal {
         // Each player's ratings at the slots he can play, in the order of `depth.slots`.
         var ratings: [PlayerID: [(slot: SlotDepth, rating: Double)]] = [:]
         for slot in depth.slots {
-            for option in slot.options + slot.onLoan { ratings[option.player, default: []].append((slot, option.rating)) }
+            // His own slots only (`Depth.isOwnSlot`): Depth lists every outfield player at every outfield slot.
+            let own = parameters.outOfPositionBelow.value
+            for option in slot.options + slot.onLoan where option.ipFamiliarity >= own && option.oopFamiliarity >= own {
+                ratings[option.player, default: []].append((slot, option.rating))
+            }
         }
 
         var worths: [PlayerID: RenewalWorth] = [:]

@@ -342,9 +342,9 @@ import Testing
                                          named(.D_R, "first"): 11, named(.D_R, "second"): 10]) {
             if $0.name == named(.AM_C, "first") { $0.age = 31 }
             if $0.name == named(.ST_C, "first") { $0.age = 34 }
-        }.filter { !$0.name.hasPrefix(SlotID.AM_L.rawValue + " ") }
+        }.filter { !$0.name.hasPrefix(SlotID.GK.rawValue + " ") }
         let r = try needs(players)
-        #expect(r.betterPlayers.map(\.slot) == [.AM_L, .D_R, .D_L, .ST_C, .AM_C])
+        #expect(r.betterPlayers.map(\.slot) == [.GK, .D_R, .D_L, .ST_C, .AM_C])
         #expect(r.betterPlayers.map(\.kind) == [.nobody, .weak, .weak, .ageing, .ageing])
     }
     @Test func withNoOutfieldFirstChoiceInPositionNothingIsCalledWeak() throws {

@@ -588,9 +588,7 @@ import Testing
                 for: Fixture(id: FixtureID("x"), date: day0, opponent: "X", importance: .low, tactic: tactic),
                 players: players, ownClub: "Oxford City", retraining: [], growth: .unknown)[young]).slots.map(\.slot)
         }
-        // He is an option at every outfield slot of each tactic, and only the second has a left striker's.
-        #expect(slots.map(\.count) == [10, 10])
-        #expect(slots[0].contains(.ST_C) && !slots[0].contains(.ST_L) && slots[1].contains(.ST_L))
+        #expect(slots == [[.ST_C], [.ST_L]])
         let mixed = [tactic, target, tactic, target, tactic]
         let alternating = try plan(fixtures(mixed), players, settings: settings)
         expectSame(alternating, try plan(fixtures(renamed(mixed)), players, settings: settings))

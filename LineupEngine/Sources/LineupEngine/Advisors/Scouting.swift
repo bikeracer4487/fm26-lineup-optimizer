@@ -270,19 +270,24 @@ public enum Scouting {
             let slot = assignment.slot
             let place = elevens.first.first { $0.slot == slot }
             let first = place.flatMap { byID[$0.player] }
+            // An outfield player standing in goal, or a goalkeeper standing outfield, is nobody there, whatever he rates:
+            // the rating still marks him down by the carried-over steps. An outfield place an outfield player fills out
+            // of position is judged by its rating, which holds the measured cost (the owner's choice of 2 December 2026).
+            let isVacant = place?.isOutOfPosition == true
+                && (isGoalkeeperSlot(assignment) || first.map { RatingEngine.isGoalkeeper($0, parameters: parameters) } == true)
             var weak: WeakGap?
-            if let place, let first, !place.isOutOfPosition {
+            if let place, let first, !isVacant {
                 weak = averages.weakGap(isGoalkeeper: isGoalkeeperSlot(assignment), rating: place.rating.value,
                                         ability: first.currentAbility, parameters: parameters)
             }
             guard let finding = betterPlayerFinding(
-                hasFirstChoice: place != nil, isOutOfPosition: place?.isOutOfPosition == true, gap: weak?.gap,
+                hasFirstChoice: place != nil, isOutOfPosition: isVacant, gap: weak?.gap,
                 age: first?.age, hasSuccessor: hasSuccessor(at: slot), parameters: parameters) else { continue }
             let eased: NamedPlayer?
             let basis: Evidence
             switch finding {
             case .nobody, .weak:
-                eased = easedBy(assignment, firstChoiceInPosition: place.map { !$0.isOutOfPosition } ?? false)
+                eased = easedBy(assignment, firstChoiceInPosition: place != nil && !isVacant)
                 basis = Evidence.weakest([parameters.scoutingWeakShare.evidence, parameters.ratingAbilityOffset.evidence]
                                          + outlookEvidence)!
             case .ageing:
@@ -379,8 +384,8 @@ public enum Scouting {
         return found
     }
 
-    /// The slots of `assignments` a player can play (familiarity at or over `depthCoverFamiliarity` in both phases,
-    /// Depth's line for an option), in their order, with his familiarities and his full-fitness rating there.
+    /// The slots of `assignments` that are a player's own (`Depth.isOwnSlot`: familiarity at or over `outOfPositionBelow`
+    /// in both phases), in their order, with his familiarities and his full-fitness rating there.
     /// Throws `RatingError` for a missing familiarity or attribute.
     static func playableSlots(for player: Player, assignments: [SlotAssignment], engine: RatingEngine,
                               parameters: EngineParameters) throws
@@ -394,7 +399,7 @@ public enum Scouting {
         var found: [(assignment: SlotAssignment, ip: Int, oop: Int, rating: Double)] = []
         for assignment in assignments {
             let ip = try familiarity(assignment.ipPosition), oop = try familiarity(assignment.oopPosition)
-            guard try Depth.isOption(player, at: assignment, parameters: parameters) else { continue }
+            guard try Depth.isOwnSlot(player, at: assignment, parameters: parameters) else { continue }
             found.append((assignment, ip, oop, try engine.rating(for: player, in: assignment).value))
         }
         return found
@@ -419,8 +424,8 @@ public enum Scouting {
         !isWeak(gap: gap(of: value, under: average), parameters: parameters)
     }
 
-    /// The better-player rule from numbers alone, the first that holds: nobody (no first choice, or out of
-    /// position), weak (`gap` on the weak line), ageing (`age` at or over `firstChoiceAgeNamedFrom` with no
+    /// The better-player rule from numbers alone, the first that holds: nobody (no first choice, or one the caller
+    /// counts as out of position: an outfield player in goal), weak (`gap` on the weak line), ageing (`age` at or over `firstChoiceAgeNamedFrom` with no
     /// successor); nil for none.
     static func betterPlayerFinding(hasFirstChoice: Bool, isOutOfPosition: Bool, gap: Double?, age: Int?,
                                     hasSuccessor: Bool, parameters: EngineParameters) -> BetterPlayerFinding? {

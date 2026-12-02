@@ -65,7 +65,7 @@ public struct CandidateSlot: Equatable, Sendable {
     /// The first and second choice among those staying; nil when the slot has none.
     public let firstChoice: Rival?
     public let secondChoice: Rival?
-    /// The first choice fills in at the slot out of position (familiarity under `depthCoverFamiliarity` in a phase).
+    /// The first choice fills in at the slot out of position (familiarity under `outOfPositionBelow` in a phase).
     public let firstChoiceIsOutOfPosition: Bool
     /// His rating over the first choice's, minus 1; nil with no first choice.
     public let marginOverFirst: Double?
@@ -150,7 +150,7 @@ extension Scouting {
         }
     }
 
-    /// His judgement at each slot of `tactic` he can play (familiarity at or over `depthCoverFamiliarity` in both
+    /// His judgement at each of his own slots of `tactic` (familiarity at or over `outOfPositionBelow` in both
     /// phases), in the tactic's order. `squad` is the staying squad, the held players without `needs.going`.
     /// Throws `RatingError` for a missing familiarity or attribute.
     static func slotsToday(for candidate: Player, tactic: Tactic, needs: ScoutingNeeds, squad: [Player],
@@ -226,10 +226,11 @@ extension Scouting {
         return .belowCover
     }
 
-    /// The second eleven has nobody at `slot`, or its player there is out of position.
+    /// The second eleven has nobody at `slot`, or an outfield player stands in goal there. An outfield place filled out
+    /// of position is not open: its player's rating holds the measured cost, and a candidate has to rate over him.
     static func secondPlaceIsOpen(at slot: SlotID, in elevens: ElevensReport) -> Bool {
-        let place = elevens.second.first { $0.slot == slot }
-        return place == nil || place?.isOutOfPosition == true
+        guard let place = elevens.second.first(where: { $0.slot == slot }) else { return true }
+        return place.isOutOfPosition && slot.position == .goalkeeper
     }
 
     /// One caution for each line he is on the wrong side of, in this order: Consistency, Important Matches, Injury

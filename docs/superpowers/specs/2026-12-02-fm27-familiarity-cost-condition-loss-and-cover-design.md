@@ -157,3 +157,10 @@ The names of private helpers; which existing tests pin an old figure and how eac
 - **A copied player is not a real selection** (Study 38's limit), and the assistant took a man out of his group off about ten minutes sooner.
 - **Ratings of 6 to 8 are thin in the data** (SE 0.52).
 - **A goalkeeper outfield is not measured.**
+
+## 14. After the review (2 December 2026)
+
+The owner made two more choices when the review of the built change came back, and they win over sections 8.3 and 9 where they differ:
+
+- **A player's own slots are those he is rated 10 or more at in both phases** (`Depth.isOwnSlot`, on `outOfPositionBelow`). A Scouting candidate's verdicts, a young player's outlook and the slot a contract's worth is quoted at are judged there only. Depth's lists and the lineup picker still treat every outfield player as an option at every outfield slot.
+- **Scouting lets the ratings decide where an outfield place is filled out of position.** The slot is a need only if its first choice rates weak there, and a candidate makes the second eleven only by rating over its second choice. Between goal and outfield a place filled out of position is still a vacancy.
