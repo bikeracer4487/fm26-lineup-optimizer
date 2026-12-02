@@ -90,6 +90,25 @@ public enum FitnessModel {
         cost(parameters.jadednessCost.value, at: Double(jadedness))
     }
 
+    /// The sharpness a player kicks off with: the game lowers a jaded player's match sharpness when the match starts.
+    /// `sharpness` is the stored figure, imported or projected. At or under the rule's line it is returned as it is.
+    /// Jadedness above `jadednessCeiling` is read as the ceiling. A rule `problems(in:)` reports changes nothing.
+    public static func kickOffSharpness(sharpness: Double, jadedness: Int, parameters: EngineParameters) -> Double {
+        let rule = parameters.kickOffSharpness.value
+        guard kickOffProblem(rule) == nil else { return sharpness }
+        let level = min(Double(jadedness), parameters.jadednessCeiling.value)
+        guard level > rule.line else { return sharpness }
+        return max(rule.floor, sharpness - (level - rule.line) / rule.jadednessPerPoint / 100)
+    }
+
+    /// What is wrong with the kick-off rule, as `problems(in:)` words it; nil when it can be used.
+    private static func kickOffProblem(_ rule: KickOffSharpnessRule) -> String? {
+        if !(rule.jadednessPerPoint > 0) || !rule.jadednessPerPoint.isFinite { return "kickOffSharpness has a rate that is not above 0" }
+        if !(0...1).contains(rule.floor) { return "kickOffSharpness has a floor outside 0 to 1" }
+        if !rule.line.isFinite { return "kickOffSharpness has a line that is not a number" }
+        return nil
+    }
+
     /// The largest cost any curve can give, rounded up, and at least 1: how deep a scale must be measured.
     public static func scaleDepth(for parameters: EngineParameters) -> Int {
         let largest = (parameters.conditionCost.value + parameters.conditionCostUntested.value
@@ -115,6 +134,7 @@ public enum FitnessModel {
                 found.append("\(name) has a cost below 0")
             }
         }
+        if let problem = kickOffProblem(parameters.kickOffSharpness.value) { found.append(problem) }
         for (name, curve) in [("conditionRecoveryPerDay", parameters.conditionRecoveryPerDay.value),
                               ("sharpnessGainTaper", parameters.sharpnessGainTaper.value)] where curve.isEmpty {
             found.append("\(name) is empty")

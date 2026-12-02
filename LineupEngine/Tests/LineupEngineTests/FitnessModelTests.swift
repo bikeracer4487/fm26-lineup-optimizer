@@ -11,10 +11,60 @@ extension EngineParameters {
             .derived, source: "test: a cost from 200")
         return parameters
     }
+
+    /// The kick-off rule with its line at 200 and 10 jadedness a point, for tests that need a player marked down by
+    /// jadedness who can still be picked: at 300 he kicks off 10 points of sharpness lower, and above 400 a player is left
+    /// out of every match that is not high importance.
+    static var withAKickOffDropFrom200: EngineParameters {
+        var parameters = EngineParameters.fm27
+        parameters.kickOffSharpness = Parameter(
+            KickOffSharpnessRule(line: 200, jadednessPerPoint: 10, floor: 0.50),
+            .derived, source: "test: a drop from 200")
+        return parameters
+    }
 }
 
 @Suite struct FitnessModelTests {
     private let tolerance = 0.0001
+
+    @Test(arguments: [(1.0, 383, 1.0), (1.0, 384, 0.9995), (1.0, 500, 0.9415), (1.0, 700, 0.8415), (1.0, 1000, 0.6915),
+                      (0.75, 700, 0.5915), (0.75, 1000, 0.50), (0.60, 700, 0.50), (0.50, 850, 0.50),
+                      (0.35, 600, 0.50), (0.35, 384, 0.50), (0.35, 383, 0.35), (0.35, 300, 0.35), (0.90, -500, 0.90),
+                      (1.0, 1500, 0.6915)])
+    func kickOffSharpness(_ sharpness: Double, _ jadedness: Int, _ expected: Double) {
+        #expect(abs(FitnessModel.kickOffSharpness(sharpness: sharpness, jadedness: jadedness, parameters: .fm27) - expected) < 1e-9)
+    }
+
+    /// The lab's measured mean drop in sharpness points (Study 34 Part 1), by stored sharpness and jadedness. Stored 35%
+    /// at 400 is left out: the lab read "some lifted" there.
+    @Test(arguments: [
+        (1.00, [400: 0.6, 500: 5.5, 600: 10.6, 700: 15.8, 850: 23.6, 1000: 30.8]),
+        (0.90, [400: 0.7, 500: 5.7, 600: 10.9, 700: 16.3, 850: 23.2, 1000: 30.7]),
+        (0.75, [400: 1.1, 500: 6.2, 600: 11.2, 700: 15.4, 850: 23.4, 1000: 25.0]),
+        (0.60, [400: 1.3, 500: 5.5, 600: 9.9, 700: 10.0, 850: 10.0, 1000: 10.0]),
+        (0.50, [400: 0.0, 500: 0.0, 600: 0.0, 700: 0.0, 850: 0.0, 1000: 0.0]),
+        (0.35, [500: -15.0, 600: -15.0, 700: -15.0, 850: -15.0, 1000: -15.0]),
+    ])
+    func theRuleIsWithinHalfAPointOfEveryCellTheLabRead(_ sharpness: Double, _ drops: [Int: Double]) {
+        for (jadedness, measured) in drops.sorted(by: { $0.key < $1.key }) {
+            let kickOff = FitnessModel.kickOffSharpness(sharpness: sharpness, jadedness: jadedness, parameters: .fm27)
+            #expect(abs((sharpness - kickOff) * 100 - measured) <= 0.5, "stored \(sharpness) at \(jadedness)")
+        }
+    }
+
+    @Test(arguments: [
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 0, floor: 0.5), "kickOffSharpness has a rate that is not above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: -5, floor: 0.5), "kickOffSharpness has a rate that is not above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: 1.2), "kickOffSharpness has a floor outside 0 to 1"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: -0.1), "kickOffSharpness has a floor outside 0 to 1"),
+        (KickOffSharpnessRule(line: .nan, jadednessPerPoint: 20, floor: 0.5), "kickOffSharpness has a line that is not a number"),
+    ])
+    func aRuleThatCannotBeUsedIsNamedAndLeavesSharpnessAlone(_ rule: KickOffSharpnessRule, _ problem: String) {
+        var parameters = EngineParameters.fm27
+        parameters.kickOffSharpness = Parameter(rule, .derived, source: "test")
+        #expect(FitnessModel.problems(in: parameters) == [problem])
+        #expect(FitnessModel.kickOffSharpness(sharpness: 0.8, jadedness: 700, parameters: parameters) == 0.8)
+    }
 
     // On `PointScale.tenth` a factor is 1 less a tenth of the cost.
     @Test(arguments: [(1.0, 1.0), (0.90, 0.89), (0.85, 0.83), (0.80, 0.79), (0.70, 0.68), (0.60, 0.57)])

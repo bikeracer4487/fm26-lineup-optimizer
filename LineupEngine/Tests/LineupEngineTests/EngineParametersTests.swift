@@ -46,6 +46,14 @@ import Testing
         #expect(p.conditionFloor.evidence == .carriedOverFM26)
     }
 
+    @Test func theKickOffRuleIsTheLabsAndSaysWhereItCameFrom() {
+        let p = EngineParameters.fm27.kickOffSharpness
+        #expect(p.value == KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: 0.50))
+        #expect(p.evidence == .fm27Measured)
+        #expect(p.source.contains("FM27 Match Lab, Study 34") && p.source.contains("fm27-jadedness-in-a-match.md"))
+        #expect(EngineParameters.fm27.all.contains { $0.name == "kickOffSharpness" && $0.evidence == .fm27Measured })
+    }
+
     @Test func familiarityStepsAreDescendingAndLabelled() {
         let steps = EngineParameters.fm27.familiaritySteps.value
         #expect(steps.map(\.minimum) == steps.map(\.minimum).sorted(by: >))

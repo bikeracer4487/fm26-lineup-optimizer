@@ -9,6 +9,21 @@ public struct FamiliarityStep: Sendable, Equatable {
     }
 }
 
+/// How the game lowers a jaded player's match sharpness when a match starts. Above `line`, one percentage point of
+/// sharpness comes off for every `jadednessPerPoint` of jadedness over it, down to `floor` (a fraction of 1) and no
+/// further; a player above the line whose sharpness is already under the floor kicks off at the floor.
+public struct KickOffSharpnessRule: Sendable, Equatable {
+    public let line: Double
+    public let jadednessPerPoint: Double
+    public let floor: Double
+
+    public init(line: Double, jadednessPerPoint: Double, floor: Double) {
+        self.line = line
+        self.jadednessPerPoint = jadednessPerPoint
+        self.floor = floor
+    }
+}
+
 /// One step of a consecutive-starts table: a player who has started at least `starts` matches in quick succession plays at `factor`.
 public struct ConsecutiveStartStep: Sendable, Equatable {
     public let starts: Int
@@ -493,6 +508,8 @@ public struct EngineParameters: Sendable {
     public var sharpnessCostUntested: Parameter<[CostPoint]>
     /// What a starter's jadedness costs, in attribute points; nothing at or below the first point, and the last point's cost above it.
     public var jadednessCost: Parameter<[CostPoint]>
+    /// The sharpness a jaded player kicks off with, from his stored sharpness and his jadedness.
+    public var kickOffSharpness: Parameter<KickOffSharpnessRule>
     /// A player below this condition is kept out at every match importance.
     public var conditionFloor: Parameter<Double>
     /// A player above this jadedness is kept out of everything except high-importance matches.
@@ -797,6 +814,12 @@ public struct EngineParameters: Sendable {
                 source: "FM27 Match Lab, Study 32: the owner's whole squad at each jadedness in 12 matches of 30 seeds, the cost divided by eleven "
                     + "(adding up over players not checked for jadedness); no cost found at -500 to 400 (all t of 1 or less); "
                     + "docs/Research/fm27-jadedness-in-a-match.md"),
+            kickOffSharpness: Parameter(
+                KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: 0.50),
+                .fm27Measured,
+                source: "FM27 Match Lab, Study 34 Part 1: the sharpness of 453 players read after the engine's preparation, at every pair of "
+                    + "six stored sharpness levels and eight jadedness levels; the drop is in points, not a share, and the rule misses a "
+                    + "reading by 0.78 sharpness points on average; docs/Research/fm27-jadedness-in-a-match.md"),
             conditionFloor: Parameter(
                 0.85, .carriedOverFM26,
                 source: "fm_match_ready_selector.py (\"NEVER field players below 85% condition\"; it cuts the rating below 85% "
