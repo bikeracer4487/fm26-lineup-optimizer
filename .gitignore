@@ -9,3 +9,4 @@ build/
 
 # Claude Code settings for this Mac only
 .claude/settings.local.json
+tools/lab_scoring/.build/

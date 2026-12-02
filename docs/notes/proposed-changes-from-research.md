@@ -331,6 +331,64 @@ L1 (condition and sharpness) is unchanged and final.
 - **Condition at full time (Study 36, the second design).** Part 0 is done: the host reads condition during the match, and the check against the game passed (the condition the game stores after a match is the engine's at full time plus 6 points, and no more than at kick-off). The engine changes neither sharpness nor jadedness in a player's record during a match, so those cannot be measured this way. Part A (9,000 replays) was built and not started.
 - **Two real players exchanging slots (Study 37, the third design).** Running, the 41,800-replay version, about a quarter done; it should finish at about 23:15.
 
+**Read again at 01:35 on 2 December 2026. Nothing here is built or decided.**
+
+- **Two real players exchanging slots (Study 37, final; the lab's `docs/app-findings/2026-12-02-real-swap.md`).** 42,403 replays, six swaps on the two saves' 19 matches.
+  - A far swap costs about a third of what the lab's figures predict: centre back and striker 1.26 attribute points for the two together (SE 0.35) against 2.57, full back and central midfielder 0.65 against 3.21. The near swaps cost 0.2 to 1.0.
+  - The position ratings carry nearly all of it (1.22 and 0.69); the attributes moved with the players cost about nothing (0.19 and −0.46, SE 0.34). The parts add up.
+  - The assistant takes a player off early when his slot's ratings are far from it (78 minutes against 95), so a manager who leaves him on pays about ×1.15.
+  - **For P13,** the lab now suggests half of Study 35's rule: 0.03 attribute points for each rating point below 20, at most 0.45 (×0.95), "likely", the scale being anywhere from 0.2 to 0.6 of the rule. It suggests no floor for cover (`depthCoverFamiliarity`) and 10 for `depthSolidFamiliarity`. All of P13's evidence is now in.
+  - **Owed by the app, with no lab time:** the check the design's section 6 describes. The lab wrote `runs/study37-real-swap/swaps.json`; the app has not yet rated those players in their own slots and each other's. Until it has, it is not known whether the app's rating agrees that the attributes cost about nothing.
+- **Condition at full time (Study 36).** Running: 4,600 of 9,000 replays at 01:37, at about 10,000 an hour.
+
+**What the lab has not looked at, in the order this tool would have it run (designs written 2 December 2026, in `docs/superpowers/specs/`, none run):**
+
+1. **Which squad member belongs in which slot** (`2026-12-02-fm27-squad-member-in-any-slot-lab-study-design.md`). The app's rating has never been set against results for real players, beyond Study 37's two pairs. 30% of every outfield rating is a role score chosen to match the game's role stars (`roleShare`, derived), and seven positions take their emphasis from FM26. One random run of 40,000 replays gives the cost of every pair of positions, pins the size of the familiarity rule, and leaves a file the app can score any rating against.
+2. **Injuries in a match** (`2026-12-02-fm27-injuries-in-a-match-lab-study-design.md`). `conditionFloor` (0.85) and the rule that rests a player above jadedness 400 keep a player out whatever his rating, on injury risk nobody has measured in FM27. Its Part 0 finds whether the lab's host can see an injury at all; if it cannot, the study stops there.
+3. **What each attribute is worth in each slot of the saved tactic** (`2026-12-02-fm27-attribute-values-in-the-saved-tactic-lab-study-design.md`). Study 13b on the owner's squads and tactic, with the feet: the measured emphasis for his full backs and wide attacking midfielders, and league points a level for `resultsWorthRules`.
+
+**Not proposed:** a study of roles alone (the lab's study tool has no condition that writes a slot's role, and the first design tests the role score on the roles the saved tactics use); sharpness and jadedness gained between matches, which stay out of the lab's reach. **Not checked in this reading:** whether the app uses all it could of the lab's older studies (home advantage, tactical tweaks, personality).
+
+**Read again at 08:10 on 2 December 2026, after the night's run. A design and a plan are written from it; nothing is built.**
+
+The lab ran the three designs above as its Studies 38, 39 and 40.
+
+| Study | State at 08:10 | Finding (in the lab's `docs/app-findings/`) |
+|---|---|---|
+| 36, condition lost in a match | final | `2026-12-02-condition-loss.md` |
+| 37, two real players exchanging slots | final; its size is superseded by Study 38 | `2026-12-02-real-swap.md` |
+| 38, any squad member in any slot | final, 39,927 replays | `2026-12-02-any-slot.md` |
+| 39, injuries in a match | Part 0 passed; 13,000 of 40,000 replays, due at about 11:00 | none yet |
+| 40, attribute values in the saved tactic | built, not started | none yet |
+
+- **Study 36.** A whole match costs the average outfield starter 29.7 points of condition in the engine, and the game stores 6 points more afterwards, so the stored loss is 23.7. It is a number of points, not a share. Stamina moves it by 2.5% a level, Work Rate by 1%, Natural Fitness by nothing. By position: goalkeeper 0.21 of the outfield average, centre back 0.92, striker 0.90, full backs, wing backs and the defensive midfielder 1.00 to 1.11, the rest 0.96 to 1.10. The saved tactic, Gegenpress and Catenaccio differ by under 3 points. One match's readings put jadedness at about +85 for a whole match and the sharpness gained far below the app's figure; the finding calls both weak.
+- **Study 38.** Out of his group a man costs 0.45 to 1.2 attribute points for his position, and who stands where is worth about half of how good the man is. Study 35's rule holds at 0.62 of its size (SE 0.06). Study 13b's attribute values are right in size (1.10, SE 0.08) and their differences between positions are worth about half (0.57, SE 0.18). The parts add up. The feet show nothing measurable. Current ability explains 80% of what the attribute values do. The lab left the app's own rating to the app.
+- **Study 39, Part 0 only.** The lab's host can see an injury: about 1 starter in 180 a match. In 1,995 replays of Study 36's configurations the tested team, whose starters kicked off at 70 to 100% condition, had 6.7 injured starters in 1,000 against the untouched opponent's 4.4. The pilot showed the engine reads Injury Proneness. Nothing is to be taken from this before the run ends.
+
+**The app's own scoring of Study 38** (`tools/lab_scoring`, which reads the lab's files where they are and writes nothing into this repository). Each configuration's ten outfield slots are rated with the standard profile and the result is fitted on the rating, with a constant for each match; a slope of 1 means rating differences are right in size. It replaces the check of Study 37's `swaps.json`, which is no longer owed.
+
+- **The present familiarity steps are far too harsh.** The whole rating as the app has it predicts at a slope of 0.085 (SE 0.006). The steps' own part has a slope of 0.057, and beside Study 35's slot rule it adds nothing.
+- **A slot-only cost fits at 0.047 attribute points for each rating point below 20, held at 5** (SE 0.005; 0.051 beside a position-blind score). By band: 0.11 at 18 to 19, 0.18 at 15 to 17, 0.46 at 12 to 14, 0.73 at 9 to 11, 0.81 at 6 to 8 and 0.69 at 1 to 5. Slots of two positions cost the same as slots of one. This is larger than the lab's 0.036 because the lab's figure comes with its "around the slot" terms and this one stands alone.
+- **The standard profile's attribute part predicts at 0.74** (SE 0.05): differences between players are overstated by about a quarter. Its position score alone predicts at 0.91 and its role score alone at 0.27.
+- **The role score's best share is 0.08** (SE 0.035), against 0.30 now, or 0.14 beside a position-blind score.
+- **The emphasis by position is not supported:** slope −0.05 (SE 0.26), and −2.0 (SE 0.76) at the striker's slots. The run cannot rule out half size.
+- **The carried-over profile predicts at 0.50,** so the standard profile is the better of the two. The app's foot term is consistent with the results. Current ability adds a little beside the app's rating (t 5).
+- **Limits:** the lab's file has no personality attributes, so everyone has Pressure 10; the roles are the saved tactics' twenty; two saves.
+
+**What the owner decided (2 December 2026):**
+
+- **Build now:** the familiarity rule (P13, at the app's own fit), the condition lost in a match (P15 below) and the thresholds (solid from 10; anyone outfield an option at an outfield slot).
+- **Hold:** the role score's share, until the lab's Study 40 has run.
+
+**P15. The condition a match costs (new, from Study 36).** `matchConditionCost` 0.25 becomes 0.237, `staminaCostPerPoint` 0.015 becomes 0.025, and `positionConditionLoad` becomes 0.2 in goal, 0.9 for a centre back and a striker, 1.1 for full backs, wing backs and the defensive midfielder and 1.0 for the rest, all FM27 measured. A projected condition moves by 1 to 4 points at the whistle. Work Rate, `jadednessPerMatch` and `sharpnessGainPerMinute` are left as they are.
+
+**The design and the plan:** `docs/superpowers/specs/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover-design.md` and `docs/superpowers/plans/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover.md`.
+
+**Waiting on the lab:**
+
+- **P16, the rating profile (Study 40).** The role score's share (0.30 to about 0.10) and the emphasis by position, decided together from the attribute values the study measures in each slot of the saved tactic. `tools/lab_scoring` is to be pointed at its files.
+- **P17, the rules that keep a player out for his fitness (Study 39).** `conditionFloor`, the rule that rests a player above jadedness 400, and `restLimitRules`.
+
 ### Questions these raise
 
 - **Q3. The app's own ΔR / R̄.** To be worked out from the standard profile on the captured squad before anything else. With it, the present and proposed factors can be set side by side.
