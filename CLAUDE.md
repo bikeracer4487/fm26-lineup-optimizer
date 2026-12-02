@@ -8,8 +8,8 @@ The FM27 lineup optimizer is a native Mac app for Football Manager 27: SwiftUI, 
 
 This file holds the commands and the rules. How each part works, and why, is in three notes, moved there word for word from this file on 30 November 2026. Read the section for the area you are changing before you change it, and keep it up to date when you change a rule:
 
-- `docs/notes/engine.md`: what the engine has built, its test counts, the command line's options, and "How the engine works": Import, Identity, Rating profiles (the goalkeeper's rating among them), the port check, Selection (the picker's current rating among them), Planning, Advisors (Elevens, Depth, Training, Rest, Player Removal, young players' reach, importance, opponent's strength, game plans, Mentoring), League table, Scouting, Jadedness trend, a stall, Offers, league points, Contracts and the wage range (who is worth renewing among them).
-- `docs/notes/app.md`: the app's package, each screen (the advisor screens, Scouting, Fixtures, Match Selection and Settings in one section; then Mentoring, Rest, League, Earlier matches, Offers, the top row and the "More" menu, Contracts), the tests' run times, which pictures were checked for each change, and the scroll check.
+- `docs/notes/engine.md`: what the engine has built, its test counts, the command line's options, and "How the engine works": Import, Identity, Rating profiles (the goalkeeper's rating among them), the port check, Selection (the picker's current rating among them), Planning, Advisors (Elevens, Depth, Training, individual training, Rest, Player Removal, young players' reach, importance, opponent's strength, game plans, Mentoring), League table, Scouting, Jadedness trend, a stall, Offers, league points, Contracts and the wage range (who is worth renewing among them).
+- `docs/notes/app.md`: the app's package, each screen (the advisor screens, Scouting, Fixtures, Match Selection and Settings in one section; then individual training, Mentoring, Rest, League, Earlier matches, Offers, the top row and the "More" menu, Contracts), the tests' run times, which pictures were checked for each change, and the scroll check.
 - `docs/notes/history.md`: every plan and change in the order built, with what the owner asked, what it showed on the real squad, and the calls that are the owner's to change. Changes built with no plan are recorded only there.
 
 Each area in the notes is one line, some over 20,000 characters, under its own heading or opening with its name in bold. List them with `grep -noE '^ *- \*\*[^*]+\*\*|^#.*' docs/notes/engine.md` and read only the lines you need.
@@ -54,16 +54,17 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Condition, sharpness and jadedness from the lab's measured costs (designed, built and installed on 1 December 2026, Tasks 1 to 7; the owner saw the comparison on the captured squad and his own before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
 - Jadedness as lost sharpness (designed, built and installed on 1 December 2026, Tasks 1 to 5; it replaced the jadedness part of the line above; the owner saw the comparison on the captured squad and his own, and the review's points, before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-jadedness-as-lost-sharpness.md`, `specs/2026-12-01-fm27-jadedness-as-lost-sharpness-design.md`
 - Familiarity as a measured cost, the condition a match costs, and who counts as cover (designed and built on 2 December 2026, from the lab's Studies 36 to 38 and the app's scoring of Study 38; the owner chose what to build and what to hold; the plan's closing sections list what changed and what is left): `plans/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover.md`, `specs/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover-design.md`
+- Individual training advice: which focus and which two roles to set for each player, on the Training screen's third tab (designed and built on 2 December 2026 while the owner was away, on the best guess the research supports; he has not yet seen it on his squad, and three points of the lists wait to be checked in the game): `plans/2026-12-02-fm27-individual-training-advice.md`, `specs/2026-12-02-fm27-individual-training-advice-design.md`
 
 ## The engine: `LineupEngine/`
 
-A Swift package (Swift 6, macOS 26, Swift Testing, Foundation only): the domain model, the FMRTE clipboard importer, the squad book, the FM27 role catalogue and tactics, the rating core, selection, the planner and the advisors. It has no UI and reads no files itself; it is handed data. Sources are in `Sources/LineupEngine/` (`Import/`, `Model/`, `Roles/`, `Rating/`, `Selection/`, `Planner/`, `Advisors/`, `Parameters/`, `Reporting/` for every sentence, `Resources/` for the rating profiles and tables), and the command line is `Sources/lineup-cli/main.swift`, with its usage at the top.
+A Swift package (Swift 6, macOS 26, Swift Testing, Foundation only): the domain model, the FMRTE clipboard importer, the squad book, the FM27 role catalogue and tactics, the rating core, selection, the planner and the advisors. It has no UI and reads no files itself; it is handed data. Sources are in `Sources/LineupEngine/` (`Import/`, `Model/`, `Roles/`, `Rating/`, `Selection/`, `Planner/`, `Advisors/`, `Parameters/`, `Reporting/` for every sentence, `Resources/` for the rating profiles and tables and the role and training lists), and the command line is `Sources/lineup-cli/main.swift`, with its usage at the top.
 
 Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,093 tests and takes about a minute and a half.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,124 tests and takes about a minute and a half.
 
 Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most):
 
@@ -135,7 +136,7 @@ Build and test it with:
     tools/test_app.sh                           # from the repository root: every test, in about 50 seconds
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,222 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,229 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 

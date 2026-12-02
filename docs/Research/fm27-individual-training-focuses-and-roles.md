@@ -9,7 +9,7 @@ Written for the owner's plan to have the Training screen suggest an individual t
 - **All 28 focus lists are now read from the game.** Of the 19 lists known before, 16 were right; Defensive Positioning, Final Third and Passing differ from the older lists.
 - **37 of the 40 In Possession roles match the roles file.** The three that differ are Deep-Lying Playmaker (no Agility) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper.
 - **The Out of Possession role changes nothing on the panel.** Whatever is chosen, the marked attributes stay those of the In Possession role and the focus.
-- **"Playing position" marks the position's plain role:** for right back it marked exactly Full-Back's attributes (one case seen).
+- **"Playing position" trains the role the tactic gives the player** (the owner's confirmation). For a right back whose tactic role is Full-Back it marked exactly Full-Back's attributes.
 - **A focus moves growth, it does not add to it** (a forum tester's 409 player-seasons). With no focus, growth drifts to Decisions, Positioning, Marking and Off The Ball, which the app's rating gives little or nothing.
 - **What a role does to growth is still unmeasured.** The marked attributes are presumably the ones trained; how training is shared between the role and the focus, and between key and preferable attributes, is not stated anywhere found.
 
@@ -26,7 +26,7 @@ What the owner's two screenshots show (a goalkeeper and a centre back; the playe
 
 - **Three colours on the attribute panel.** Green marks the In Possession role's key attributes, blue its preferable attributes, orange the focus's attributes. What colour an attribute takes when it is in both a role and the focus was not seen.
 - **The Out of Possession role marks nothing.** The centre back was set to "D (R) - Playing position" and the Out of Possession role Wide Midfielder. Every marked attribute was Full-Back's; Aggression and Off The Ball, which only the Out of Possession role has, were unmarked. The owner saw the same for every Out of Possession role he tried.
-- **"Playing position" marked the position's plain role.** For "D (R)" the green and blue attributes were exactly Full-Back's key and preferable lists.
+- **"Playing position" uses the role set on the tactics screen** (the owner confirmed it later the same day). For "D (R)" the green and blue attributes were exactly Full-Back's key and preferable lists.
 - **A goalkeeper's panel** has Goalkeeping (13 attributes), Mental (14), Physical (8) and a short Technical group (Free Kick Taking, Penalty Taking, Technique), and an "Outfield Rating" out of 10. Corners and Long Throws are not on it, so Corner Taking marks only Technique for a goalkeeper.
 - **An outfield player's panel** has Technical (10), Set Pieces (4), Mental (14) and Physical (8), and a "Goalkeeper Rating" out of 10.
 - **The header** shows the player's Training Workload (Heavy on Double Intensity) and a Training Rating.
@@ -109,6 +109,14 @@ The roles offered at each position, as the owner read them:\[9\]
 - **Ball-Playing Goalkeeper and No-Nonsense Goalkeeper are shown exactly as Goalkeeper** on the training screen: key Aerial Reach, Command Of Area, Communication, Handling, Reflexes, Concentration, Positioning, Agility; preferable Kicking, One On Ones, Throwing, Anticipation, Decisions. The file gives Ball-Playing Goalkeeper Kicking as key and Eccentricity, Passing and Composure as preferable, and gives No-Nonsense Goalkeeper no Kicking or Throwing. Either the file is wrong or the training screen does not tell a goalkeeper's roles apart; the role's panel on the tactics screen would settle it.
 - **Inside Wing-Back at D (R) and D (L):** the file offers it there; the owner's list for that position did not have it. Unsettled.
 - **Wide Forward's preferable attributes were not read out.** Its key attributes match the file.
+
+### The three open points, looked up online (2 December 2026)
+
+The owner could not open the game, so the three points were searched for. No first-hand FM27 source was found; the lists found are FM26's, which has the same role system, or pages that do not say where their data came from. None can be shown to be independent of the three community files behind `fm27_roles.json`.
+
+- **Inside Wing-Back at D (R) and D (L):** FM Sidekick's FM26 role pages\[10\] and a page titled FM27 on FootballGPT\[11\] list it at both the full-back and the wing-back positions, and a search summary of sortitoutsi's FM26 list groups it under "Defender/Wing-Back". FM Scout's pre-release FM26 list\[12\] has it at wing-back only, but also keeps Playmaking Wing-Back off the full-back list, which the owner's reading contradicts. The file stands.
+- **Wide Forward's preferable attributes:** a search summary of sortitoutsi's FM26 list gives Crossing, Finishing, Passing, Composure, Flair, Work Rate, Balance, Stamina, as the file has them. The page itself could not be opened.
+- **The goalkeeper roles:** FM Sidekick's FM26 pages give Ball-Playing Goalkeeper Kicking as a key attribute and No-Nonsense Goalkeeper the plain Goalkeeper's key list, and the summaries of sortitoutsi and of a Sports Interactive forum thread agree with the file on the preferable lists. So the sources give the three roles their own lists, and only the training screen shows them alike. The app's training advice follows the training screen; its ratings follow the file.
 
 ### Out of Possession
 
@@ -232,7 +240,6 @@ The mean weight of each role's key and preferable attributes, from the owner's r
 - **How training is shared** between the In Possession role and the focus, and whether a role's key attributes get more than its preferable ones.
 - **Whether a role with fewer attributes trains each one harder,** and the same for a focus.
 - **What the Out of Possession role trains,** if anything.
-- **Whether "Playing position" trains the plain role's attributes** as its marking suggests, at every position (one position was seen).
 - **Whether choosing a role under another position trains the position.**
 - **Whether a focus works the same at every age.** Older forum posts say Pace and Acceleration hardly rise after about 24 or 25.
 - **What each attribute costs in ability at each position,** which decides how much rating a given amount of growth buys.
@@ -250,6 +257,7 @@ The mean weight of each role's key and preferable attributes, from the owner's r
 - Two long pages were read in part, with the rest summarised by the fetching tool: the FM23/24 focus list comes from such a summary.
 - Sports Interactive publishes no list of what a focus or a role trains.
 - The owner's screenshots show two players on one setting each; the other focuses and roles are his spoken reading, not seen.
+- For the online check of the three open points, sortitoutsi's two FM26 pages, the Sports Interactive forum thread on FM26 roles and three other pages refused the request; what is said of them above comes from search summaries, not the pages.
 
 ## Sources
 
@@ -262,3 +270,6 @@ The mean weight of each role's key and preferable attributes, from the owner's r
 7. [FM26 Training Guide (FM Scout, JonasMorais)](https://www.fmscout.com/a-fm26-training-guide-and-schedules-by-jonasmorais.html): "always train a specific position/role".
 8. [Football Manager 27 Features (Passion4FM, 15 October 2026)](https://www.passion4fm.com/football-manager-27-features/): the six new focuses, attributes "yet to be discovered".
 9. The owner's reading of the individual training screen in his FM27 save, dictated on 2 December 2026, with two screenshots: every focus's attributes, the In Possession roles by position with their key and preferable attributes, the names of the Out of Possession roles, and what the panel marks. A spoken list can drop or add a word; the three open points in section 6 may be such slips.
+10. [FM Sidekick role database (FM26)](https://fmsidekick.com/database/roles/all): positions and key attributes of each role; no preferable tier.
+11. [FootballGPT roles (titled FM27, "last verified 3 November 2026")](https://footballgpt.co/fm/fm27/roles): roles by position; it does not say how the data was obtained.
+12. [Football Manager 2026 player roles (FM Scout, October 2025)](https://www.fmscout.com/a-football-manager-2026-player-roles.html): role names by group, before release.
