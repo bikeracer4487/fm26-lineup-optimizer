@@ -389,6 +389,8 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 - **P16, the rating profile (Study 40).** The role score's share (0.30 to about 0.10) and the emphasis by position, decided together from the attribute values the study measures in each slot of the saved tactic. `tools/lab_scoring` is to be pointed at its files.
 - **P17, the rules that keep a player out for his fitness (Study 39).** `conditionFloor`, the rule that rests a player above jadedness 400, and `restLimitRules`.
 
+**P18. Individual training advice on the Training screen (the owner's request of 2 December 2026; research only, nothing designed).** The owner wants the Training screen to suggest the best individual training setting for every player: a focus, an In Possession role and an Out of Possession role. `docs/Research/fm27-individual-training-focuses-and-roles.md` gathers what each option trains. What it supports so far: a focus moves growth and does not add to it; with no focus growth drifts to attributes the rating gives little; Quickness, Endurance and Resistance train the attributes the rating values most. What it cannot yet support: nine of the 28 focuses have no attribute list, the eleven taken from FM23 or FM24 are unconfirmed for FM27, and what training a role does is not measured anywhere. The owner can close the first two by reading the highlighted attributes in the game.
+
 ### Questions these raise
 
 - **Q3. The app's own ΔR / R̄.** To be worked out from the standard profile on the captured squad before anything else. With it, the present and proposed factors can be set side by side.
