@@ -229,4 +229,6 @@ One fresh reviewer read the whole change (read-only, five and a half minutes) an
 
 The comparison was run again after it. No value moved on either squad. On the owner's five planned fixtures 29 reason lines went, every one a "Projected sharpness 96% (×1.00)" to "99% (×1.00)": the stored-sharpness case of the same line. The captured squad's plan is unchanged.
 
-The engine then passes 2,066 tests and the app 1,222.
+The engine then passes 2,066 tests and the app 1,222, with no warnings; the app's unoptimized run passes at the final commit (1,222 tests), and the scroll check exits 0 (43 lists). It had exited 3 once during the build, when one list did not settle in 20 seconds on a machine also running the lab's study and two other runs; it passed on each run after.
+
+The owner said to install, and the app was installed on 1 December 2026. Not checked in the running app: the long sharpness line, since nobody in his squad is above the rule's line.
