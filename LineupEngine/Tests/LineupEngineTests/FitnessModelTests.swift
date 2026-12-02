@@ -44,17 +44,42 @@ extension EngineParameters {
     }
 
     @Test(arguments: [
-        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 0, floor: 0.5), "kickOffSharpness has a rate that is not above 0"),
-        (KickOffSharpnessRule(line: 383, jadednessPerPoint: -5, floor: 0.5), "kickOffSharpness has a rate that is not above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 0, floor: 0.5), "kickOffSharpness has a rate that is not a number above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: -5, floor: 0.5), "kickOffSharpness has a rate that is not a number above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: .nan, floor: 0.5), "kickOffSharpness has a rate that is not a number above 0"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: .infinity, floor: 0.5), "kickOffSharpness has a rate that is not a number above 0"),
         (KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: 1.2), "kickOffSharpness has a floor outside 0 to 1"),
         (KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: -0.1), "kickOffSharpness has a floor outside 0 to 1"),
-        (KickOffSharpnessRule(line: .nan, jadednessPerPoint: 20, floor: 0.5), "kickOffSharpness has a line that is not a number"),
+        (KickOffSharpnessRule(line: 383, jadednessPerPoint: 20, floor: .nan), "kickOffSharpness has a floor outside 0 to 1"),
+        (KickOffSharpnessRule(line: .nan, jadednessPerPoint: 20, floor: 0.5), "kickOffSharpness has a line that is not a finite number"),
+        (KickOffSharpnessRule(line: .infinity, jadednessPerPoint: 20, floor: 0.5), "kickOffSharpness has a line that is not a finite number"),
     ])
     func aRuleThatCannotBeUsedIsNamedAndLeavesSharpnessAlone(_ rule: KickOffSharpnessRule, _ problem: String) {
         var parameters = EngineParameters.fm27
         parameters.kickOffSharpness = Parameter(rule, .derived, source: "test")
         #expect(FitnessModel.problems(in: parameters) == [problem])
         #expect(FitnessModel.kickOffSharpness(sharpness: 0.8, jadedness: 700, parameters: parameters) == 0.8)
+    }
+
+    @Test func everyFaultOfTheRuleIsNamed() {
+        var parameters = EngineParameters.fm27
+        parameters.kickOffSharpness = Parameter(KickOffSharpnessRule(line: .nan, jadednessPerPoint: 0, floor: 1.2), .derived, source: "test")
+        #expect(FitnessModel.problems(in: parameters) == [
+            "kickOffSharpness has a rate that is not a number above 0", "kickOffSharpness has a floor outside 0 to 1",
+            "kickOffSharpness has a line that is not a finite number",
+        ])
+        #expect(FitnessModel.kickOffSharpness(sharpness: 0.8, jadedness: 700, parameters: parameters) == 0.8)
+    }
+
+    // A sharpness line is written when its factor prints below ×1.00: 0.9949 prints as ×0.99, 0.9951 as ×1.00.
+    @Test func aSharpnessLineIsWrittenWhenItsFactorPrintsBelowOne() {
+        func written(_ sharpness: Double) -> Bool {
+            FitnessFactors(condition: 1, sharpness: sharpness, kickOffSharpness: 1).sharpnessLineIsWritten
+        }
+        #expect(written(0.90) && written(0.99) && written(0.9949))
+        #expect(!written(0.9951) && !written(0.9983) && !written(1))
+        let f = FitnessFactors(condition: 0.9999, sharpness: 1, kickOffSharpness: 1)
+        #expect(f.conditionLineIsWritten && !FitnessFactors(condition: 1, sharpness: 0.5, kickOffSharpness: 0.5).conditionLineIsWritten)
     }
 
     // On `PointScale.tenth` a factor is 1 less a tenth of the cost.

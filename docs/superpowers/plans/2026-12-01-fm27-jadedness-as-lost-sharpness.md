@@ -179,3 +179,54 @@ func theSharpnessFactorIsReadAtKickOffSharpness(_ sharpness: Double, _ jadedness
 - [ ] **Step 6: Install, on the owner's word.** `tools/build_app.sh` from the repository root. In the running app, look at a pick that carries the long line if his squad has one, and say what was not checked.
 - [ ] **Step 7: Close the plan.** Write "What the build showed on the captured squad and the owner's", "What changed during the build" and "Limits and small faults left". Commit.
 - [ ] **Step 8: Push.** Look at every unpushed commit, not only the files at the head, for anything from the owner's save. Then `git push origin fm27-native` and `git fetch . fm27-native:main && git push origin main`.
+
+---
+
+## What the build showed on the captured squad and the owner's
+
+Built on 1 December 2026, Tasks 1 to 5, in the main session, with one whole-branch review by a fresh reviewer at the end.
+
+**The captured squad.**
+
+- `select` and `plan` print what they printed before, less the "jaded" column of each pick line. No player in the capture is above the rule's line, in the imported figures or in any of the five fixtures' projections, so no pick's value moved and no eleven changed.
+- The design's table of factors (its section 7.3) is held by a test on the captured squad's scale. One figure was restated: ×0.98 at 100% sharpness and jadedness 600, where the hand-worked table had ×0.97.
+
+**The owner's own squad** (a copy of the app's saved state, planned through the app's own model before and after; nothing from it is kept, and no name from it is written here).
+
+- The five planned fixtures are the same to the last decimal: every pick, every value, every reason and every omission. The most jaded player in his squad is under 300, and no projection reaches the line.
+- So the change shows nothing on his squad today. It will show when a player passes 383: in a high-importance fixture, where the jaded rule keeps nobody out, and from 384 to 400 in any fixture.
+
+**The runs.** The engine passed 2,063 tests and the app 1,219 before the review, with no warnings; after it, 2,066 and 1,222 (below).
+
+## What changed during the build
+
+- **The command line's pick line lost its "jaded" column.** The plan named no file for it; `Report.swift` printed the factor that no longer exists.
+- **The design's table was restated** at one figure (above), and its "Kicks off at" column is written as the engine writes a percentage, rounded down.
+- **Percentages are written rounded down,** so the plan's example for Review Focus 5 was wrong: 75% at jadedness 390 kicks off at 74.65% and reads "75%, 74% at kick-off". The rule stands (the long line only when the two print differently); the test uses 75.6% for the case where they print the same.
+- **Two strikers who tie exactly are not reported as left out,** since the ideal eleven may hold either. The sentence after "Left out:" is tested with a rival at familiarity 17 and jadedness 850, and the alike pair is tested both ways round for who is picked.
+- **The test-only rule takes 5 jadedness a point, not 10.** At 10 a player at 300 would be ×0.98 and would not lose to the familiarity-17 rival the existing tests use.
+- **`sharpnessIsTheLimitWhenItTiesJadednessBelowCondition` became `conditionIsTheLimitWhenItTiesSharpness`.** The old tie cannot exist; the new test pins the tie rule that is left (condition first), on sharpness costs set equal to the condition costs.
+- **Two tests of removed code were replaced, not brought over:** `jadednessFactor` and `jadednessCost` by `theSharpnessFactorIsReadAtKickOffSharpness` and `kickOffSharpness`. `atFullFitnessTheFactorIsOneWhateverTheScale` now uses jadedness 383, the rule's line: 400 is no longer free.
+- **`projectedJadednessIsRoundedForTheSelector`** pins the kick-off sharpness for jadedness 258 to twelve decimals and the clause "at kick-off with jadedness 258", no longer the printed factor.
+
+## Limits and small faults left
+
+- **A sharp starter at jadedness 600 to 700 is charged 0.4 to 0.5 attribute points less than the lab measured for him** (the design's section 12).
+- **The long sharpness line is in no picture.** The sample squad has nobody above the line. Lines of its length wrap in the picker and fit in the pick detail at the default size; it has not been seen in the running app.
+- **A value a few tenths under the rating with no line.** After the review the owner chose that a sharpness factor printing as ×1.00 has no line (below). The factor still counts, so such a pick's match-day value can be up to half a percent under his rating with nothing among the reasons to say why; his Sharpness card shows "×1.00".
+- **Rest still says "No test in any version shows a cost below that"** of the 400 line, beside picks that carry a kick-off clause from about 430. The owner chose to leave it: the lab measured no cost at 400.
+- **A `jadednessCeiling` set at or under the rule's line** would switch the rule off without `FitnessModel.problems(in:)` saying so. Nobody sets one.
+
+## After the review
+
+One fresh reviewer read the whole change (read-only, five and a half minutes) and found nothing blocking and seven small points. The owner chose to fix the first and tidy the rest before the install:
+
+- **No sharpness line when its factor prints as ×1.00.** A fully sharp pick at jadedness 384 to about 430 would have read "Sharpness 100%, 99% at kick-off with jadedness 400 (×1.00)", marked as lowered. `FitnessFactors` now says which lines a pick carries (`conditionLineIsWritten`, `sharpnessLineIsWritten`); the selector, the app's marks and the Sharpness card's colour follow it. A stored sharpness just under 100% lost its "(×1.00)" line too, and `percentagesAreRoundedDownSoNoneReachesAHundredUnlessItIs`, which pinned that line, now uses 96.9% for the rounding and pins that 99.9% has no line.
+- **Every fault of an unusable rule is named,** and an infinite rate or line is worded as what it is.
+- **An app test has a jaded pick:** the Sharpness card shows the stored figure with the engine's factor, the Jadedness card its figure and no factor, and the reasons the kick-off clause. A second holds the card unmarked when the factor prints as ×1.00.
+- **`underTheLineJadednessChangesNoOrder` runs both ways round** and checks each striker's worth; the planner's rounding test pins the whole line again.
+- **Three comments that named a jadedness factor** were corrected.
+
+The comparison was run again after it. No value moved on either squad. On the owner's five planned fixtures 29 reason lines went, every one a "Projected sharpness 96% (×1.00)" to "99% (×1.00)": the stored-sharpness case of the same line. The captured squad's plan is unchanged.
+
+The engine then passes 2,066 tests and the app 1,222.

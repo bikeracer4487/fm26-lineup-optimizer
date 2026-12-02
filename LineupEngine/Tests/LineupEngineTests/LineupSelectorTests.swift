@@ -216,10 +216,19 @@ import Testing
     @Test func underTheLineJadednessChangesNoOrder() throws {
         // 380 and 300 are both at or under 383: neither kicks off less sharp, so the pick is what it is with both rested.
         let rested = try selector.select(request(twoStrikers(jadedness: 0, against: 0), importance: .high))
-        let under = try selector.select(request(twoStrikers(jadedness: 380, against: 300), importance: .high))
-        #expect(under.picks.map(\.player) == rested.picks.map(\.player))
-        #expect(under.picks.map(\.value) == rested.picks.map(\.value))
-        #expect(under.picks.allSatisfy { $0.fitness.product == 1 && $0.reasons.count == 1 })
+        for (one, other) in [(380, 300), (300, 380)] {
+            let players = twoStrikers(jadedness: one, against: other)
+            let under = try selector.select(request(players, importance: .high))
+            #expect(under.picks.map(\.player) == rested.picks.map(\.player))
+            #expect(under.picks.map(\.value) == rested.picks.map(\.value))
+            #expect(under.picks.allSatisfy { $0.fitness.product == 1 && $0.reasons.count == 1 })
+            // Whichever of the two is left on the bench is worth the same as the one who starts.
+            for name in ["Striker", "Rival Striker"] {
+                let worth = try selector.worth(of: try #require(players.first { $0.id == id(name) }), in: try assignment(.ST_C),
+                                               request(players, importance: .high))
+                #expect(worth.fitness.product == 1 && worth.working.isEmpty)
+            }
+        }
     }
 
     @Test func theLiftPutsAJadedUnsharpPlayerAheadOfARestedOne() throws {
@@ -248,6 +257,20 @@ import Testing
             == ["Projected sharpness 75%, 59% at kick-off with jadedness 700 (×0.83)"])
         #expect(try strikerLines(sharpness: 1, jadedness: 700) == ["Sharpness 100%, 84% at kick-off with jadedness 700 (×0.95)"])
         #expect(try strikerLines(sharpness: 0.35, jadedness: 600) == ["Sharpness 35%, 50% at kick-off with jadedness 600 (×0.79)"])
+    }
+
+    @Test func aSharpnessFactorThatPrintsAsOneHasNoLine() throws {
+        // 400 takes 0.85 of a point off: 0.017 attribute points, ×0.998, which would print as "(×1.00)". He is still
+        // valued at it.
+        let players = changing("Striker", in: squad()) { $0.jadedness = 400 }
+        let st = try #require(pick(try selector.select(request(players, importance: .high)), .ST_C))
+        #expect(st.reasons.count == 1)
+        #expect(st.fitness.sharpness < 1 && st.value == st.rating.value * st.fitness.product)
+        // The same for a stored sharpness just under full, with no jadedness: 98% costs 0.04 points.
+        #expect(try strikerLines(sharpness: 0.98, jadedness: 0).isEmpty)
+        // From the level where the factor prints as ×0.99 the line is written: 440 takes 2.85 points off, and 97% costs 0.06.
+        #expect(try strikerLines(sharpness: 1, jadedness: 440) == ["Sharpness 100%, 97% at kick-off with jadedness 440 (×0.99)"])
+        #expect(try strikerLines(sharpness: 0.97, jadedness: 0) == ["Sharpness 97% (×0.99)"])
     }
 
     @Test func theSharpnessLineIsPlainWhenTheTwoPercentagesPrintTheSame() throws {
@@ -506,10 +529,13 @@ import Testing
     }
 
     @Test func percentagesAreRoundedDownSoNoneReachesAHundredUnlessItIs() throws {
-        let lineup = try selector.select(request(changing("Striker", in: squad()) { $0.condition = 0.995; $0.sharpness = 0.999 }))
+        let lineup = try selector.select(request(changing("Striker", in: squad()) { $0.condition = 0.995; $0.sharpness = 0.969 }))
         let st = try #require(pick(lineup, .ST_C))
-        // 99.5% condition costs 0.055 points (×0.9945) and 99.9% sharpness 0.002 (×0.9998).
-        #expect(Array(st.reasons.dropFirst()) == ["Condition 99% (×0.99)", "Sharpness 99% (×1.00)"])
+        // 99.5% condition costs 0.055 points (×0.9945) and 96.9% sharpness 0.062 (×0.9938): 99% and 96%, not 100% and 97%.
+        #expect(Array(st.reasons.dropFirst()) == ["Condition 99% (×0.99)", "Sharpness 96% (×0.99)"])
+        // 99.9% sharpness costs 0.002 points (×0.9998), which would print as "(×1.00)": it has no line.
+        let nearlySharp = try selector.select(request(changing("Striker", in: squad()) { $0.condition = 0.995; $0.sharpness = 0.999 }))
+        #expect(Array(try #require(pick(nearlySharp, .ST_C)).reasons.dropFirst()) == ["Condition 99% (×0.99)"])
     }
 
     @Test func atTheJadedThresholdHeStillStarts() throws {

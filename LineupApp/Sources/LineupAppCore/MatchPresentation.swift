@@ -664,7 +664,8 @@ extension AppModel {
                            direction: ReasonDirection(fitnessFactor: pick.fitness.condition)),
                 PickFigure(label: label("Sharpness"), figure: onTheDay.map { MatchText.percent($0.sharpness) } ?? MatchText.noFigure,
                            factor: MatchText.factor(pick.fitness.sharpness),
-                           direction: ReasonDirection(fitnessFactor: pick.fitness.sharpness)),
+                           // A factor that prints as ×1.00 has no line among the reasons, and takes no mark here either.
+                           direction: pick.fitness.sharpnessLineIsWritten ? ReasonDirection(fitnessFactor: pick.fitness.sharpness) : .unchanged),
                 // No factor: jadedness counts through the sharpness he kicks off with, which the sharpness card's factor is for.
                 PickFigure(label: label("Jadedness"), figure: onTheDay.map { BoardText.signed(Int($0.jadedness.rounded())) } ?? MatchText.noFigure,
                            factor: nil),

@@ -161,6 +161,15 @@ import LineupEngine
         #expect(marked.map(\.direction) == [.unchanged, .lowered, .lowered, .raised])
     }
 
+    @Test func aSharpnessFactorWithNoLineTakesNoMark() {
+        // ×0.998 prints as ×1.00, so the engine writes no sharpness line: the adjustment's line keeps its own mark.
+        let adjustment = Adjustment(kind: .needsSharpness, factor: 1.45, reason: "Needs minutes (×1.45)")
+        let marked = MarkedReason.marks(reasons: ["Rating 100.0: …", adjustment.reason],
+                                        fitness: FitnessFactors(condition: 1, sharpness: 0.998, kickOffSharpness: 0.9915),
+                                        adjustments: [adjustment])
+        #expect(marked.map(\.direction) == [.unchanged, .raised])
+    }
+
     @Test func aPickWithOnlyHisRatingHasNoSign() {
         let marked = MarkedReason.marks(reasons: ["Rating 100.0: …"],
                                         fitness: FitnessFactors(condition: 1, sharpness: 1, kickOffSharpness: 1), adjustments: [])

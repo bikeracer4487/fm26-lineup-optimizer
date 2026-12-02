@@ -105,13 +105,15 @@ On the captured squad's scale (×0.898 for one point, ×0.791 for two), worked b
 
 ### 7.5 What is shown
 
-The engine's lines on a pick, where the sharpness factor is below 1:
+The engine's lines on a pick, where the sharpness factor prints below ×1.00 (the owner's decision after the review, below; as first written, wherever it was below 1):
 
 - When the kick-off figure prints differently from the stored one: "Sharpness 75%, 59% at kick-off with jadedness 700 (×0.82)". For a later fixture: "Projected sharpness 75%, 59% at kick-off with jadedness 700 (×0.82)".
 - Otherwise, as now: "Sharpness 75% (×0.90)".
 - There is no jadedness line.
 
 A lifted player reads "Sharpness 35%, 50% at kick-off with jadedness 600 (×0.78)". A fully sharp jaded player reads "Sharpness 100%, 84% at kick-off with jadedness 700 (×0.95)".
+
+**No line for a factor that prints as ×1.00.** The review found that a fully sharp player a few points over the line (384 to about 430 on the captured squad's scale) would read "Sharpness 100%, 99% at kick-off with jadedness 400 (×1.00)", marked as lowered, and that such players are common in a tired squad. The owner chose to drop that line (1 December 2026). The engine says whether a pick carries a sharpness line (`FitnessFactors.sharpnessLineIsWritten`), and the app's mark and the Sharpness card's colour follow it. The player is still valued at the factor, so his value can sit a few tenths under his rating with no line. The same holds for a stored sharpness just under 100% with no jadedness, which used to read "Sharpness 99% (×1.00)". The condition line is unchanged: it is written whenever its factor is below 1.
 
 The sentence after "Left out:" uses the same words in place of "sharpness 75%" and no longer names jadedness on its own.
 
@@ -138,6 +140,7 @@ The owner says whether to install.
 
 - Design and build the change (1 December 2026).
 - A pick shows it in one line.
+- No sharpness line when its factor prints as ×1.00; Rest's sentence about the 400 line stays as it is (both after the review, 1 December 2026).
 
 ## 9. Calls this design makes, the owner's to change
 

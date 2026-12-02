@@ -321,13 +321,16 @@ public struct LineupSelector: Sendable {
                          exclusion: exclusion(for: player, request))
     }
 
-    /// What takes a player's value from his rating, in sentences: each fitness factor below 1, then each adjustment's
-    /// reason. With `projected`, the fitness figures are called projected.
+    /// What takes a player's value from his rating, in sentences: a line for each fitness factor that has one
+    /// (`FitnessFactors.conditionLineIsWritten`, `sharpnessLineIsWritten`), then each adjustment's reason. With
+    /// `projected`, the fitness figures are called projected.
     private func working(_ player: Player, fitness: FitnessFactors, adjustments: [Adjustment], projected: Bool) -> [String] {
         var lines: [String] = []
         func label(_ name: String) -> String { projected ? "Projected " + name.lowercased() : name }
-        if fitness.condition < 1 { lines.append("\(label("Condition")) \(percent(player.condition)) (×\(twoDecimals(fitness.condition)))") }
-        if fitness.sharpness < 1 {
+        if fitness.conditionLineIsWritten {
+            lines.append("\(label("Condition")) \(percent(player.condition)) (×\(twoDecimals(fitness.condition)))")
+        }
+        if fitness.sharpnessLineIsWritten {
             lines.append("\(label("Sharpness")) \(sharpnessFigures(player, fitness)) (×\(twoDecimals(fitness.sharpness)))")
         }
         return lines + adjustments.map(\.reason)
@@ -341,8 +344,8 @@ public struct LineupSelector: Sendable {
         return kickOff == stored ? stored : "\(stored), \(kickOff) at kick-off with jadedness \(player.jadedness)"
     }
 
-    /// What the solver maximises and every explanation reports: the slot rating scaled by condition,
-    /// sharpness and jadedness on the day.
+    /// What the solver maximises and every explanation reports: the slot rating scaled by condition and by the
+    /// sharpness he kicks off with on the day, which is where jadedness counts.
     private func matchDayValue(_ rating: SlotRating, _ fitness: FitnessFactors) -> Double {
         rating.value * fitness.product
     }
@@ -422,7 +425,7 @@ public struct LineupSelector: Sendable {
         var player: Int?
         /// Without his adjustments that lower his value.
         var withoutHoldingBack = false
-        /// With his condition, sharpness and jadedness factors at 1.
+        /// With his condition and sharpness factors at 1.
         var atFullFitness = false
         /// Without every other player's adjustments that raise his value.
         var withoutOthersFavour = false

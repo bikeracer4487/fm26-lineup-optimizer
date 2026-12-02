@@ -436,6 +436,51 @@ import LineupEngine
         }
     }
 
+    /// The sample's first plan with the player picked at left attacking midfield changed and chosen there again.
+    private func planWithTheLeftWinger(_ change: (inout Player) -> Void) throws -> (AppModel, FixturePlan, Pick, ProjectedFitness) {
+        let model = try sample()
+        let first = try firstPlan(model)
+        guard case .planned(let before, _) = first.body else { throw SampleDataError(description: "not planned") }
+        let chosen = try #require(before.picks.first { $0.slot == .AM_L }).player
+        for squad in Squad.allCases {
+            guard var players = model.squad.book.current[squad], let index = players.firstIndex(where: { $0.id == chosen }) else { continue }
+            change(&players[index])
+            _ = model.squad.book.apply(ImportResult(grid: "test", players: players, warnings: [], money: .weeklyPounds), to: squad)
+        }
+        model.setOverride(chosen, at: .AM_L, in: first.id)
+        let plan = try firstPlan(model)
+        guard case .planned(let lineup, let fitness) = plan.body else { throw SampleDataError(description: "not planned") }
+        let pick = try #require(lineup.picks.first { $0.slot == .AM_L })
+        try #require(pick.player == chosen)
+        return (model, plan, pick, try #require(fitness[chosen]))
+    }
+
+    @Test func aJadedPicksSharpnessCardShowsTheStoredFigureWithTheKickOffFactor() throws {
+        let (model, plan, pick, onTheDay) = try planWithTheLeftWinger { $0.sharpness = 0.75; $0.jadedness = 700 }
+        let detail = try #require(model.pickDetail(at: .AM_L, in: plan))
+        // He kicks off well below the figure he is stored at.
+        #expect(pick.fitness.kickOffSharpness < onTheDay.sharpness - 0.05)
+        let sharpness = try #require(detail.figures.first { $0.label.lowercased().hasSuffix("sharpness") })
+        #expect(sharpness.figure == MatchText.percent(onTheDay.sharpness))
+        #expect(sharpness.figure != MatchText.percent(pick.fitness.kickOffSharpness))
+        #expect(sharpness.factor == MatchText.factor(pick.fitness.sharpness))
+        #expect(sharpness.direction == .lowered)
+        let jadedness = try #require(detail.figures.first { $0.label.lowercased().hasSuffix("jadedness") })
+        #expect(jadedness.figure == BoardText.signed(Int(onTheDay.jadedness.rounded())))
+        #expect(jadedness.factor == nil && jadedness.direction == .unchanged)
+        #expect(detail.reasons.contains { $0.contains("at kick-off with jadedness \(Int(onTheDay.jadedness.rounded())) (") })
+    }
+
+    @Test func aSharpnessFactorThatPrintsAsOneLeavesTheCardUnmarked() throws {
+        // Just over the kick-off rule's line: under a point of sharpness comes off, and the factor prints as ×1.00.
+        let (model, plan, pick, _) = try planWithTheLeftWinger { $0.sharpness = 1; $0.jadedness = 420; $0.condition = 1 }
+        try #require(pick.fitness.sharpness < 1 && !pick.fitness.sharpnessLineIsWritten)
+        let detail = try #require(model.pickDetail(at: .AM_L, in: plan))
+        let sharpness = try #require(detail.figures.first { $0.label.lowercased().hasSuffix("sharpness") })
+        #expect(sharpness.factor == "×1.00" && sharpness.direction == .unchanged)
+        #expect(!detail.reasons.contains { $0.lowercased().contains("sharpness") && $0.contains("kick-off") })
+    }
+
     @Test func thePickDetailGivesEveryFigureTheRolesAndEveryReasonAsWritten() throws {
         let model = try sample()
         let plan = try firstPlan(model)

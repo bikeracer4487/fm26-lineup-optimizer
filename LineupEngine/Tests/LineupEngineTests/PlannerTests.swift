@@ -368,8 +368,8 @@ import Testing
         let sharpness = try #require(plan.fixtures[0].fitness[id(.AM_C)]).sharpness
         #expect(Int(projected.rounded()) == 258)
         #expect(abs(am.fitness.kickOffSharpness - (sharpness - 0.116)) < 1e-12)
-        #expect(am.reasons.contains { $0.hasPrefix("Projected sharpness") && $0.contains("at kick-off with jadedness 258 (") },
-                "\(am.reasons)")
+        #expect(am.reasons.contains("Projected sharpness \(Display.percent(sharpness)), \(Display.percent(sharpness - 0.116)) "
+            + "at kick-off with jadedness 258 (×\(String(format: "%.2f", am.fitness.sharpness)))"), "\(am.reasons)")
     }
 
     // MARK: - The manager's choices

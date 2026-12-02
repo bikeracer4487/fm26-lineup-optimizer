@@ -11,7 +11,7 @@ public struct CurvePoint: Sendable, Equatable {
     }
 }
 
-/// A level and what it costs, in attribute points. `x` is a fraction of 1 for condition and sharpness, the figure for jadedness.
+/// A level and what it costs, in attribute points. `x` is a fraction of 1, for condition and for sharpness.
 public struct CostPoint: Sendable, Equatable {
     public let x: Double
     public let points: Double
@@ -31,6 +31,12 @@ public struct FitnessFactors: Equatable, Sendable {
     /// The sharpness he kicks off with, a fraction of 1: his stored sharpness, lowered or lifted for his jadedness.
     public let kickOffSharpness: Double
     public var product: Double { condition * sharpness }
+    /// Whether a pick's reasons carry a condition line: the factor is below 1.
+    public var conditionLineIsWritten: Bool { condition < 1 }
+    /// Whether a pick's reasons carry a sharpness line: the factor prints below ×1.00. A fully sharp player a few points
+    /// of jadedness over the kick-off rule's line loses a fraction of a point of sharpness, and a line ending "(×1.00)"
+    /// would say nothing. He is still valued at the factor.
+    public var sharpnessLineIsWritten: Bool { sharpness < 1 && Display.twoDecimals(sharpness) != Display.twoDecimals(1) }
 
     public init(condition: Double, sharpness: Double, kickOffSharpness: Double) {
         self.condition = condition
@@ -96,18 +102,21 @@ public enum FitnessModel {
     /// Jadedness above `jadednessCeiling` is read as the ceiling. A rule `problems(in:)` reports changes nothing.
     public static func kickOffSharpness(sharpness: Double, jadedness: Int, parameters: EngineParameters) -> Double {
         let rule = parameters.kickOffSharpness.value
-        guard kickOffProblem(rule) == nil else { return sharpness }
+        guard kickOffProblems(rule).isEmpty else { return sharpness }
         let level = min(Double(jadedness), parameters.jadednessCeiling.value)
         guard level > rule.line else { return sharpness }
         return max(rule.floor, sharpness - (level - rule.line) / rule.jadednessPerPoint / 100)
     }
 
-    /// What is wrong with the kick-off rule, as `problems(in:)` words it; nil when it can be used.
-    private static func kickOffProblem(_ rule: KickOffSharpnessRule) -> String? {
-        if !(rule.jadednessPerPoint > 0) || !rule.jadednessPerPoint.isFinite { return "kickOffSharpness has a rate that is not above 0" }
-        if !(0...1).contains(rule.floor) { return "kickOffSharpness has a floor outside 0 to 1" }
-        if !rule.line.isFinite { return "kickOffSharpness has a line that is not a number" }
-        return nil
+    /// Everything wrong with the kick-off rule, as `problems(in:)` words it; empty when it can be used.
+    private static func kickOffProblems(_ rule: KickOffSharpnessRule) -> [String] {
+        var found: [String] = []
+        if !(rule.jadednessPerPoint > 0) || !rule.jadednessPerPoint.isFinite {
+            found.append("kickOffSharpness has a rate that is not a number above 0")
+        }
+        if !(0...1).contains(rule.floor) { found.append("kickOffSharpness has a floor outside 0 to 1") }
+        if !rule.line.isFinite { found.append("kickOffSharpness has a line that is not a finite number") }
+        return found
     }
 
     /// The largest cost any curve can give, rounded up, and at least 1: how deep a scale must be measured.
@@ -133,7 +142,7 @@ public enum FitnessModel {
                 found.append("\(name) has a cost below 0")
             }
         }
-        if let problem = kickOffProblem(parameters.kickOffSharpness.value) { found.append(problem) }
+        found += kickOffProblems(parameters.kickOffSharpness.value)
         for (name, curve) in [("conditionRecoveryPerDay", parameters.conditionRecoveryPerDay.value),
                               ("sharpnessGainTaper", parameters.sharpnessGainTaper.value)] where curve.isEmpty {
             found.append("\(name) is empty")
