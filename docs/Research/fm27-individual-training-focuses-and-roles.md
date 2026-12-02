@@ -1,80 +1,120 @@
 # FM27 individual training: the focuses, the two roles, and what each trains (as of 2 December 2026)
 
-Written for the owner's plan to have the Training screen suggest an individual training setting for every player. It gathers what each option trains. **It is not complete:** nine of the 28 focuses have no attribute list from any source found, and nobody has measured what training a role does.
+Written for the owner's plan to have the Training screen suggest an individual training setting for every player. It gathers what each option trains. The attribute lists are the owner's reading of the game's own training screen on 2 December 2026;\[9\] the measurements are a forum tester's. **How much each option trains is still not measured** for the roles.
 
 ## TL;DR
 
-- **Each player has four individual settings:** a focus (one at a time, "None" by default), an intensity, an In Possession role and an Out of Possession role.
-- **FM27 has 28 focuses:** 16 for outfield players, 4 for goalkeepers and 8 for everyone. Six are new in FM27.
-- **The attributes are known for 8 focuses in FM27 and for 11 more from FM23 or FM24;** 9 are unknown. The game shows them: picking a focus lights up its attributes on the player's panel.
-- **A focus moves growth, it does not add to it.** In the one FM27 data set found, young players with and without focuses gained about the same ability, and those on Quickness gained about twice the Pace and Acceleration.
-- **With no focus, growth drifts to attributes the app's rating gives little or nothing:** Decisions, Positioning, Marking and Off The Ball.
-- **What a role trains is not measured.** The game highlights a role's key and preferable attributes, and the lists for all 79 roles are already in `fm27_roles.json`. How training is shared between the In Possession role, the Out of Possession role and the focus is not stated anywhere found.
+- **Each player has four individual settings:** a focus (one at a time), an intensity, an In Possession role and an Out of Possession role.
+- **The training screen marks three sets of attributes on the player's panel:** the In Possession role's key attributes in green, its preferable attributes in blue, and the focus's attributes in orange.
+- **All 28 focus lists are now read from the game.** Of the 19 lists known before, 16 were right; Defensive Positioning, Final Third and Passing differ from the older lists.
+- **37 of the 40 In Possession roles match the roles file.** The three that differ are Deep-Lying Playmaker (no Agility) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper.
+- **The Out of Possession role changes nothing on the panel.** Whatever is chosen, the marked attributes stay those of the In Possession role and the focus.
+- **"Playing position" marks the position's plain role:** for right back it marked exactly Full-Back's attributes (one case seen).
+- **A focus moves growth, it does not add to it** (a forum tester's 409 player-seasons). With no focus, growth drifts to Decisions, Positioning, Marking and Off The Ball, which the app's rating gives little or nothing.
+- **What a role does to growth is still unmeasured.** The marked attributes are presumably the ones trained; how training is shared between the role and the focus, and between key and preferable attributes, is not stated anywhere found.
 
-## 1. The four settings
+## 1. The four settings and what the screen shows
 
 | Setting | Choices | Notes |
 |---|---|---|
-| Individual Training Focus | "None" or one of 28 | One focus is active at a time. A goalkeeper sees the goalkeeper and shared focuses; an outfield player the outfield and shared ones.\[1\]\[2\] |
+| Individual Training Focus | One of 28 | A goalkeeper is offered 12 (four goalkeeper focuses and the eight shared ones); an outfield player 24 (twenty outfield focuses and the same eight).\[9\] One page also lists "None".\[1\] |
 | Training Intensity | Overrides the team's setting for one player\[2\] | A forum reply puts Double Intensity at 1.25 times the workload, not twice; no measurement is given.\[3\] |
-| IP Role | "Playing Position", or a role of the position (40 roles in all) | Listed by position.\[2\] |
-| OOP Role | One of 39 roles, grouped as Defenders (12), Midfielders (9), Attackers (15) and Goalkeepers (3) | \[1\]\[2\] |
+| IP Role | A position's "Playing position", or one of that position's roles | Shown with the position, as in "D (R) - Playing position".\[9\] |
+| OOP Role | "None" or a role | A goalkeeper is offered three. An outfield player is offered all 36 outfield roles, grouped as Defenders (12), Midfielders (9) and Attackers (15) and not limited to his position: a centre back was seen set to Wide Midfielder.\[9\] |
 
-Learning a new position is a separate setting from the roles: training a role builds that role's attributes and the player's familiarity with the role, and does not by itself teach the position (a forum reply).\[3\]
+What the owner's two screenshots show (a goalkeeper and a centre back; the players are not named here):\[9\]
+
+- **Three colours on the attribute panel.** Green marks the In Possession role's key attributes, blue its preferable attributes, orange the focus's attributes. What colour an attribute takes when it is in both a role and the focus was not seen.
+- **The Out of Possession role marks nothing.** The centre back was set to "D (R) - Playing position" and the Out of Possession role Wide Midfielder. Every marked attribute was Full-Back's; Aggression and Off The Ball, which only the Out of Possession role has, were unmarked. The owner saw the same for every Out of Possession role he tried.
+- **"Playing position" marked the position's plain role.** For "D (R)" the green and blue attributes were exactly Full-Back's key and preferable lists.
+- **A goalkeeper's panel** has Goalkeeping (13 attributes), Mental (14), Physical (8) and a short Technical group (Free Kick Taking, Penalty Taking, Technique), and an "Outfield Rating" out of 10. Corners and Long Throws are not on it, so Corner Taking marks only Technique for a goalkeeper.
+- **An outfield player's panel** has Technical (10), Set Pieces (4), Mental (14) and Physical (8), and a "Goalkeeper Rating" out of 10.
+- **The header** shows the player's Training Workload (Heavy on Double Intensity) and a Training Rating.
+
+Whether choosing a role under another position also trains that position is not known. One forum reply says training a role builds the role's attributes and familiarity with the role and does not by itself teach the position.\[3\]
 
 ## 2. The focuses and their attributes
 
-Sources are marked: **FM27** is one tester's reading of the game's own highlights in FM27;\[3\] **FM27 guide** is a general guide;\[2\] **FM23/24** is an older list that FM27 may have changed.\[4\]
+All 28 lists are the game's own display, read by the owner.\[9\] "Was" gives an older list where it differs.
 
 ### For everyone
 
-| Focus | Attributes | Source |
-|---|---|---|
-| Quickness | Pace, Acceleration | FM27 |
-| Agility and Balance | Agility, Balance | FM27 |
-| Resistance (called Strength before FM27) | Strength, Jumping Reach | FM27 |
-| Endurance (one page calls it Stamina)\[1\] | Stamina, Work Rate | FM27 |
-| Free Kick Taking | Free Kick Taking, Technique | FM23/24 |
-| Corner Taking | Corners, Technique | FM23/24 |
-| Penalty Taking | Penalty Taking, Technique | FM23/24 |
-| Long Throws | Long Throws | FM23/24 |
+| Focus | Attributes |
+|---|---|
+| Quickness | Acceleration, Pace |
+| Agility and Balance | Agility, Balance |
+| Resistance (called Strength before FM27) | Jumping Reach, Strength |
+| Endurance | Work Rate, Stamina |
+| Free Kick Taking | Technique, Free Kick Taking |
+| Corner Taking | Technique, Corners |
+| Penalty Taking | Technique, Penalty Taking |
+| Long Throws | Long Throws |
 
 ### Outfield players
 
-| Focus | Attributes | Source |
+| Focus | Attributes | Was |
 |---|---|---|
-| Chance Conversion (new) | Finishing, Heading, Long Shots, Technique, Composure, Off The Ball, Anticipation | FM27 |
-| Chance Creation (new) | Crossing, Passing, Technique, Flair, Decisions, Vision | FM27 |
-| Ball Retention (new) | **not known** | |
-| Ball Progression (new) | **not known** | |
-| Pressing (new) | **not known** | |
-| Containment (new) | **not known** | |
-| Defensive Positioning | Marking, Decisions, Positioning | FM23/24; an official FM26 article gives the same three\[5\] |
-| Attacking Movement | Anticipation, Decisions, Off The Ball | FM23/24 |
-| Final Third | Composure, Decisions | FM27 guide and FM23/24 agree |
-| Shooting | Finishing, Long Shots, Technique | FM23/24 |
-| Passing | Passing, Technique, Vision | FM23/24 |
-| Crossing | Crossing, Technique | FM23/24 |
-| Ball Control | Dribbling, First Touch, Technique | FM23/24 |
-| Tackling | **not known** | |
-| Marking | **not known** | |
-| Aerial | Heading, Bravery | FM27 and FM23/24 agree |
+| Chance Conversion (new in FM27) | Finishing, Heading, Long Shots, Technique, Anticipation, Composure, Off The Ball | |
+| Chance Creation (new) | Crossing, Passing, Technique, Decisions, Flair, Vision | |
+| Ball Retention (new) | First Touch, Composure, Concentration, Decisions, Teamwork | not known |
+| Ball Progression (new) | Dribbling, Passing, Anticipation, Decisions, Teamwork, Vision | not known |
+| Pressing (new) | Tackling, Aggression, Anticipation, Decisions, Work Rate | not known |
+| Containment (new) | Marking, Anticipation, Concentration, Positioning, Teamwork | not known |
+| Defensive Positioning | Concentration, Decisions, Positioning | FM23/24 and an FM26 article: Marking in place of Concentration\[4\]\[5\] |
+| Attacking Movement | Anticipation, Decisions, Off The Ball | |
+| Final Third | Composure, Decisions, Vision | FM23/24 and one FM27 guide: no Vision\[2\]\[4\] |
+| Shooting | Finishing, Long Shots, Technique | |
+| Passing | Passing, Technique | FM23/24: Vision as well\[4\] |
+| Crossing | Crossing, Technique | |
+| Ball Control | Dribbling, First Touch, Technique | |
+| Tackling | Tackling, Aggression | not known |
+| Marking | Marking, Concentration | not known |
+| Aerial | Heading, Bravery | |
 
 ### Goalkeepers
 
-| Focus | Attributes | Source |
+| Focus | Attributes | Was |
 |---|---|---|
-| GK Shot Stopping | Reflexes, Anticipation, Positioning, Agility | FM27 |
-| GK Handling | **not known** (FM23/24's "GK Technique" was Handling, Technique, Composure) | |
-| GK Sweeping | **not known** in FM27 (FM23/24: Command Of Area, One On Ones, Rushing Out) | |
-| GK Distribution | **not known** in FM27 (FM23/24 had two: long was Kicking, Throwing; short was First Touch, Passing, Vision) | |
+| GK Shot Stopping | Reflexes, Anticipation, Positioning, Agility | |
+| GK Handling | Aerial Reach, Handling, Concentration, Balance | not known |
+| GK Sweeping | Command Of Area, Communication, One On Ones, Rushing Out (Tendency) | not known |
+| GK Distribution | First Touch, Kicking, Passing, Throwing, Composure, Vision | not known |
+
+- **No focus marks these attributes:** Determination, Leadership and Natural Fitness for anyone, and Eccentricity and Punching (Tendency) for a goalkeeper.
+- **Concentration has five focuses:** Ball Retention, Containment, Defensive Positioning, Marking and GK Handling.
+- **Anticipation has five** (Chance Conversion, Ball Progression, Pressing, Containment, Attacking Movement) and GK Shot Stopping.
 
 ## 3. The roles
 
-- **A role's attributes are its key and preferable attributes,** which the game highlights. `docs/Research/fm27_roles.json` holds them for all 79 roles (40 In Possession, 39 Out of Possession), and three community sources agree on them.
-- **A role has many more attributes than a focus:** 3 to 12 key attributes (usually 6 to 8) and 2 to 14 preferable ones, against 2 or 3 for most focuses.
-- **"Playing Position" is the default** for the In Possession role. No source says what it trains.
-- **Nobody has measured what a role does to growth.** One FM27 tester ran every branch on "natural role focus only".\[3\] An older forum remark says players with no role training grow faster; it is untested.
+### In Possession
+
+The roles offered at each position, as the owner read them:\[9\]
+
+| Position | Roles |
+|---|---|
+| Goalkeeper | Goalkeeper, Ball-Playing Goalkeeper, No-Nonsense Goalkeeper |
+| D (R), D (L) | Full-Back, Wing-Back, Inside Full-Back, Playmaking Wing-Back |
+| D (C) | Centre-Back, Advanced Centre-Back, Ball-Playing Centre-Back, No-Nonsense Centre-Back, Wide Centre-Back, Overlapping Centre-Back |
+| WB (R), WB (L) | Wing-Back, Advanced Wing-Back, Inside Wing-Back, Playmaking Wing-Back |
+| DM | Defensive Midfielder, Deep-Lying Playmaker, Box-To-Box Midfielder, Half Back, Box-To-Box Playmaker |
+| M (R), M (L) | Wide Midfielder, Winger, Playmaking Winger, Inside Winger |
+| M (C) | Central Midfielder, Attacking Midfielder, Advanced Playmaker, Wide Central Midfielder, Channel Midfielder, Midfield Playmaker |
+| AM (R), AM (L) | Winger, Inside Forward, Playmaking Winger, Wide Forward, Inside Winger |
+| AM (C) | Attacking Midfielder, Advanced Playmaker, Free Role, Second Striker, Channel Midfielder |
+| ST (C) | Deep-Lying Forward, Centre Forward, Target Forward, Poacher, Channel Forward, False Nine |
+
+- **A role with the same name at two positions has the same attributes** (the owner checked, for example, Wing-Back at D and at WB).
+- **The lists agree with `docs/Research/fm27_roles.json` for 37 of the 40 roles,** key and preferable alike. That file was transcribed by three community tools, so the owner's reading is a fourth and independent check.
+- **Deep-Lying Playmaker has no Agility** among its preferable attributes in the game. The file lists it; one of the file's three sources already left it out.
+- **Ball-Playing Goalkeeper and No-Nonsense Goalkeeper are shown exactly as Goalkeeper** on the training screen: key Aerial Reach, Command Of Area, Communication, Handling, Reflexes, Concentration, Positioning, Agility; preferable Kicking, One On Ones, Throwing, Anticipation, Decisions. The file gives Ball-Playing Goalkeeper Kicking as key and Eccentricity, Passing and Composure as preferable, and gives No-Nonsense Goalkeeper no Kicking or Throwing. Either the file is wrong or the training screen does not tell a goalkeeper's roles apart; the role's panel on the tactics screen would settle it.
+- **Inside Wing-Back at D (R) and D (L):** the file offers it there; the owner's list for that position did not have it. Unsettled.
+- **Wide Forward's preferable attributes were not read out.** Its key attributes match the file.
+
+### Out of Possession
+
+- **The 39 names match the file:** three for goalkeepers and 36 for outfield players in the three groups of section 1.
+- **Their attributes are in the file only.** The training screen never marks them, so the owner's reading neither confirms nor contradicts them.
+- **What an Out of Possession role trains, if anything, is unknown.** The screen marks no attributes for it. It may train only familiarity with the role, or attributes without marking them.
 - **Advice conflicts.** One FM27 method leaves the In Possession role on Playing Position and sets the Out of Possession role to Defensive Midfielder for defenders, wing backs and defensive midfielders and to Attacking Midfielder for everyone else.\[6\] An FM26 guide says always to train a specific role.\[7\] Sports Interactive's FM26 advice is the position for ages 15 to 17, a role from 18, and that the two roles already cover the technical attributes, so a physical focus adds more than a technical one.\[5\]
 
 ## 4. What a focus does, measured
@@ -97,47 +137,119 @@ One FM27 study, from a tester's own saves: 409 player-seasons of youth players a
 - **Growth slows sharply from 20:** +2.0 and +1.7 ability for the two groups of 20 and over.
 - **The tester's rules:** Quickness by default; Resistance for centre backs and players short of Jumping Reach, never Aerial; Endurance for full backs and wing backs until Stamina and Work Rate are sound; Chance Conversion for a striker once Pace and Acceleration are 15 or more; never "None" and never Chance Creation.
 
-## 5. The focuses beside the app's attribute weights
+## 5. The focuses and roles beside the app's attribute weights
 
-The standard rating profile's base weights (harvestgreen22's four-tactic test) for the attributes each focus trains. Higher means the focus trains attributes the rating values more. This says nothing about how fast an attribute grows, what it costs in ability, or the player's age.
+The standard rating profile's base weights (harvestgreen22's four-tactic test) for the attributes each option marks. Higher means the option marks attributes the rating values more. This says nothing about how fast an attribute grows, what it costs in ability, or the player's age.
 
-| Focus | Its attributes' weights | Mean weight |
+### Outfield focuses
+
+| Focus | Its attributes' weights | Mean | Sum |
+|---|---|---|---|
+| Quickness | Pace 49.8, Acceleration 44.4 | 47.1 | 94.2 |
+| Endurance | Stamina 31.5, Work Rate 11.3 | 21.4 | 42.8 |
+| Resistance | Jumping Reach 25.9, Strength 15.5 | 20.7 | 41.4 |
+| Agility and Balance | Balance 13.0, Agility 6.1 | 9.6 | 19.1 |
+| Attacking Movement | Anticipation 20.4, Decisions 4.3, Off The Ball 0 | 8.2 | 24.7 |
+| Marking | Concentration 15.3, Marking 0 | 7.7 | 15.3 |
+| Pressing | Anticipation 20.4, Work Rate 11.3, Decisions 4.3, two at 0 | 7.2 | 36.0 |
+| Containment | Anticipation 20.4, Concentration 15.3, three at 0 | 7.1 | 35.7 |
+| Defensive Positioning | Concentration 15.3, Decisions 4.3, Positioning 0 | 6.5 | 19.6 |
+| Ball Progression | Anticipation 20.4, Dribbling 9.2, Decisions 4.3, Vision 3.7, two at 0 | 6.3 | 37.6 |
+| Chance Conversion | Anticipation 20.4, Finishing 8.8, Long Shots 6.4, Composure 4.6, three at 0 | 5.7 | 40.2 |
+| Ball Retention | Concentration 15.3, Composure 4.6, Decisions 4.3, First Touch 2.2, Teamwork 0 | 5.3 | 26.4 |
+| Shooting | Finishing 8.8, Long Shots 6.4, Technique 0 | 5.1 | 15.2 |
+| Final Third | Composure 4.6, Decisions 4.3, Vision 3.7 | 4.2 | 12.6 |
+| Ball Control | Dribbling 9.2, First Touch 2.2, Technique 0 | 3.8 | 11.4 |
+| Chance Creation | Decisions 4.3, Vision 3.7, four at 0 | 1.3 | 8.0 |
+| Tackling, Passing, Crossing, Aerial, the three set-piece focuses, Long Throws | none | 0 | 0 |
+
+- **The mean and the sum rank the long focuses differently.** Which is right depends on whether a focus gives each of its attributes the same push or shares one push among them, which is not known.
+- **Two attributes the rating values have no focus and no role:** Pressure (20.1, a personality attribute) and Determination (7.1).
+
+### Goalkeeper focuses
+
+The goalkeeper's rating uses its own weights (league points a season for one more point of the attribute).
+
+| Focus | Its attributes' weights | Sum |
 |---|---|---|
-| Quickness | Pace 49.8, Acceleration 44.4 | 47.1 |
-| Endurance | Stamina 31.5, Work Rate 11.3 | 21.4 |
-| Resistance | Jumping Reach 25.9, Strength 15.5 | 20.7 |
-| Agility and Balance | Balance 13.0, Agility 6.1 | 9.6 |
-| Attacking Movement | Anticipation 20.4, Decisions 4.3, Off The Ball 0 | 8.2 |
-| Chance Conversion | Anticipation 20.4, Finishing 8.8, Long Shots 6.4, Composure 4.6, three at 0 | 5.7 |
-| Shooting | Finishing 8.8, Long Shots 6.4, Technique 0 | 5.1 |
-| Final Third | Composure 4.6, Decisions 4.3 | 4.4 |
-| Ball Control | Dribbling 9.2, First Touch 2.2, Technique 0 | 3.8 |
-| Defensive Positioning, Chance Creation, Passing | one or two small weights | 1.2 to 1.4 |
-| Crossing, Aerial | none | 0 |
+| GK Shot Stopping | Agility 0.50, Reflexes 0.45, Anticipation 0.06, Positioning 0 | 1.01 |
+| Agility and Balance | Agility 0.50, Balance 0 | 0.50 |
+| GK Handling | Aerial Reach 0.19, Concentration 0.13, Handling 0.07, Balance 0 | 0.39 |
+| GK Sweeping | Command Of Area 0.07, three at 0 | 0.07 |
+| Quickness | Acceleration 0.07, Pace 0 | 0.07 |
+| GK Distribution, Resistance, Endurance, the set-piece focuses | none | 0 |
 
-- **Three attributes the rating values have no focus that is known to train them:** Concentration (15.3), Pressure (20.1, a personality attribute) and Determination (7.1).
-- **The roles differ as much.** The key attributes of the wide and overlapping roles (Wing-Back, Wide Forward, Winger, Tracking Winger, Overlapping Centre-Back) average 15 to 17 on the same weights; those of the central playmaking roles (Central Midfielder, Advanced Playmaker, Deep-Lying Playmaker, Attacking Midfielder) average 1 to 2.
+### In Possession roles
+
+The mean weight of each role's key and preferable attributes, from the owner's reading, highest key mean first (the number of attributes in brackets).
+
+| Role | Positions | Key | Preferable |
+|---|---|---|---|
+| Wing-Back | D (R/L), WB (R/L) | 17.1 (8) | 6.4 (11) |
+| Wide Forward | AM (R/L) | 16.5 (8) | not read |
+| Winger | M (R/L), AM (R/L) | 15.6 (7) | 9.8 (8) |
+| Overlapping Centre-Back | D (C) | 15.4 (10) | 7.6 (11) |
+| Advanced Wing-Back | WB (R/L) | 15.2 (10) | 4.4 (9) |
+| Second Striker | AM (C) | 13.4 (6) | 13.4 (10) |
+| Poacher | ST | 13.4 (7) | 4.9 (4) |
+| Wide Midfielder | M (R/L) | 12.1 (8) | 11.3 (8) |
+| Full-Back | D (R/L) | 11.4 (7) | 12.5 (9) |
+| Inside Forward | AM (R/L) | 10.9 (8) | 12.4 (10) |
+| Channel Forward | ST | 10.1 (8) | 13.9 (9) |
+| Inside Winger | M (R/L), AM (R/L) | 9.5 (7) | 12.4 (11) |
+| Centre Forward | ST | 9.4 (8) | 16.1 (8) |
+| Inside Wing-Back | D (R/L), WB (R/L) | 9.2 (8) | 14.5 (8) |
+| Centre-Back | D (C) | 8.8 (7) | 12.3 (6) |
+| No-Nonsense Centre-Back | D (C) | 8.8 (7) | 16.3 (4) |
+| Wide Centre-Back | D (C) | 8.8 (7) | 16.0 (11) |
+| Half Back | DM | 8.6 (9) | 6.7 (8) |
+| Channel Midfielder | M (C), AM (C) | 7.8 (8) | 14.6 (9) |
+| Target Forward | ST | 7.5 (9) | 6.7 (4) |
+| Ball-Playing Centre-Back | D (C) | 7.4 (9) | 9.4 (8) |
+| Defensive Midfielder | DM | 7.1 (5) | 7.7 (9) |
+| Box-To-Box Midfielder | DM | 7.1 (6) | 12.8 (14) |
+| False Nine | ST | 6.8 (10) | 9.7 (5) |
+| Playmaking Wing-Back | D (R/L), WB (R/L) | 6.6 (9) | 13.1 (11) |
+| Playmaking Winger | M (R/L), AM (R/L) | 6.2 (11) | 19.8 (6) |
+| Inside Full-Back | D (R/L) | 6.0 (6) | 16.9 (12) |
+| Advanced Centre-Back | D (C) | 5.9 (12) | 14.0 (8) |
+| Box-To-Box Playmaker | DM | 5.8 (10) | 14.9 (10) |
+| Deep-Lying Forward | ST | 5.2 (6) | 7.2 (7) |
+| Free Role | AM (C) | 2.9 (9) | 14.0 (6) |
+| Deep-Lying Playmaker | DM | 2.1 (7) | 10.2 (9) |
+| Attacking Midfielder | M (C), AM (C) | 1.9 (7) | 12.1 (8) |
+| Advanced Playmaker | M (C), AM (C) | 1.9 (8) | 13.3 (6) |
+| Midfield Playmaker | M (C) | 1.9 (8) | 9.8 (8) |
+| Central Midfielder | M (C) | 1.3 (5) | 9.6 (9) |
+| Wide Central Midfielder | M (C) | 1.3 (5) | 8.5 (12) |
+
+- **The wide and overlapping roles mark the attributes the rating values most** (Wing-Back, Wide Forward, Winger, Overlapping Centre-Back, Advanced Wing-Back: 15 to 17). **The central playmaking roles mark the least** (Central Midfielder, Advanced Playmaker, Midfield Playmaker, Attacking Midfielder, Deep-Lying Playmaker: 1 to 2).
+- **Every position has a spread.** At centre back the key attributes average 15.4 for Overlapping Centre-Back and 5.9 for Advanced Centre-Back; in central midfield 7.8 for Channel Midfielder and 1.3 for Central Midfielder.
+- **Key and preferable can point opposite ways.** Playmaking Winger's key attributes average 6.2 and its six preferable ones 19.8.
 
 ## 6. What is not known
 
-- **The attributes of nine focuses:** Ball Retention, Ball Progression, Pressing, Containment, Tackling, Marking, GK Handling, GK Sweeping and GK Distribution.
-- **Whether FM27 kept the FM23/24 lists** for the eleven focuses taken from them.
-- **How training is shared** between the In Possession role, the Out of Possession role and the focus, and whether a role's key attributes get more than its preferable ones.
-- **What "Playing Position" trains,** and whether a role with fewer attributes trains each one harder.
+- **How training is shared** between the In Possession role and the focus, and whether a role's key attributes get more than its preferable ones.
+- **Whether a role with fewer attributes trains each one harder,** and the same for a focus.
+- **What the Out of Possession role trains,** if anything.
+- **Whether "Playing position" trains the plain role's attributes** as its marking suggests, at every position (one position was seen).
+- **Whether choosing a role under another position trains the position.**
 - **Whether a focus works the same at every age.** Older forum posts say Pace and Acceleration hardly rise after about 24 or 25.
 - **What each attribute costs in ability at each position,** which decides how much rating a given amount of growth buys.
 - **Whether a player complains** about a focus or a role. FM26 users reported unhappiness with Out of Possession training.
+- **The three open points on the lists:** the two goalkeeper roles, Inside Wing-Back at D (R) and D (L), and Wide Forward's preferable attributes.
 
 ## 7. How to close the gaps
 
-- **The nine focuses:** in the game, pick each one for a player and read the attributes that light up. One screenshot each would do.
-- **The split between the roles and the focus:** FM27 Match Lab does not run training. A save experiment would: the same young players for a season under different settings, read with FMRTE before and after.
+- **The lists:** the tactics screen's panel for Ball-Playing Goalkeeper and No-Nonsense Goalkeeper; the In Possession menu for a right back; Wide Forward's blue attributes.
+- **The shares:** FM27 Match Lab runs matches, not training, so it cannot measure them. A save experiment would: the same young players for a season under different settings (role only, focus only, both, an Out of Possession role or none), read with FMRTE before and after.
 
 ## What was not seen
 
 - The fm-arena thread of harvestgreen22's FM27 training test and eight forum posts on training weights returned "not found"; a SortitoutSI article refused the request. Their tables are not in this document.
 - Two long pages were read in part, with the rest summarised by the fetching tool: the FM23/24 focus list comes from such a summary.
 - Sports Interactive publishes no list of what a focus or a role trains.
+- The owner's screenshots show two players on one setting each; the other focuses and roles are his spoken reading, not seen.
 
 ## Sources
 
@@ -149,3 +261,4 @@ The standard rating profile's base weights (harvestgreen22's four-tactic test) f
 6. [FM27 training schedules (FMPortugal)](https://fmportugal.net/en/planos-treino-fm27/): the Zergos settings.
 7. [FM26 Training Guide (FM Scout, JonasMorais)](https://www.fmscout.com/a-fm26-training-guide-and-schedules-by-jonasmorais.html): "always train a specific position/role".
 8. [Football Manager 27 Features (Passion4FM, 15 October 2026)](https://www.passion4fm.com/football-manager-27-features/): the six new focuses, attributes "yet to be discovered".
+9. The owner's reading of the individual training screen in his FM27 save, dictated on 2 December 2026, with two screenshots: every focus's attributes, the In Possession roles by position with their key and preferable attributes, the names of the Out of Possession roles, and what the panel marks. A spoken list can drop or add a word; the three open points in section 6 may be such slips.
