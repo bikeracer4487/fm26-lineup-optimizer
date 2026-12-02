@@ -1,0 +1,96 @@
+# Individual training advice: design (2 December 2026)
+
+## 1. What the owner asked
+
+On 2 December 2026 the owner asked for the Training screen to give "the optimal selections for every player": the Individual Training Focus, the In Possession role and the Out of Possession role to set in the game. He read the game's training screen out the same day (`docs/Research/fm27-individual-training-focuses-and-roles.md`), and then said to start building on the best guess the research supports, without waiting for the three points he could not check or for a measurement of how fast each option trains. This design is that best guess. He has not read it; he asked for the build to run while he was away.
+
+## 2. What it does
+
+A third tab on the Training screen, "Individual", lists every player the club can train. For each it shows the slot he is judged at and three settings: a focus, an In Possession role and an Out of Possession role, with one line naming the attributes worth most to him there.
+
+## 3. Goals, and what it is not
+
+- **Goal:** for each player, the option in each of the three menus whose attributes are worth most to his rating at the slot he plays.
+- **Goal:** every choice follows from the app's own rating, so it moves when the rating profile, the tactic or the player changes.
+- **Not a goal:** training intensity, team training, or schedules.
+- **Not a goal:** a forecast of how much a player will grow. Nothing measured supports one.
+- **Not a goal:** knowing what is set in the game. FMRTE's grids do not carry a player's training settings, so the screen lists what to set and cannot say what has changed.
+- **Would make it a failure:** advice that contradicts the app's own retraining advice, or a list the owner cannot act on in the game's menus.
+
+## 4. What it rests on
+
+| Reading | Evidence |
+|---|---|
+| A focus moves growth toward its attributes and does not add to the total | FM27, one tester's 409 player-seasons (the research document, section 4) |
+| A focus's attributes and an In Possession role's key and preferable attributes are the ones the training screen marks | FM27 observation: the owner's reading |
+| "Playing position" trains the role the tactic gives the player | FM27 observation: the owner's confirmation of 2 December 2026 |
+| The marked attributes are the ones trained | The owner's presumption; not measured |
+| An Out of Possession role trains its key and preferable attributes, though the screen marks none | Carried over from FM26: Sports Interactive's FM26 advice treats both roles as attribute training |
+| Each marked attribute gets the same push, and what is pushed comes off the player's other attributes evenly | This tool's estimate. The tester's goalkeepers gained as much on each of a four-attribute focus as outfield players on a two-attribute one, which favours a push per attribute over one push shared |
+
+## 5. Approaches considered
+
+1. **A fixed table by position** (the tester's rules: Quickness by default, Resistance for centre backs, and so on). Simple, but it ignores the player's own attributes and the app's rating profile, and gives no In Possession role.
+2. **The mean value of an option's attributes.** Ranks short focuses above long ones whatever they hold; contradicted by the tester's goalkeeper figures.
+3. **The value of an option's attributes above the player's average attribute, summed** (chosen). It follows from "a focus moves growth": each marked attribute gains what an average attribute loses. It reproduces the tester's rules on the captured squad (Quickness for 21 of 23 players, Resistance and GK Shot Stopping for the others; Chance Creation always negative) without a table.
+
+## 6. The rule
+
+For one player at one slot of the primary tactic:
+
+- **What an attribute is worth to him:** his rating at the slot (`RatingEngine.rating`, both phases) with that attribute one point higher, less his rating now. An attribute at 20 is worth 0.
+- **His trainable attributes:** every attribute of a focus offered to him, and every key or preferable attribute of the roles he could be given (below).
+- **His average:** the mean worth over his trainable attributes.
+- **What an option is worth:** the sum, over its attributes, of the attribute's worth less his average. It is in rating points: what he would gain if each of its attributes rose a point and that many points came off average ones.
+- **Focus:** of the focuses offered to him (a goalkeeper: the four goalkeeper focuses and the eight shared; an outfield player: the twenty outfield focuses and the eight shared), the one worth most; the game's menu order breaks a tie.
+- **In Possession role:** of the roles the catalogue offers at the slot's In Possession position, the one worth most. Its attributes are its key and preferable attributes as the training screen marks them. The tactic's own role wins a tie and is then shown as "Playing position".
+- **Out of Possession role:** of the roles the catalogue offers at the slot's Out of Possession position, the one worth most, the tactic's own winning a tie. The game lets any outfield player take any outfield Out of Possession role; the app keeps to his position's, because nothing shows what such a role trains and a role he could play is the smaller risk. This design's call.
+- **Worth most to him:** up to four trainable attributes worth more than his average, most first.
+
+### The slot a player is judged at
+
+In this order:
+
+1. **A retraining he has accepted:** the slot of the tactic at that position where he rates best. The game sets the trained position through the In Possession role menu, so the two must agree.
+2. **His place in the first eleven,** when it is one of his own slots (both position ratings 10 or more, `Depth.isOwnSlot`).
+3. **His place in the second eleven,** on the same condition.
+4. **His best-rated own slot.**
+5. **With no own slot in the tactic, the slot he rates best at** among those he is an option at; the row says the tactic has no slot at a position he plays.
+
+A player out on loan is left out: his club trains him. An injured player is kept.
+
+### The training screen's lists
+
+A new resource, `fm27_training.json`, holds the 28 focuses in menu order with who is offered each and its attributes, and the three In Possession roles the training screen marks differently from `fm27_roles.json`: Deep-Lying Playmaker (no Agility) and the Ball-Playing and No-Nonsense Goalkeeper (both as Goalkeeper). Every other role is marked as the catalogue has it. The catalogue itself is not changed, so no rating moves.
+
+## 7. The three points the owner could not check
+
+Researched online on 2 December 2026 (FM26 role lists on FM Sidekick, a page titled FM27 on FootballGPT, and search summaries of sortitoutsi and a Sports Interactive forum thread; no first-hand FM27 source was found):
+
+- **Inside Wing-Back at D (R) and D (L):** three sources offer it there, one does not. The catalogue, which offers it, stands.
+- **Wide Forward's preferable attributes:** the catalogue's list is confirmed.
+- **The goalkeeper roles:** the sources give Ball-Playing and No-Nonsense Goalkeeper their own lists, as the catalogue does. The training screen showed all three alike, and for training the screen is followed. The three therefore tie for every goalkeeper, and he is shown "Playing position".
+
+All three stay on the list to check in the game.
+
+## 8. What the screen shows
+
+- The Training screen's tabs become Retraining, Mentoring, Individual.
+- Under the tab's explanation, one part per squad with players, each row: the player's name and age; the slot's token; Focus; In Possession role; Out of Possession role; and under them the line "Worth most to him at centre back: Jumping Reach, Anticipation, Acceleration and Pace".
+- Rows run in the tactic's slot order, then by name.
+- The explanation says what the advice assumes and that the app cannot see what is set in the game. Every sentence is the engine's.
+- While the advice is not ready the tab shows what is missing, as the other advisor screens do.
+- `lineup-cli advise` prints the same list.
+
+## 9. Left to the builder
+
+The types' names, the row's layout within the screen's existing measures, and the tests' scenarios.
+
+## 10. Limits known at the start
+
+- How much any option trains is not measured, so the worths order the options and forecast nothing.
+- A role and a focus are chosen apart. Whether training an attribute through both doubles the push is not known.
+- Age is not used. Growth slows from 20, and older posts say Pace and Acceleration hardly rise after 24 or 25.
+- What an attribute costs in ability at each position is not used.
+- A role familiarity, if the game keeps one, is not modelled: the advised role is often not the one the tactic gives him.
+- The owner's wish to follow players' attributes over time under the chosen settings is not built. The app does not keep attribute histories.
