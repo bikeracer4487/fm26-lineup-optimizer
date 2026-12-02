@@ -71,7 +71,9 @@ private struct IndividualTrainingGroupView: View {
                         oopRole: { label(IndividualTrainingPresentation.oopLabel) })
                         .padding(.bottom, Theme.Spacing.xs)
                         .accessibilityHidden(true)   // each row says its own labels
-                    EmptyView()
+                    // Nothing, when the labels do not fit: an `EmptyView` is no choice at all, and the labels would
+                    // then be kept and push the whole screen wider than a narrow window.
+                    Color.clear.frame(height: 0)
                 }
                 FaintRule()
                 ForEach(group.rows) { row in
@@ -90,7 +92,7 @@ private struct IndividualTrainingGroupView: View {
     }
 }
 
-/// The five columns a wide row and the labels over it share, each a fixed width so every row lines up.
+/// The five columns' labels, each the width a wide row gives its column, so every row lines up under them.
 private struct IndividualTrainingColumns<Player: View, Slot: View, Focus: View, IPRole: View, OOPRole: View>: View {
     @ViewBuilder let player: () -> Player
     @ViewBuilder let slot: () -> Slot
@@ -116,11 +118,18 @@ private struct IndividualTrainingRowView: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                IndividualTrainingColumns(player: { identity }, slot: { token }, focus: { setting(row.focus) },
-                                          ipRole: { setting(row.ipRole) }, oopRole: { setting(row.oopRole) })
-                notes
-                    .padding(.leading, Theme.Training.individualNameWidth + Theme.Training.individualColumnGap)
+            // His settings sit in the columns the labels head, and the notes under them, beside his age.
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Training.individualColumnGap) {
+                identity.frame(width: Theme.Training.individualNameWidth, alignment: .leading)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Training.individualColumnGap) {
+                        token.frame(width: Theme.Training.individualSlotWidth, alignment: .leading)
+                        setting(row.focus).frame(width: Theme.Training.individualFocusWidth, alignment: .leading)
+                        setting(row.ipRole).frame(width: Theme.Training.individualRoleWidth, alignment: .leading)
+                        setting(row.oopRole).frame(width: Theme.Training.individualRoleWidth, alignment: .leading)
+                    }
+                    notes
+                }
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {

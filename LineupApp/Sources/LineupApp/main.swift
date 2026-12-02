@@ -133,6 +133,13 @@
 //                                              ("training-mentoring-spent-…"), and with a group ended while it
 //                                              was doing harm, whose three are not suggested again
 //                                              ("training-mentoring-ended-…").
+//                                              Its Individual tab is drawn on the sample
+//                                              ("training-individual-…"), tall enough for both squads
+//                                              ("training-individual-tall-…"), in the smallest window's width
+//                                              ("training-individual-small-…"), with a retraining under way, whose
+//                                              player is judged at the position he is learning
+//                                              ("training-individual-accepted-…"), and empty
+//                                              ("training-individual-empty-…").
 //                                              Its editors are drawn on their own: the first team's hierarchy
 //                                              as entered ("training-mentoring-hierarchy-editor-…"), the U21s'
 //                                              ("training-mentoring-hierarchy-editor-u21-…"), a new group
@@ -631,6 +638,26 @@ let narrowWindow = CGSize(width: 800, height: 700)
     try ScreenPictures.write(model: sampleModel(root, .nothingToRetrain), to: directory, size: size, variant: "none",
                              screens: [.training])
     try drawMentoring(root, to: directory, size: size)
+    try drawIndividualTraining(root, to: directory, size: size)
+}
+
+/// The Training screen's Individual tab: see the usage at the top.
+@MainActor func drawIndividualTraining(_ root: String, to directory: URL, size: CGSize) throws {
+    let individual = TrainingStart(view: .individual)
+    let pictures: [(String, AppModel, CGSize)] = [
+        ("individual", sampleModel(root), size),
+        // Tall enough for both squads.
+        ("individual-tall", sampleModel(root), CGSize(width: size.width, height: size.height * 3)),
+        ("individual-small", sampleModel(root),
+         CGSize(width: Theme.Layout.minimumWindow.width, height: Theme.Layout.minimumWindow.height * 9)),
+        // A retraining under way, so its player is judged at the position he is learning.
+        ("individual-accepted", sampleModel(root, .retrainingUnderWay), CGSize(width: size.width, height: size.height * 3)),
+        ("individual-empty", SampleData.emptyModel(), size),
+    ]
+    for (variant, model, window) in pictures {
+        try ScreenPictures.write(model: model, to: directory, size: window, variant: variant, screens: [.training],
+                                 trainingStart: individual)
+    }
 }
 
 /// The Training screen's Mentoring tab: see the usage at the top.
@@ -1014,6 +1041,7 @@ let narrowWindow = CGSize(width: 800, height: 700)
         ("contracts-sample-open", { RootView(model: contracts, showing: .contracts, contractsStart: everyContract) }),
         ("rest-trend", { RootView(model: trends, showing: .rest) }),
         ("training-mentoring", { RootView(model: mentoring, showing: .training, trainingStart: TrainingStart(view: .mentoring)) }),
+        ("training-individual", { RootView(model: plain, showing: .training, trainingStart: TrainingStart(view: .individual)) }),
         ("scouting-candidates-open", { RootView(model: candidates, showing: .scouting, scoutingStart: everyCandidate) }),
         ("scouting-crowded-open", { RootView(model: crowded, showing: .scouting, scoutingStart: everyCandidate) }),
         ("offers-measured", { RootView(model: offers, showing: .offers, offersStart: OffersStart(earlierOpen: true)) }),
