@@ -94,6 +94,7 @@ enum Report {
         /// The trends measured from saved readings; nil when none were given, so no trend is printed.
         let trends: FitnessTrends?
         let training: TrainingReport
+        let individual: IndividualTrainingReport
         let removal: RemovalReport
         let scouting: ScoutingNeeds
         /// The League part's lines; empty when no table was given.
@@ -137,6 +138,7 @@ enum Report {
         out += scouting(advice.scouting, parameters: parameters)
         out += rest(advice.rest, trends: advice.trends, parameters: parameters)
         out += training(advice.training)
+        out += individualTraining(advice.individual)
         out += removal(advice.removal)
         if !advice.league.isEmpty { out += ["", "=== League ==="] + advice.league.map { "  " + $0 } }
         if let suggestions = advice.suggestions { out += importance(suggestions) }
@@ -272,6 +274,26 @@ enum Report {
         out.append("")
         out.append(AdvisorText.gameMessagesHeading)
         for line in AdvisorText.gameMessages(parameters: parameters) { out.append("  \(line)") }
+        return out
+    }
+
+    /// One line a player, by squad: his name and age, the slot he is judged at, then the focus and the two roles to set,
+    /// with the attributes worth most to him and why the slot, when it needs saying, under it.
+    private static func individualTraining(_ report: IndividualTrainingReport) -> [String] {
+        var out = ["", "=== Individual training ==="] + AdvisorText.individualTrainingLines
+        var squad: Squad?
+        for advice in report.advice {
+            if advice.squad != squad {
+                squad = advice.squad
+                out += ["", squadName(advice.squad)]
+            }
+            out.append("  \(advice.name) (\(advice.age))  \(advice.slot.rawValue)  \(advice.focus.name) | "
+                       + "\(AdvisorText.ipRole(advice)) | \(AdvisorText.oopRole(advice))")
+            for line in [AdvisorText.worthMost(advice), AdvisorText.judgedAt(advice)].compactMap({ $0 }) {
+                out.append("      " + line)
+            }
+        }
+        if let line = AdvisorText.noSlotToJudge(report.withoutSlot) { out += ["", line] }
         return out
     }
 

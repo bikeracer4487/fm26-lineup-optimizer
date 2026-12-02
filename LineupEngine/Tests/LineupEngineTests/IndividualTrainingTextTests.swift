@@ -1,0 +1,61 @@
+import Foundation
+import Testing
+@testable import LineupEngine
+
+@Suite struct IndividualTrainingTextTests {
+    func advice(slot: SlotID = .D_CL, basis: TrainingSlotBasis = .firstEleven, ipRole: String = "Wide Centre-Back",
+                ipIsTheTactics: Bool = false, oopRole: String = "Covering Centre-Back",
+                worthMost: [Attribute] = [.jumpingReach, .anticipation, .acceleration, .pace]) -> IndividualTrainingAdvice {
+        IndividualTrainingAdvice(
+            player: PlayerID(key: "a"), name: "A Player", age: 22, squad: .firstTeam, slot: slot, basis: basis,
+            focus: TrainingOption(name: "Quickness", attributes: [.acceleration, .pace], worth: 1.5),
+            ipRole: TrainingOption(name: ipRole, attributes: [.heading], worth: 2), ipRoleIsTheTactics: ipIsTheTactics,
+            oopRole: TrainingOption(name: oopRole, attributes: [.marking], worth: 1), oopRoleIsTheTactics: false,
+            worthMost: worthMost)
+    }
+
+    @Test func theInPossessionRoleIsNamedOrIsThePlayingPosition() {
+        #expect(AdvisorText.ipRole(advice()) == "Wide Centre-Back")
+        #expect(AdvisorText.ipRole(advice(ipRole: "Ball-Playing Centre-Back", ipIsTheTactics: true))
+            == "Playing position (Ball-Playing Centre-Back)")
+        #expect(AdvisorText.playingPosition == "Playing position")
+    }
+
+    @Test func theOutOfPossessionRoleIsNamed() {
+        #expect(AdvisorText.oopRole(advice()) == "Covering Centre-Back")
+    }
+
+    @Test func worthMostListsTheAttributesInOrder() {
+        #expect(AdvisorText.worthMost(advice())
+            == "Worth most to him at left centre-back: Jumping Reach, Anticipation, Acceleration and Pace")
+        #expect(AdvisorText.worthMost(advice(slot: .ST_C, worthMost: [.pace, .finishing]))
+            == "Worth most to him at striker: Pace and Finishing")
+        #expect(AdvisorText.worthMost(advice(slot: .GK, worthMost: [.agility])) == "Worth most to him at goalkeeper: Agility")
+        #expect(AdvisorText.worthMost(advice(worthMost: [])) == nil)
+    }
+
+    @Test func aSlotChosenForAnUnusualReasonIsExplained() {
+        #expect(AdvisorText.judgedAt(advice(slot: .D_L, basis: .retraining))
+            == "Judged at left back, the position he is learning.")
+        #expect(AdvisorText.judgedAt(advice(slot: .D_L, basis: .noOwnSlot))
+            == "The tactic has no slot at a position he plays: judged at left back, where he rates best.")
+        for basis in [TrainingSlotBasis.firstEleven, .secondEleven, .ownSlot] {
+            #expect(AdvisorText.judgedAt(advice(basis: basis)) == nil)
+        }
+    }
+
+    @Test func playersWithNoSlotAreNamed() {
+        #expect(AdvisorText.noSlotToJudge(["A", "B"]) == "No slot of the tactic to judge them at: A and B.")
+        #expect(AdvisorText.noSlotToJudge(["A"]) == "No slot of the tactic to judge him at: A.")
+        #expect(AdvisorText.noSlotToJudge([]) == nil)
+    }
+
+    @Test func theExplanationSaysWhatTheAdviceRestsOnAndWhatItCannotSee() {
+        let lines = AdvisorText.individualTrainingLines
+        #expect(lines.count == 5)
+        #expect(lines[0].contains("worth most to his rating"))
+        #expect(lines.contains { $0.contains("not measured") })
+        #expect(lines.contains { $0.contains("Out of Possession") && $0.contains("FM26") })
+        #expect(lines.last == "This app cannot read what is set in the game: check each player there.")
+    }
+}

@@ -140,7 +140,7 @@ public enum AdvisorText {
             + "match that takes bans."
     }
 
-    private static func nameList(_ names: [String]) -> String {
+    static func nameList(_ names: [String]) -> String {
         names.count <= 1 ? (names.first ?? "") : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
     }
 

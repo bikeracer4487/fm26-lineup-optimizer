@@ -37,7 +37,8 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        fitness from the day the squads were exported (--as-of) and printing a table of who starts where. A player
        Player Removal advises to release, sell or terminate (as advise works it out) is given no development favour.
        advise prints the advisors' reports for the --tactic tactic as of --as-of: the first and second elevens, depth
-       at each slot, who needs rest, who could retrain to cover thin slots, who to sell, loan out or release, and the
+       at each slot, who needs rest, who could retrain to cover thin slots, which focus and roles to set for each player
+       in individual training, who to sell, loan out or release, and the
        loan review; with --fixtures, a suggested importance beside each fixture's own; then, for each squad given,
        the mentoring groups suggested and the players left without one.
        advise also prints a Scouting part after Depth: the needs of the squad that stays, with players on loan to the club
@@ -428,11 +429,14 @@ do {
                     asOf: options.asOf!)
                 return (squad: imported.squad, result: Result { try Mentoring.report(request, parameters: parameters) })
             }
+            let individual = try IndividualTraining.report(
+                tactic: tactic, players: players, ownClub: ownClub, elevens: advisors.elevens, accepted: [],
+                catalog: catalog, training: try TrainingCatalog.fm27(), profile: profile, parameters: parameters)
             output = Report.render(header, advice: Report.Advice(
                 asOf: options.asOf!, profile: profile, intensity: options.settings.trainingIntensity, history: history,
                 elevens: advisors.elevens, depth: advisors.depth, rest: advisors.rest,
                 trends: fitnessReadings == nil ? nil : advisors.trends, training: advisors.training,
-                removal: advisors.removal, scouting: scouting, league: leagueLines, suggestions: suggestions, mentoring: mentoring),
+                individual: individual, removal: advisors.removal, scouting: scouting, league: leagueLines, suggestions: suggestions, mentoring: mentoring),
                 parameters: parameters)
         } else {
             // The paste is read as a first-team paste with the same grids; its players are judged, not added to the book.

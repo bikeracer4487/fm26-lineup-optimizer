@@ -1,0 +1,45 @@
+/// The individual training advice in words.
+extension AdvisorText {
+    /// The tab's passage: what the advice is, what it rests on and what the app cannot see.
+    public static let individualTrainingLines = [
+        "For each player: the focus and the two roles whose attributes are worth most to his rating at the slot named, above what an average attribute is worth to him.",
+        "A focus moves a player's growth toward its attributes and does not add to it (FM27, one tester's young players). That the attributes the game's training screen marks are the ones trained is not measured, and nor is how fast anything grows; age is not counted.",
+        "\"Playing position\" trains the role the tactic gives him.",
+        "The game marks no attributes for an Out of Possession role. The advice takes it to train the role's attributes, as Sports Interactive's FM26 guidance has it, and keeps to the roles of his position.",
+        "This app cannot read what is set in the game: check each player there.",
+    ]
+
+    /// The game's name for training the role the tactic gives the player.
+    public static let playingPosition = "Playing position"
+
+    /// "Wide Centre-Back", or "Playing position (Ball-Playing Centre-Back)" when the advised role is the tactic's own.
+    public static func ipRole(_ advice: IndividualTrainingAdvice) -> String {
+        advice.ipRoleIsTheTactics ? "\(playingPosition) (\(advice.ipRole.name))" : advice.ipRole.name
+    }
+
+    /// The advised Out of Possession role's name.
+    public static func oopRole(_ advice: IndividualTrainingAdvice) -> String { advice.oopRole.name }
+
+    /// "Worth most to him at left centre-back: Jumping Reach, Anticipation, Acceleration and Pace"; nil when no
+    /// attribute is worth more to him than his average.
+    public static func worthMost(_ advice: IndividualTrainingAdvice) -> String? {
+        guard !advice.worthMost.isEmpty else { return nil }
+        return "Worth most to him at \(PositionText.plain(advice.slot)): \(nameList(advice.worthMost.map(\.rawValue)))"
+    }
+
+    /// Why he is judged at his slot, when it is not his place in an eleven or his best own slot; nil otherwise.
+    public static func judgedAt(_ advice: IndividualTrainingAdvice) -> String? {
+        let slot = PositionText.plain(advice.slot)
+        switch advice.basis {
+        case .retraining: return "Judged at \(slot), the position he is learning."
+        case .noOwnSlot: return "The tactic has no slot at a position he plays: judged at \(slot), where he rates best."
+        case .firstEleven, .secondEleven, .ownSlot: return nil
+        }
+    }
+
+    /// "No slot of the tactic to judge them at: A and B."; nil for nobody.
+    public static func noSlotToJudge(_ names: [String]) -> String? {
+        guard !names.isEmpty else { return nil }
+        return "No slot of the tactic to judge \(names.count == 1 ? "him" : "them") at: \(nameList(names))."
+    }
+}
