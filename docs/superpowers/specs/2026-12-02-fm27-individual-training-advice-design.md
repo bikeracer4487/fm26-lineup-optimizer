@@ -51,11 +51,11 @@ For one player at one slot of the primary tactic:
 
 In this order:
 
-1. **A retraining he has accepted:** the slot of the tactic at that position where he rates best. The game sets the trained position through the In Possession role menu, so the two must agree.
+1. **A retraining he has accepted:** the slot of the tactic at that position where he rates best, a slot that has the position in possession before one that has it only out of possession. The game sets the trained position through the In Possession role menu, so the two must agree: where the tactic uses the position only out of possession, his In Possession roles are the learned position's and the row says to choose the role under that position (added after the review, section 11).
 2. **His place in the first eleven,** when it is one of his own slots (both position ratings 10 or more, `Depth.isOwnSlot`).
 3. **His place in the second eleven,** on the same condition.
 4. **His best-rated own slot.**
-5. **With no own slot in the tactic, the slot he rates best at** among those he is an option at; the row says the tactic has no slot at a position he plays.
+5. **With no own slot in the tactic, the slot he rates best at** among those he is an option at; the row says he is out of position at every slot.
 
 A player out on loan is left out: his club trains him. An injured player is kept.
 
@@ -94,3 +94,12 @@ The types' names, the row's layout within the screen's existing measures, and th
 - What an attribute costs in ability at each position is not used.
 - A role familiarity, if the game keeps one, is not modelled: the advised role is often not the one the tactic gives him.
 - The owner's wish to follow players' attributes over time under the chosen settings is not built. The app does not keep attribute histories.
+
+## 11. After the review
+
+One fresh reviewer read the whole change on 2 December 2026. It found the rule, its fixed order, the cache and the screen correct, and one fault, fixed the same day with tests that failed first:
+
+- **A retraining to a position the tactic uses only out of possession was ignored.** The retraining advisor can recommend such a position (a winger learning left midfield, where the left attacking midfielder defends). The tab judged the player at his old slot and advised a role of his old position, and following it in the game would have ended the retraining. He is now judged at the slot that defends at the learned position, his In Possession roles are that position's, and the row says under which position to choose the role.
+- **The sentence for a player with no own slot was not always true.** A player natural at a slot's In Possession position and rated under 10 at its Out of Possession position has no own slot, yet the tactic has his position. The sentence now says he is out of position at every slot.
+
+Left as they are, small and the owner's to change: the list in the plan's closing section.

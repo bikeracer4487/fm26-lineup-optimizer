@@ -121,6 +121,51 @@ import Testing
         #expect(other.slot == .AM_L && other.basis == .secondEleven)
     }
 
+    @Test func aRetrainingToAPositionTheTacticUsesOnlyOutOfPossessionDecidesTheSlotAndTheRoleMenu() throws {
+        // The left attacking midfielder defends at left midfield, which no slot has in possession.
+        let name = named(.D_L, "second")
+        let day = try #require(Day(iso: "2026-11-13"))
+        let accepted = [Retraining(player: PlannerFixture.id(.D_L, "second"), position: .midfielderLeft, acceptedOn: day)]
+        let his = try advice(try report(try squad(), accepted: accepted), name)
+        #expect(his.slot == .AM_L && his.basis == .retraining)
+        // The game sets the trained position through the In Possession role menu, so the role is one of left midfield's.
+        #expect(his.ipRolePosition == .midfielderLeft)
+        #expect(catalog.roles(phase: .inPossession, at: .midfielderLeft).contains { $0.name == his.ipRole.name })
+        #expect(!his.ipRoleIsTheTactics)
+        #expect(catalog.roles(phase: .outOfPossession, at: .midfielderLeft).contains { $0.name == his.oopRole.name })
+        // A position the tactic has in possession keeps that slot's own menu, tactic's role and all.
+        let back = [Retraining(player: PlannerFixture.id(.AM_L, "second"), position: .defenderLeft, acceptedOn: day)]
+        let learning = try advice(try report(try squad(), accepted: back), named(.AM_L, "second"))
+        #expect(learning.slot == .D_L && learning.ipRolePosition == .defenderLeft)
+        // And with no retraining the menu is the slot's own.
+        #expect(try advice(try report(try squad()), name).ipRolePosition == .defenderLeft)
+    }
+
+    @Test func theRoleWorthMostOfTheLearnedPositionIsChosen() throws {
+        let players = try squad()
+        let back = try #require(players.first { $0.name == named(.D_L, "second") })
+        let day = try #require(Day(iso: "2026-11-13"))
+        let his = try advice(try report(players, accepted: [Retraining(player: back.id, position: .midfielderLeft, acceptedOn: day)]), back.name)
+        let slot = try assignment(.AM_L)
+        let engine = RatingEngine(profile: profile, parameters: .fm27, configuration: .fm27)
+        let roles = catalog.roles(phase: .inPossession, at: .midfielderLeft)
+        var trainable = Set(training.focuses(forGoalkeeper: false).flatMap(\.attributes))
+        for role in roles + catalog.roles(phase: .outOfPossession, at: .midfielderLeft) { trainable.formUnion(training.marked(for: role)) }
+        let ordered = trainable.sorted { $0.rawValue < $1.rawValue }
+        let now = try engine.rating(for: back, in: slot).value
+        var worth: [Attribute: Double] = [:]
+        for attribute in ordered {
+            var raised = back
+            raised.attributes[attribute] = try #require(back.attributes[attribute]) + 1
+            worth[attribute] = try engine.rating(for: raised, in: slot).value - now
+        }
+        let mean = ordered.reduce(0.0) { $0 + worth[$1]! } / Double(ordered.count)
+        let best = try #require(roles.map { role in
+            training.marked(for: role).sorted { $0.rawValue < $1.rawValue }.reduce(0.0) { $0 + worth[$1]! - mean }
+        }.max())
+        #expect(abs(his.ipRole.worth - best) < 1e-9)
+    }
+
     @Test func aGoalkeeperIsJudgedInGoalAndNobodyElseIs() throws {
         let r = try report(try squad())
         for a in r.advice { #expect((a.slot == .GK) == a.name.hasPrefix("GK")) }

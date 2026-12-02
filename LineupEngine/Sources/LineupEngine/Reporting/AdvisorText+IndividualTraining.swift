@@ -27,12 +27,17 @@ extension AdvisorText {
         return "Worth most to him at \(PositionText.plain(advice.slot)): \(nameList(advice.worthMost.map(\.rawValue)))"
     }
 
-    /// Why he is judged at his slot, when it is not his place in an eleven or his best own slot; nil otherwise.
+    /// Why he is judged at his slot, when it is not his place in an eleven or his best own slot, and under which
+    /// position his In Possession role is chosen when that is not the slot's own; nil otherwise.
     public static func judgedAt(_ advice: IndividualTrainingAdvice) -> String? {
         let slot = PositionText.plain(advice.slot)
         switch advice.basis {
-        case .retraining: return "Judged at \(slot), the position he is learning."
-        case .noOwnSlot: return "The tactic has no slot at a position he plays: judged at \(slot), where he rates best."
+        case .retraining:
+            guard advice.ipRolePosition != advice.ipPosition else { return "Judged at \(slot), the position he is learning." }
+            let learning = PositionText.plain(advice.ipRolePosition)
+            return "Judged at \(slot), which defends at \(learning), the position he is learning: "
+                + "choose his In Possession role under \(learning)."
+        case .noOwnSlot: return "He is out of position at every slot of the tactic: judged at \(slot), where he rates best."
         case .firstEleven, .secondEleven, .ownSlot: return nil
         }
     }

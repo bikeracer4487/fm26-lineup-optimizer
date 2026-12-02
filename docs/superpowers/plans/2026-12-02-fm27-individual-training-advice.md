@@ -217,3 +217,28 @@
 - [ ] **Step 1: Write them.**
 - [ ] **Step 2: Run the engine suite, `tools/test_app.sh`, and the unoptimized app run in the background.**
 - [ ] **Step 3: Commit.**
+
+---
+
+## What changed during the build (2 December 2026)
+
+Built in one session by the plan's author, with one fresh review of the whole change at the end.
+
+- **The report also names players who are an option at no slot** (`withoutSlot`, with the sentence `AdvisorText.noSlotToJudge`). The plan's interface did not list it; a player dropped without a word would be a silent default. It cannot happen on the shipped lines.
+- **The tab's view went in with Task 4.** The screen's switch over the tabs is exhaustive, so the package does not build with a new tab and no view for it. Task 5 was left with the pictures and what they showed.
+- **The pictures found one fault:** the column labels pushed a narrow window wider than it is, because an `EmptyView` is no choice for `ViewThatFits`. A clear view of no height stands in.
+- **The tab was added to the scroll check's list,** which the plan had only asked to be run.
+- **The review found one fault, fixed with tests that failed first:** a retraining to a position the tactic uses only out of possession was ignored (the spec's section 11). The advice gained `ipPosition` and `ipRolePosition`, and the sentence for a player with no own slot was reworded.
+- **It was tried on a copy of the owner's saved squad** outside the repository: 57 players in three squads, no failure, nobody judged at an unusual slot. Nothing from it was kept.
+
+## Limits and small faults left
+
+The spec's section 10 lists what the advice does not model. From the review, small and left as they are:
+
+- Two accepted retrainings for one player: the earlier in the list wins without a word. The app cannot hold two.
+- The tactic's own role wins a tie only when the two worths are equal to the last bit. Two roles that differ only in attributes worth nothing could, at the edge, differ there.
+- A training file with focuses for outfield players and none for goalkeepers (or the reverse) is accepted, and would give rows with an empty focus. The bundled file has both.
+- The row's spoken text reads the slot as its token ("D L"), not in words.
+- The tests do not cover a retraining beating a place in the first eleven, the name-order tie between roles, or which focuses were offered (only which won).
+- The labels over the columns and each row choose their layout apart. They agree while a row's note fits in the settings' width, which the longest note seen does with room to spare.
+- Not looked at: the tall and empty pictures, and the running app.

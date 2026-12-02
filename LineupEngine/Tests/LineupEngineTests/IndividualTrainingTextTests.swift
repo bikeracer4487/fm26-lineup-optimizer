@@ -5,9 +5,11 @@ import Testing
 @Suite struct IndividualTrainingTextTests {
     func advice(slot: SlotID = .D_CL, basis: TrainingSlotBasis = .firstEleven, ipRole: String = "Wide Centre-Back",
                 ipIsTheTactics: Bool = false, oopRole: String = "Covering Centre-Back",
-                worthMost: [Attribute] = [.jumpingReach, .anticipation, .acceleration, .pace]) -> IndividualTrainingAdvice {
+                worthMost: [Attribute] = [.jumpingReach, .anticipation, .acceleration, .pace],
+                ipPosition: Position = .defenderLeft, ipRolePosition: Position? = nil) -> IndividualTrainingAdvice {
         IndividualTrainingAdvice(
             player: PlayerID(key: "a"), name: "A Player", age: 22, squad: .firstTeam, slot: slot, basis: basis,
+            ipPosition: ipPosition, ipRolePosition: ipRolePosition ?? ipPosition,
             focus: TrainingOption(name: "Quickness", attributes: [.acceleration, .pace], worth: 1.5),
             ipRole: TrainingOption(name: ipRole, attributes: [.heading], worth: 2), ipRoleIsTheTactics: ipIsTheTactics,
             oopRole: TrainingOption(name: oopRole, attributes: [.marking], worth: 1), oopRoleIsTheTactics: false,
@@ -38,7 +40,12 @@ import Testing
         #expect(AdvisorText.judgedAt(advice(slot: .D_L, basis: .retraining))
             == "Judged at left back, the position he is learning.")
         #expect(AdvisorText.judgedAt(advice(slot: .D_L, basis: .noOwnSlot))
-            == "The tactic has no slot at a position he plays: judged at left back, where he rates best.")
+            == "He is out of position at every slot of the tactic: judged at left back, where he rates best.")
+        // A position the tactic uses only out of possession: the role menu is the learned position's.
+        #expect(AdvisorText.judgedAt(advice(slot: .AM_L, basis: .retraining, ipPosition: .attackingMidLeft,
+                                            ipRolePosition: .midfielderLeft))
+            == "Judged at left attacking midfield, which defends at left midfield, the position he is learning: "
+            + "choose his In Possession role under left midfield.")
         for basis in [TrainingSlotBasis.firstEleven, .secondEleven, .ownSlot] {
             #expect(AdvisorText.judgedAt(advice(basis: basis)) == nil)
         }
