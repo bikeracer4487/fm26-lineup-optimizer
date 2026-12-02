@@ -230,7 +230,9 @@ import LineupEngine
             }
         }
         #expect(model.depthTokens(before.depth).map(\.slot) == before.depth.slots.map(\.slot))
-        #expect(model.depthTokens(before.depth).filter(\.isThin).map(\.slot) == before.depth.thin)
+        // The tokens are in the tactic's order and the engine's list of thin slots in order of need.
+        #expect(Set(model.depthTokens(before.depth).filter(\.isThin).map(\.slot)) == Set(before.depth.thin))
+        #expect(model.depthTokens(before.depth).filter(\.isThin).count == before.depth.thin.count)
 
         // Rest and Player Removal: a row for every piece of the engine's advice, in its order.
         #expect(model.restRows(before).map(\.id) == before.rest.map(\.player))

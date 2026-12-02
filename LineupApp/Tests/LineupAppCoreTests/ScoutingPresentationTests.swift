@@ -12,13 +12,14 @@ import LineupEngine
                                    squad: .firstTeam)
     }
 
-    /// The engine's judgement of `players` against the model's needs for the primary tactic.
-    private func judged(_ players: [Player], in model: AppModel) throws -> CandidatesReport {
+    /// The engine's judgement of `players` against the model's needs for the primary tactic. `optionLineAtTen` judges
+    /// them with an outfield player an option only from a position rating of 10 (`withTheOptionLineAtTen`).
+    private func judged(_ players: [Player], in model: AppModel, optionLineAtTen: Bool = false) throws -> CandidatesReport {
         let needs = try ScoutingSetup.needs(model)
         let tactic = try #require(model.primaryTactic).tactic
         return try Scouting.candidates(pasted: players, held: model.squad.book.allPlayers, ownClub: model.ownClub,
                                        tactic: tactic, needs: needs, catalog: model.catalog, profile: model.profile,
-                                       parameters: model.planParameters)
+                                       parameters: optionLineAtTen ? model.planParameters.withTheOptionLineAtTen : model.planParameters)
     }
 
     /// Every candidate's row, those behind a group's line among them.
@@ -239,7 +240,7 @@ import LineupEngine
         player.familiarity[assignment.ipPosition] = 20
         player.familiarity[assignment.oopPosition] = 20
         player.attributes = player.attributes.mapValues { _ in 20 }
-        let report = try judged([player], in: t.model)
+        let report = try judged([player], in: t.model, optionLineAtTen: true)
         #expect(report.candidates.map(\.part) == [.wouldStartElsewhere])
         let sheet = ScoutingPresentation.candidatesSheet(report, order: .today, pasted: 1, money: .weeklyPounds)
         #expect(sheet.groups.map(\.heading) == [AdvisorText.groupHeading(slot: assignment.slot)])
@@ -261,7 +262,7 @@ import LineupEngine
         let t = try ScoutingSetup.ready()
         var players = try pasted().players
         for position in players[0].familiarity.keys { players[0].familiarity[position] = 1 }
-        let report = try judged(players, in: t.model)
+        let report = try judged(players, in: t.model, optionLineAtTen: true)
         let sheet = ScoutingPresentation.candidatesSheet(report, order: .today, pasted: players.count, money: .weeklyPounds)
         let row = try #require(rows(sheet).first { $0.id == players[0].id })
         #expect(row.todayLines == [AdvisorText.playsNoSlot])
@@ -326,7 +327,7 @@ import LineupEngine
         var players = try pasted().players
         // He can play no slot, so he is in the rest.
         for position in players[0].familiarity.keys { players[0].familiarity[position] = 1 }
-        let report = try judged(players, in: t.model)
+        let report = try judged(players, in: t.model, optionLineAtTen: true)
         let groups = report.groups(orderedBy: .today)
         let sheet = ScoutingPresentation.candidatesSheet(report, order: .today, pasted: players.count, money: .weeklyPounds)
         for (row, group) in zip(sheet.groups, groups) { #expect(row.isRest == (group.part == .rest)) }
@@ -389,7 +390,7 @@ import LineupEngine
         let t = try ScoutingSetup.ready()
         var players = try pasted().players
         for position in players[0].familiarity.keys { players[0].familiarity[position] = 1 }
-        let report = try judged(players, in: t.model)
+        let report = try judged(players, in: t.model, optionLineAtTen: true)
         let sheet = ScoutingPresentation.candidatesSheet(report, order: .today, pasted: players.count, money: .weeklyPounds)
         // He plays no slot: one line today and a caution, which a closed row in the rest shows, so there is nothing
         // to open.

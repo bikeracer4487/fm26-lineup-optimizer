@@ -82,7 +82,7 @@ import Testing
     @Test func aRowUnderWayHasHisNameThePositionTheDayAndTheTrack() throws {
         let choice = RetrainingChoice(player: alice, position: .defenderLeft)
         let retraining = Retraining(player: alice, position: .defenderLeft, acceptedOn: today.adding(days: -28))
-        let observations = [observation(-28, 8), observation(-14, 10), observation(0, 12)]
+        let observations = [observation(-28, 4), observation(-14, 6), observation(0, 8)]
         let state = TrainingState(accepted: [retraining], observations: [choice: observations],
                                   names: [alice: "Old Name"])
         let row = try #require(TrainingPresentation.underWay(state, inSquads: [alice: "Alice Archer"],
@@ -91,11 +91,11 @@ import Testing
         #expect(row.name == "Alice Archer")   // the squad's name before the one saved
         #expect(row.positionText == "Learning left back")
         #expect(row.acceptedText == "Accepted on 16 Oct")
-        #expect(row.track == RetrainingTrack(start: 8, latest: 12, solid: parameters.depthSolidFamiliarity.value))
-        #expect(row.track?.solid == 15)
+        #expect(row.track == RetrainingTrack(start: 4, latest: 8, solid: parameters.depthSolidFamiliarity.value))
+        #expect(row.track?.solid == 10)
         let progress = RetrainingTracker.progress(of: retraining, observations: observations, parameters: parameters)
         #expect(row.progressText == AdvisorText.progress(progress, toward: .defenderLeft, parameters: parameters))
-        #expect(row.progressText == "Familiarity at left back 8 to 12 in 4 weeks: about 1.0 a week, 3 weeks to solid")
+        #expect(row.progressText == "Familiarity at left back 4 to 8 in 4 weeks: about 1.0 a week, 2 weeks to solid")
         #expect(row.departedStamp == nil)
     }
 
@@ -111,7 +111,7 @@ import Testing
     @Test func aRowWithNoObservationHasAnEmptyTrackAndTheEnginesSentence() throws {
         let state = TrainingState(accepted: [Retraining(player: alice, position: .striker, acceptedOn: today)])
         let row = try #require(TrainingPresentation.underWay(state, inSquads: [alice: "A"], parameters: parameters).first)
-        #expect(row.track == RetrainingTrack(start: nil, latest: nil, solid: 15))
+        #expect(row.track == RetrainingTrack(start: nil, latest: nil, solid: 10))
         #expect(row.progressText == "No familiarity recorded yet: it is read at each import")
     }
 
@@ -141,7 +141,7 @@ import Testing
         let state = TrainingState(accepted: [Retraining(player: alice, position: .defenderLeft, acceptedOn: today)],
                                   observations: [choice: [observation(0, 8)]])
         let row = try #require(TrainingPresentation.underWay(state, inSquads: [alice: "Alice"], parameters: parameters).first)
-        #expect(row.spokenText == "Alice, Learning left back, Accepted on 13 Nov, Started at 8, Now 8, Solid at 15, "
+        #expect(row.spokenText == "Alice, Learning left back, Accepted on 13 Nov, Started at 8, Now 8, Solid at 10, "
                 + "Familiarity at left back 8 so far: too early to tell")
     }
 
@@ -199,12 +199,12 @@ import Testing
                                                   player: back, parameters: parameters)
         #expect(progress.state == .behind)
         #expect(row.progressText == AdvisorText.progress(progress, toward: .defenderLeft, parameters: parameters))
-        #expect(row.progressText == "Familiarity at left back 1 to 4 in 21 weeks: about 0.1 a week, 78 weeks to solid. That is "
+        #expect(row.progressText == "Familiarity at left back 1 to 4 in 21 weeks: about 0.1 a week, 43 weeks to solid. That is "
                 + "well behind the estimate of about 21 weeks in all: check in the game that he is training there")
         #expect(row.progressIsCaution)
         // Without the player there is no estimate: the same figures are shown as plain progress.
         let plain = try #require(TrainingPresentation.underWay(state, inSquads: [alice: back.name], parameters: parameters).first)
-        #expect(plain.progressText == "Familiarity at left back 1 to 4 in 21 weeks: about 0.1 a week, 78 weeks to solid")
+        #expect(plain.progressText == "Familiarity at left back 1 to 4 in 21 weeks: about 0.1 a week, 43 weeks to solid")
         #expect(!plain.progressIsCaution)
     }
 
@@ -405,7 +405,7 @@ import Testing
         #expect(row.positionText == card.headline.replacingOccurrences(of: "Learn ", with: "Learning "))
         #expect(row.acceptedText == "Accepted on 13 Nov")
         let familiarity = try #require(card.familiarityText.split(separator: " ").first.flatMap { Int($0) })
-        #expect(row.track == RetrainingTrack(start: familiarity, latest: familiarity, solid: 15))
+        #expect(row.track == RetrainingTrack(start: familiarity, latest: familiarity, solid: 10))
         #expect(row.departedStamp == nil)
 
         // Stop forgets it, and he is offered again.

@@ -276,7 +276,13 @@ import LineupEngine
         var players = paste.players
         for position in players[0].familiarity.keys { players[0].familiarity[position] = 1 }
         t.model.hold(ScoutingPaste(players: players, money: paste.money))
-        let row = try #require(rows(try sheet(t)).first { $0.id == players[0].id })
+        // On the shipped line he would be an option at every outfield slot: he is judged with the line at 10.
+        let report = try Scouting.candidates(
+            pasted: players, held: t.model.squad.book.allPlayers, ownClub: t.model.ownClub,
+            tactic: try #require(t.model.primaryTactic).tactic, needs: try ScoutingSetup.needs(t.model), catalog: t.model.catalog,
+            profile: t.model.profile, parameters: t.model.planParameters.withTheOptionLineAtTen)
+        let judged = try #require(t.model.candidatesSheet(report, order: .today))
+        let row = try #require(rows(judged).first { $0.id == players[0].id })
         #expect(row.todayLines == [AdvisorText.playsNoSlot])
         #expect(row.wageLines.isEmpty && row.wageCaution == nil)
     }

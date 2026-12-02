@@ -714,17 +714,20 @@ public enum SampleData {
     /// day are in their last six months and those that end on 30 June 2029 in their last year.
     static let contractsDate = Day(year: 2028, month: 6, day: 30)!
 
-    /// The second-eleven player the contracts sample makes out of contract.
+    /// The player the contracts sample makes out of contract (second choice at right back until 2 December 2026, first choice since).
     public static let contractsOutOfContractName = "Iestyn Hughes"
     /// The player the contracts sample is not renewing, one the tool recommends (Sammy Henia-Kamau until a young player's reach stopped at a ceiling, Zack Clarke
-    /// until the four-tactic profile became the standard rating, which stopped recommending him, and Sammy Henia-Kamau again after it).
-    public static let contractsDismissedName = "Sammy Henia-Kamau"
+    /// until the four-tactic profile became the standard rating, which stopped recommending him, Sammy Henia-Kamau again after it, and Laolu
+    /// Omobolaji since a position rating costs what the lab measured, 2 December 2026, which stopped recommending Henia-Kamau). He is young, so
+    /// his row carries the lines about his tier.
+    public static let contractsDismissedName = "Laolu Omobolaji"
     /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway".
     public static let contractsWantedName = "Dejan Tetek"
     /// The player out on loan whom the contracts sample keeps a recommended row for, as the capture had him until the
-    /// four-tactic profile became the standard rating: his `contractsLoanedRaised` attributes are raised by `contractsLoanedRaise`.
+    /// four-tactic profile became the standard rating: his `contractsLoanedRaised` attributes are raised by `contractsLoanedRaise`
+    /// (Pace alone until 2 December 2026, when the first eleven's average rose and Acceleration was added).
     public static let contractsLoanedName = "Darnell Johnson"
-    static let contractsLoanedRaised: [Attribute] = [.pace]
+    static let contractsLoanedRaised: [Attribute] = [.pace, .acceleration]
     static let contractsLoanedRaise = 2
     /// The player the contracts sample types an agent's figure for, one the tool recommends.
     public static let contractsFigureName = "Evan Humphries"

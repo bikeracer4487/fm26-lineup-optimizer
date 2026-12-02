@@ -329,12 +329,21 @@ import Testing
         settings.conditionFloor = nil
         model.update(settings)
 
-        // The next fixture counts the confirmed match: a run of starts is longer than with that match gone.
+        // The next fixture counts the confirmed match: its starters come to it less fresh than with that match gone.
+        // (Until 2 December 2026 this read the run of starts on a pick's reasons; with a place out of position costing
+        // little, none of the confirmed starters is picked again on a run in the sample.)
         let without = try sample()
         without.deleteFixture(ids[0])
-        let counted = runs(lineup(plan(model, ids[1])))
-        let uncounted = runs(lineup(plan(without, ids[1])))
-        #expect(counted.contains { player, run in record.lineup.starters.values.contains(player) && run > uncounted[player] ?? 0 })
+        func fitness(_ plan: FixturePlan?) -> [PlayerID: ProjectedFitness] {
+            guard case .planned(_, let fitness)? = plan?.body else { return [:] }
+            return fitness
+        }
+        let counted = fitness(plan(model, ids[1])), uncounted = fitness(plan(without, ids[1]))
+        #expect(!counted.isEmpty && !uncounted.isEmpty)
+        #expect(record.lineup.starters.values.contains { player in
+            guard let with = counted[player], let gone = uncounted[player] else { return false }
+            return with.condition < gone.condition && with.daysSinceMatch != nil
+        })
     }
 
     @Test func confirmingWritesTheHistoryAndOnlyAPlannedLineupCanBeConfirmed() throws {
