@@ -50,8 +50,9 @@ Design and plans (`docs/superpowers/`), in the order built:
 - The four-tactic rating profile made the standard (30 November 2026, Part 1 of `specs/2026-11-30-fm27-forum-research-changes-design.md`): `docs/notes/history.md`
 - Changes from the forum research (built on 30 November 2026, Tasks 1 to 18; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-forum-research-changes.md`, `specs/2026-11-30-fm27-forum-research-changes-design.md`
 - Clean-up (run on 1 December 2026, Tasks 1 to 7; the plan's closing sections list what changed and what is left): `plans/2026-11-30-fm27-clean-up.md`
-- One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12, built: the next line) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md`, which the lab ran the same day as its Study 35 (its finding is provisional until the swap check is written up, and nothing from it is built or decided). Three more studies are designed and not yet run: `specs/2026-12-01-fm27-jadedness-and-sharpness-together-lab-study-design.md`, `specs/2026-12-01-fm27-condition-at-full-time-lab-study-design.md` and `specs/2026-12-01-fm27-real-swap-lab-study-design.md`; what the lab found later and what these would add is under "The lab's later findings" in `docs/notes/proposed-changes-from-research.md`
+- One player's condition and sharpness, measured with FM27 Match Lab (`~/Github/Fm-Match-Lab`, a separate clone this project may read): `specs/2026-11-30-fm27-condition-sharpness-lab-study-design.md`. The owner ran it and two more studies (jadedness, position familiarity) on 1 December 2026. The lab writes each finding for this app in its `docs/app-findings/`; what they would change is P11 to P13 in `docs/notes/proposed-changes-from-research.md`. The owner's decision of 1 December 2026: build condition, sharpness and jadedness (P11, P12, built: the next line) before the clean-up, and hold familiarity (P13) for a further lab study, designed in `specs/2026-12-01-fm27-position-familiarity-neighbours-lab-study-design.md`, which the lab ran the same day as its Study 35 (its finding is final, and nothing from it is built or decided). Three more studies were designed the same day: `specs/2026-12-01-fm27-jadedness-and-sharpness-together-lab-study-design.md` (run as the lab's Study 34 and built: the line after next), `specs/2026-12-01-fm27-condition-at-full-time-lab-study-design.md` (the lab's Study 36) and `specs/2026-12-01-fm27-real-swap-lab-study-design.md` (its Study 37); neither of the last two had finished when this was written. What the lab found later and what these add is under "The lab's later findings" in `docs/notes/proposed-changes-from-research.md`
 - Condition, sharpness and jadedness from the lab's measured costs (designed, built and installed on 1 December 2026, Tasks 1 to 7; the owner saw the comparison on the captured squad and his own before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-lab-fitness-costs.md`, `specs/2026-12-01-fm27-lab-fitness-costs-design.md`
+- Jadedness as lost sharpness (designed and built on 1 December 2026, Tasks 1 to 5; it replaced the jadedness part of the line above; the plan's closing sections list what changed and what is left): `plans/2026-12-01-fm27-jadedness-as-lost-sharpness.md`, `specs/2026-12-01-fm27-jadedness-as-lost-sharpness-design.md`
 
 ## The engine: `LineupEngine/`
 
@@ -61,7 +62,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,050 tests and takes about a minute and a half.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,063 tests and takes about a minute and a half.
 
 Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most):
 
@@ -132,7 +133,7 @@ Build and test it with:
     tools/test_app.sh                           # from the repository root: every test, in about 50 seconds
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,218 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,219 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 
