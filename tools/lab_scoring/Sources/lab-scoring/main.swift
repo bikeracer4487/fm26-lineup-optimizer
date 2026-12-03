@@ -1,12 +1,19 @@
 import Foundation
 import LineupEngine
 
-// Rates every player of a FM27 Match Lab study's squads in every slot of his match with the app's rating profiles,
-// and writes the pieces (the position score at each position, the role score at each slot, the weaker foot's curve
-// value, the slot rating as it is and with every attribute one lower), so that `fit.py` can rebuild the rating of any
-// configuration the lab replayed and set it against the result.
+// Sets the app's rating against a FM27 Match Lab study. Two studies, two commands.
 //
-//     swift run -q lab-scoring <the lab's runs/<study>/squads.json> <pieces.json, outside the repository>
+// Study 38 (any squad member in any slot): rates every player of the lab's squads in every slot of his match with the
+// app's rating profiles, and writes the pieces (the position score at each position, the role score at each slot, the
+// weaker foot's curve value, the slot rating as it is and with every attribute one lower), so that `fit.py` can
+// rebuild the rating of any configuration the lab replayed and set it against the result. `study38` may be left out.
+//
+//     swift run -q lab-scoring [study38] <the lab's runs/study38-any-slot/squads.json> <pieces.json, outside the repository>
+//
+// Study 40 (attribute values in the saved tactic): see `Study40.swift`. Read its output with `fit40.py`, `cells40.py`
+// and `worth40.py`.
+//
+//     swift run -c release -q lab-scoring study40 <the lab's runs/study40-tactic-values> <an output folder outside the repository>
 //
 // The lab's files hold its saves' players and are private to the lab: nothing read here is written into this
 // repository, and the output goes where the second argument says.
@@ -49,6 +56,10 @@ let labAttribute: [String: Attribute] = [
     "Aggression": .aggression, "Agility": .agility, "ImportantMatches": .importantMatches,
     "InjuryProneness": .injuryProneness, "Versatility": .versatility, "NaturalFitness": .naturalFitness,
     "Determination": .determination, "Composure": .composure, "Concentration": .concentration,
+    // Study 40's files name the personality attributes too.
+    "Adaptability": .adaptability, "Ambition": .ambition, "Loyalty": .loyalty, "Pressure": .pressure,
+    "Professionalism": .professionalism, "Sportsmanship": .sportsmanship, "Temperament": .temperament,
+    "Controversy": .controversy,
 ]
 /// The lab's file has no personality attributes; the standard profile weighs Pressure. Everyone gets 10.
 let absent: [Attribute] = [.adaptability, .ambition, .controversy, .loyalty, .pressure, .professionalism, .sportsmanship, .temperament]
@@ -64,13 +75,23 @@ func curveValue(_ curve: [CurvePoint], at x: Double) -> Double {
     return last.factor
 }
 
-let arguments = CommandLine.arguments
-let squads = try JSONDecoder().decode(Squads.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1])))
+var arguments = CommandLine.arguments
 let catalog = try RoleCatalog.fm27()
 let parameters = EngineParameters.fm27
 let standard = try RatingProfile.standard(), carried = try RatingProfile.carriedOver()
 let profiles: [(String, RatingProfile)] = [("std", standard), ("carried", carried)]
 var fallbacks = Set<String>()
+
+if arguments.count == 4, arguments[1] == "study40" {
+    try runStudy40(lab: arguments[2], out: arguments[3])
+    exit(0)
+}
+if arguments.count == 4, arguments[1] == "study38" { arguments.remove(at: 1) }
+guard arguments.count == 3 else {
+    print("usage: lab-scoring [study38] <squads.json> <pieces.json>   or   lab-scoring study40 <the lab's run folder> <output folder>")
+    exit(2)
+}
+let squads = try JSONDecoder().decode(Squads.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1])))
 
 @MainActor func role(_ name: String, _ phase: Phase, _ position: Position) throws -> Role {
     let fixed = name.replacingOccurrences(of: "Box-to-Box", with: "Box-To-Box")
