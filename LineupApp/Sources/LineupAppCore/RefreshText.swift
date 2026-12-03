@@ -101,9 +101,11 @@ public enum RefreshText {
         "The match against \(opponent) is open for editing, so their squad was not fetched. Close it and refresh again."
     }
 
-    /// No competition tab in FMRTE showed the club's table; the setting is where the owner can name it.
-    public static let noLeagueTab = "No FMRTE tab shows the league table with your club in it, so it was not fetched. "
-        + "Open the league in FMRTE, or name its tab in Settings, and refresh again."
+    /// No open competition tab shows a table with the club in it; the setting is where the owner can name the tab.
+    public static func noLeagueTab(club: String) -> String {
+        "No open FMRTE tab shows a league table with \(club) in it, so the league table was not fetched. "
+            + "Open the league in FMRTE, or name its tab in Settings."
+    }
 
     /// The clipboard did not change after the keystrokes.
     public static func copyNeverArrived(_ part: RefreshPart, opponent: String?) -> String {

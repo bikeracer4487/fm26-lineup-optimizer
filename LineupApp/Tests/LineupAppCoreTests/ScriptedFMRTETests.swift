@@ -15,9 +15,29 @@ import LineupEngine
         #expect(fmrte.pressRefresh())
         #expect(fmrte.selectSquadRow("\(SampleData.clubName) U21"))
         #expect(fmrte.copyGrid() == (try Captures.u21))
-        #expect(fmrte.copiesWithoutRefresh == 1)
-        #expect(fmrte.pressRefresh())
         #expect(fmrte.copiesWithoutRefresh == 0)
+    }
+
+    @Test func aCopyWithNoRefreshIsRecordedAndStaysRecorded() throws {
+        let fmrte = try sample()
+        #expect(fmrte.selectTab(at: 0))
+        #expect(fmrte.selectSection("Squads"))
+        #expect(fmrte.copyGrid() != nil)
+        #expect(fmrte.copiesWithoutRefresh == 1)
+        #expect(fmrte.selectTab(at: 1))
+        #expect(fmrte.copiesWithoutRefresh == 1)
+        #expect(fmrte.tabSelections == [0, 1])
+    }
+
+    @Test func restoringWithoutKeepingDoesNothing() throws {
+        let fmrte = try sample()
+        #expect(!fmrte.restoreClipboard())
+        #expect(!fmrte.clipboardRestored)
+    }
+
+    @Test func theLeagueNotFoundSentenceNamesTheClub() {
+        #expect(RefreshText.noLeagueTab(club: "Oxford City")
+                == "No open FMRTE tab shows a league table with Oxford City in it, so the league table was not fetched. Open the league in FMRTE, or name its tab in Settings.")
     }
 
     @Test func refreshResetsTheRow() throws {
@@ -129,7 +149,33 @@ import LineupEngine
         let id = t.model.addFixture(date: TestModel.today.adding(days: 1), opponent: "Opponent A", importance: .medium)
         let stored = try #require(t.model.fixtures.first { $0.id == id })
         var draft = t.model.fixtureDraft(for: stored)
-        t.model.readOpponentSquad(text: copy, config: try Captures.firstTeamWithIDGrids, into: &draft)
+        t.model.readOpponentSquad(text: copy, config: try ScriptedFMRTE.sampleConfig(repositoryRoot: Captures.repositoryRoot), into: &draft)
+        #expect(draft.pasteProblem == nil, "\(draft.pasteProblem ?? "")")
+        #expect(draft.opponentReading != nil)
+    }
+
+    /// One settings file reads every copy the sample's FMRTE gives, as a real refresh has FMRTE's one file.
+    @MainActor @Test func oneSettingsFileReadsAllFiveSampleCopies() throws {
+        let t = try TestModel()
+        let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: Captures.repositoryRoot)
+        let fmrte = try sample()
+        func copy(tab: Int, row: String?) throws -> String {
+            #expect(fmrte.selectTab(at: tab))
+            if let row {
+                #expect(fmrte.selectSection("Squads"))
+                #expect(fmrte.selectSquadRow(row))
+            }
+            return try #require(fmrte.copyGrid())
+        }
+        let club = SampleData.clubName
+        for (squad, row) in [(Squad.firstTeam, club), (.u21, "\(club) U21"), (.u18, "\(club) U18")] {
+            let outcome = t.model.importSquad(text: try copy(tab: 0, row: row), config: config, as: squad, replanning: false)
+            if case .failed(_, let reason) = outcome { Issue.record("\(squad): \(reason)") }
+        }
+        #expect(t.model.readLeagueTable(text: try copy(tab: 1, row: nil), config: config) == nil)
+        let id = t.model.addFixture(date: TestModel.today.adding(days: 1), opponent: "Opponent A", importance: .medium)
+        var draft = t.model.fixtureDraft(for: try #require(t.model.fixtures.first { $0.id == id }))
+        t.model.readOpponentSquad(text: try copy(tab: 2, row: "Opponent A"), config: config, into: &draft)
         #expect(draft.pasteProblem == nil, "\(draft.pasteProblem ?? "")")
         #expect(draft.opponentReading != nil)
     }

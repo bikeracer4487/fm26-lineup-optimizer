@@ -22,6 +22,9 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
         var selectedRow: String?
         var totalCopies = 0
         var copiesWithoutRefresh = 0
+        var refreshedSinceTabSelected = false
+        var tabSelections: [Int] = []
+        var clipboardWasKept = false
         var refreshPresses = 0
         var clipboardKept = false
         var clipboardRestored = false
@@ -70,8 +73,10 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
 
     /// Reset to the first squad by every `pressRefresh`, as FMRTE may.
     var selectedRow: String? { state.withLock { $0.selectedRow } }
-    /// Copies with no refresh since the tab was selected.
+    /// Copies made with no refresh since their tab was selected, over the whole run; never reset.
     var copiesWithoutRefresh: Int { state.withLock { $0.copiesWithoutRefresh } }
+    /// Every `selectTab` index, in order.
+    var tabSelections: [Int] { state.withLock { $0.tabSelections } }
     var refreshPresses: Int { state.withLock { $0.refreshPresses } }
     var clipboardKept: Bool { state.withLock { $0.clipboardKept } }
     var clipboardRestored: Bool { state.withLock { $0.clipboardRestored } }
@@ -96,7 +101,8 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
         state.withLock { state in
             guard !state.windowGone, state.tabs.indices.contains(index) else { return false }
             state.selected = index
-            state.copiesWithoutRefresh = 0
+            state.refreshedSinceTabSelected = false
+            state.tabSelections.append(index)
             state.selectedRow = state.firstRow
             return true
         }
@@ -141,7 +147,7 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
         state.withLock { state in
             guard !state.windowGone else { return false }
             state.refreshPresses += 1
-            state.copiesWithoutRefresh = 0
+            state.refreshedSinceTabSelected = true
             state.selectedRow = state.firstRow
             return true
         }
@@ -160,7 +166,7 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
                 key = "standings"; text = standings
             }
             state.totalCopies += 1
-            state.copiesWithoutRefresh += 1
+            if !state.refreshedSinceTabSelected { state.copiesWithoutRefresh += 1 }
             if let close = state.closeTab, state.totalCopies >= close.afterCopies,
                let index = state.tabs.firstIndex(where: { $0.name == close.named }) {
                 state.tabs.remove(at: index)
@@ -174,12 +180,12 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
     }
 
     func keepClipboard() {
-        state.withLock { $0.clipboardKept = true }
+        state.withLock { $0.clipboardKept = true; $0.clipboardWasKept = true }
     }
 
     func restoreClipboard() -> Bool {
         state.withLock { state in
-            guard !state.ownerCopiesDuringRun else { return false }
+            guard state.clipboardWasKept, !state.ownerCopiesDuringRun else { return false }
             state.clipboardRestored = true
             return true
         }
@@ -189,8 +195,19 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
 extension ScriptedFMRTE {
     /// The sample's FMRTE, built from the engine's captures: a club tab for the sample's club with its first team, U21
     /// and U18 squads, a "Sky Bet League One" competition tab with the league capture, and two tabs of the club the
-    /// sample's first fixture is against, each with that club's squad: the first-team capture taken with the Id column, under its name, so its men are not the owner's (the U18
+    /// sample's first fixture is against, each with that club's squad: the first-team capture under its name, each man's name suffixed so he is not the owner's (the U18
     /// is the U21 capture cut to its last two players, as there is no U18 capture).
+    /// FMRTE's one settings file for the sample: the capture holding the first team's and the league table's layouts.
+    /// The squads' and the opponent's copies share the first team's columns.
+    static func sampleConfig(repositoryRoot: URL) throws -> Data {
+        let url = repositoryRoot.appendingPathComponent(
+            "LineupEngine/Tests/LineupEngineTests/Fixtures/captures/first-team-and-league.grids.json")
+        guard let data = FileManager.default.contents(atPath: url.path) else {
+            throw SampleDataError(description: "The sample file \(url.path) could not be read.")
+        }
+        return data
+    }
+
     static func sample(repositoryRoot: URL) throws -> ScriptedFMRTE {
         func capture(_ name: String) throws -> String {
             let url = repositoryRoot.appendingPathComponent("LineupEngine/Tests/LineupEngineTests/Fixtures/captures")
@@ -218,7 +235,12 @@ extension ScriptedFMRTE {
                           squads: [(club, firstTeam), ("\(club) U21", u21), ("\(club) U18", u18)], standings: nil)
         let league = Tab(name: "Sky Bet League One", sections: ["Information", "Stages / Fixtures"], section: "Information",
                          squads: [], standings: try capture("league-table.tsv"))
-        let theirs = try capture("first-team-with-id.tsv").replacingOccurrences(of: club, with: opponent)
+        let theirs = firstTeam.replacingOccurrences(of: club, with: opponent).components(separatedBy: "\r\n").map { line in
+            // The name is the third field; a suffix makes each man another player than the owner's.
+            var fields = line.components(separatedBy: "\t")
+            if fields.count > 2, fields[2].hasSuffix("\"") { fields[2] = String(fields[2].dropLast()) + " Jr\"" }
+            return fields.joined(separator: "\t")
+        }.joined(separator: "\r\n")
         let opponentTab = Tab(name: opponent, sections: clubSections, section: "Information",
                               squads: [(opponent, theirs)], standings: nil)
         return ScriptedFMRTE(tabs: [clubTab, league, opponentTab, opponentTab], selected: 0)
