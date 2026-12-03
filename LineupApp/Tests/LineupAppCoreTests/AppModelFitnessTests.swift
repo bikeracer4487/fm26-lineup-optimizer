@@ -250,6 +250,8 @@ import LineupEngine
         moveDate(t.model, to: today.adding(days: 7))
         try t.importU21()
         let model = try firstTeam(fixturesAfter: [10, 13], t)
+        // Players for Rest to list: nobody on the captured squads is below the floor of 70% as captured.
+        model.tireTheU21()
         guard case .ready(let report) = model.adviceState else {
             Issue.record("expected ready advice, got \(model.adviceState)"); return
         }

@@ -88,7 +88,9 @@
 //                                              sample list ("rest-tall-…"), and with two players' jadedness
 //                                              raised so a holiday and a rest over the limit show
 //                                              ("rest-levels-…"), that also in the smallest window
-//                                              ("rest-levels-small-…"). With six weeks of sample readings it
+//                                              ("rest-levels-small-…") and tall enough for its players short
+//                                              of condition, one of them prone to injury ("rest-levels-tall-…",
+//                                              "rest-levels-small-tall-…"). With six weeks of sample readings it
 //                                              is drawn with the first team's drift falling ("rest-trend-…",
 //                                              also in the smallest window, "rest-trend-small-…", and tall
 //                                              enough for the regulars and the foot, "rest-trend-tall-…"), with it
@@ -612,6 +614,13 @@ let narrowWindow = CGSize(width: 800, height: 700)
     try ScreenPictures.write(model: jaded, to: directory, size: size, variant: "levels", screens: [.rest])
     try ScreenPictures.write(model: jaded, to: directory, size: Theme.Layout.minimumWindow, variant: "levels-small",
                              screens: [.rest])
+    // Tall enough to reach the U21 players short of condition, the one prone to injury with his own floor among them,
+    // at the default width and the smallest.
+    try ScreenPictures.write(model: jaded, to: directory, size: CGSize(width: size.width, height: size.height * 3),
+                             variant: "levels-tall", screens: [.rest])
+    try ScreenPictures.write(model: jaded, to: directory,
+                             size: CGSize(width: Theme.Layout.minimumWindow.width, height: Theme.Layout.minimumWindow.height * 5),
+                             variant: "levels-small-tall", screens: [.rest])
     // The trends measured from six weeks of readings, falling and rising; and with two readings each, measuring nothing.
     let falling = sampleModel(root, .fallingTrends)
     try ScreenPictures.write(model: falling, to: directory, size: size, variant: "trend", screens: [.rest])

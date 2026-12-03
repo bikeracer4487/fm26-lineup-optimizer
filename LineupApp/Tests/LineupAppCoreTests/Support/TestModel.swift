@@ -122,3 +122,17 @@ final class Refusals: Sendable {
         files.contains(file) ? Refused() : nil
     }
 }
+
+extension AppModel {
+    /// The captured U21 players, at 76 to 82% condition, made 15 points more tired, as an import would bring them: below
+    /// the condition floor of 70%, as they were below the old one of 85% when they were captured. For tests that need
+    /// players short of condition on the captured squads.
+    @MainActor func tireTheU21(by points: Double = 0.15) {
+        guard var players = squad.book.current[.u21] else { return }
+        for index in players.indices { players[index].condition -= points }
+        _ = squad.book.apply(ImportResult(grid: "test", players: players, warnings: [], money: squad.book.money ?? .weeklyPounds),
+                             to: .u21)
+        save(.squad)
+        replan()
+    }
+}

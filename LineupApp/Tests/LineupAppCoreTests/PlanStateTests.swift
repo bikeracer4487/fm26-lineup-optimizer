@@ -233,7 +233,9 @@ import Testing
         #expect(model.fixtures[0].rejected == [player])
         #expect(t.reopened().fixtures[0].rejected == [player])
         #expect(lineup(plan(model, ids[0]))?.picks.contains { $0.player == player } == false)
-        #expect(pick(at: held.slot, plan(model, ids[1]))?.player == player)
+        // He starts the second match all the same. (Until 3 December 2026 this looked for him at the slot he held; rested
+        // from the first match he now starts the second at another, since players' ratings across slots are closer.)
+        #expect(lineup(plan(model, ids[1]))?.picks.contains { $0.player == player } == true)
         #expect(model.fixtures[1].rejected.isEmpty)
     }
 
@@ -1433,5 +1435,66 @@ import Testing
         let handed = try #require(model.fixtureForPlanner(model.fixtures[0]))
         #expect(handed.competition == .cup)
         #expect(handed.opponentStrength == .weaker)
+    }
+
+    // MARK: - The owner's floor is the floor for everyone
+
+    @Test func withNoFloorSetThePlanUsesTheEnginesTwoFloors() throws {
+        let model = try sample()
+        #expect(model.settings.conditionFloor == nil)
+        #expect(model.planParameters.conditionFloor.value == 0.70)
+        #expect(model.planParameters.injuryProneFloor.value == InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.75))
+    }
+
+    @Test func theOwnersFloorIsHandedToTheEngineAsBothFloors() throws {
+        let model = try sample()
+        var settings = model.settings
+        settings.conditionFloor = 0.80
+        model.update(settings)
+        let parameters = model.planParameters
+        #expect(parameters.conditionFloor.value == 0.80)
+        #expect(parameters.injuryProneFloor.value == InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.80))
+        #expect(parameters.conditionFloor.source == "the owner's setting in the app")
+        #expect(parameters.injuryProneFloor.source == "the owner's setting in the app")
+        #expect(FitnessModel.problems(in: parameters).isEmpty)
+    }
+
+    /// A floor saved before 3 December 2026, when turning "Use the engine's 85%" off stored 0.85: nobody's floor moves,
+    /// the injury-prone have no floor of their own, and no sentence carries their clause.
+    @Test func aFloorTheOwnerSetIsEveryonesFloor() throws {
+        let model = try sample()
+        func man(_ condition: Double, _ proneness: Int) throws -> Player {
+            var player = try #require(model.players.first)
+            player.condition = condition
+            player.jadedness = 0
+            player.isInjured = false
+            player.isBanned = false
+            player.attributes[.injuryProneness] = proneness
+            return player
+        }
+        func exclusion(_ condition: Double, _ proneness: Int) throws -> Exclusion? {
+            try RiskRules.exclusion(for: man(condition, proneness), loan: .own, importance: .medium, isNextFixture: true,
+                                    parameters: model.planParameters)
+        }
+        var settings = model.settings
+        settings.conditionFloor = 0.85
+        model.update(settings)
+        for proneness in [14, 15, 20] {
+            let out = try #require(try exclusion(0.80, proneness), "\(proneness)")
+            #expect(out == .belowConditionFloor(condition: 0.80, floor: 0.85, injuryProne: false), "\(proneness)")
+            #expect(ErrorDescriptions.describe(out, parameters: model.planParameters) == "condition 80% is below the 85% floor")
+            #expect(try exclusion(0.86, proneness) == nil, "\(proneness)")
+        }
+        // A floor of his own below the engine's is the floor for the injury-prone too.
+        settings.conditionFloor = 0.60
+        model.update(settings)
+        #expect(try exclusion(0.65, 20) == nil)
+        #expect(try exclusion(0.59, 20) == .belowConditionFloor(condition: 0.59, floor: 0.60, injuryProne: false))
+        // Back on the engine's floor, the injury-prone have theirs again.
+        settings.conditionFloor = nil
+        model.update(settings)
+        #expect(try exclusion(0.72, 15) == .belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true))
+        #expect(try exclusion(0.72, 14) == nil)
+        #expect(try exclusion(0.69, 14) == .belowConditionFloor(condition: 0.69, floor: 0.70, injuryProne: false))
     }
 }

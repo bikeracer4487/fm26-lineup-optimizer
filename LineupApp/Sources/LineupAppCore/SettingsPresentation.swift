@@ -9,7 +9,7 @@ extension AppSettings {
     /// The figures the condition floor can be set to, in percent.
     public static let conditionFloorPercentRange = 50...100
 
-    /// "Use the engine's 85%", with the engine's figure.
+    /// "Use the engine's 70%", with the engine's figure.
     public static var engineConditionFloorTitle: String {
         "Use the engine's \(percent(engineConditionFloor))%"
     }
@@ -27,9 +27,13 @@ extension AppSettings {
         }
     }
 
-    /// The line under the condition floor.
-    public static let conditionFloorExplanation =
-        "Players below this condition are left out of every match unless you pick them yourself."
+    /// The line under the condition floor. Its second sentence gives the engine's higher floor for a player prone to
+    /// injury, which a floor of the owner's own replaces (`AppModel.planParameters`).
+    public static var conditionFloorExplanation: String {
+        let rule = EngineParameters.fm27.injuryProneFloor.value
+        return "Players below this condition are left out of every match unless you pick them yourself. With the engine's "
+            + "floor, a player with Injury Proneness \(rule.fromInjuryProneness) or over is left out below \(percent(rule.floor))%."
+    }
 
     /// The floor in use, in whole percent; setting it keeps it within `conditionFloorPercentRange`.
     public var conditionFloorPercent: Int {

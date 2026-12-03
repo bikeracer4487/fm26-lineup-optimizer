@@ -765,8 +765,8 @@ import Testing
         let lines = try #require(model.removalSheet(report).young.first { $0.id == moir.player }).lines
         #expect(lines.contains { $0.hasPrefix("Ability 25, potential 36. His growth seems to have stopped at 75% of his potential") })
         #expect(!lines.contains { $0.contains("most often stop") || $0.contains("His reach") })
-        #expect(lines.contains("Needs about 50 more ability points to match Ludwig Francillette at centre-back. Not expected. "
-                               + "His ability, 25, is below Ludwig Francillette's ability, 68."))
+        #expect(lines.contains("Needs about 41 more ability points to match Canice Carroll at centre-back. Not expected. "
+                               + "His ability, 25, is below Canice Carroll's ability, 58."))
         // Another young player, not stalled, has the ceiling's working with the facilities typed in the sample.
         let other = try #require(report.removal.advice.first { $0.name == SampleData.youngToLoanName })
         let others = try #require(model.removalSheet(report).young.first { $0.id == other.player }).lines

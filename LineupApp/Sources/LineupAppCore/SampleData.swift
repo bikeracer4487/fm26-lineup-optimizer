@@ -714,7 +714,7 @@ public enum SampleData {
     /// day are in their last six months and those that end on 30 June 2029 in their last year.
     static let contractsDate = Day(year: 2028, month: 6, day: 30)!
 
-    /// The player the contracts sample makes out of contract (second choice at right back until 2 December 2026, first choice since).
+    /// The player the contracts sample makes out of contract (second choice at right back, but for 2 December 2026, when he was first choice).
     public static let contractsOutOfContractName = "Iestyn Hughes"
     /// The player the contracts sample is not renewing, one the tool recommends (Sammy Henia-Kamau until a young player's reach stopped at a ceiling, Zack Clarke
     /// until the four-tactic profile became the standard rating, which stopped recommending him, Sammy Henia-Kamau again after it, and Laolu
@@ -723,8 +723,15 @@ public enum SampleData {
     public static let contractsDismissedName = "Laolu Omobolaji"
     /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway" (Dejan Tetek
     /// until the role score's share fell to 0.05 and the lab's cells were set, 3 December 2026, since when the tool
-    /// recommends him itself).
-    public static let contractsWantedName = "Ewan Clark"
+    /// recommends him itself; Sammy Henia-Kamau since, who counts as cover and so carries the line about replacing him).
+    public static let contractsWantedName = "Sammy Henia-Kamau"
+    /// The first choice the contracts sample does not recommend renewing, for the decline his age is expected to bring:
+    /// the first choice at central attacking midfield, 31 as captured, whom the tool stopped setting aside when the
+    /// role score's share fell to 0.05 (3 December 2026: two seasons on he would rate 2.3% under the first eleven's
+    /// average, inside the line). The sample makes him `contractsDecliningAge`, so the row that says to sign a
+    /// replacement for a first choice before he goes still shows.
+    public static let contractsDecliningName = "Ciaran O'Connor"
+    static let contractsDecliningAge = 34
     /// The player out on loan whom the contracts sample keeps a recommended row for, as the capture had him until the
     /// four-tactic profile became the standard rating: his `contractsLoanedRaised` attributes are raised by `contractsLoanedRaise`
     /// (Pace alone until 2 December 2026, when the first eleven's average rose and Acceleration was added).
@@ -798,6 +805,7 @@ public enum SampleData {
                     player.attributes[attribute] = min(20, (player.attributes[attribute] ?? 0) + contractsLoanedRaise)
                 }
             }
+            if player.name == contractsDecliningName { player.age = contractsDecliningAge }
             guard player.name == contractsOutOfContractName else { return }
             player.contractType = .outOfContract
             player.monthsLeft = nil
@@ -826,8 +834,10 @@ public enum SampleData {
     }
 
     /// The young player the contracts sample shows with a stalled growth: an earlier reading, 190 days before the
-    /// import, holds the ability and potential he has now (he is within 2 points of the 85% cap).
-    public static let contractsStalledName = "Samuel Onyekachukwu"
+    /// import, holds the ability and potential he has now (he is within 2 points of the 85% cap). Samuel Onyekachukwu
+    /// until the role score's share fell to 0.05 (3 December 2026), when the tool stopped recommending him and his row
+    /// went behind the closed line; Josh Lewis, the first choice at left back, since.
+    public static let contractsStalledName = "Josh Lewis"
     /// The young player the contracts sample shows growing: the same earlier reading holds an ability 4 points lower.
     public static let contractsGrowingName = "Jack Thompson"
     static let contractsGrowingBy = 4
@@ -901,9 +911,10 @@ public enum SampleData {
                 // Room to grow: a young player's reach stops at a ceiling below his potential, and the sample's order
                 // of the two starters needs his reach to be the higher.
                 player.potentialAbility = max(player.potentialAbility, 160)
-                // Where the sample needs a better player: at right defensive midfield, the one weak slot since the
-                // four-tactic profile became the standard rating, where he is natural.
-                player.familiarity[.defensiveMidfielder] = 20
+                // Where the sample needs a better player: at central attacking midfield, whose first choice is ageing,
+                // where he is natural. (Right defensive midfield was the one weak slot from the four-tactic profile
+                // until the role score's share fell to 0.05 on 3 December 2026; the sample has no weak slot since.)
+                player.familiarity[.attackingMidCentral] = 20
             case candidateWithCautionsName:
                 player.attributes[.injuryProneness] = 17
                 player.attributes[.controversy] = 18
@@ -927,17 +938,30 @@ public enum SampleData {
         return ScoutingPaste(players: players, money: result.money)
     }
 
+    /// The U21 player `modelWithJadedPlayers` makes prone to injury and leaves short of his own, higher condition floor.
+    public static let injuryProneTiredName = "Tyrae Njogu"
+
     /// The sample model with two first-team players' jadedness raised in its copy of the squads, so the rest advice has
     /// every level: Alfie Potter, whose limit is lowered for his age and Stamina, far enough over it for a holiday, and
-    /// Ludwig Francillette over the standard limit for rest.
+    /// Ludwig Francillette over the standard limit for rest. Since the condition floor became 70% (3 December 2026)
+    /// nobody in the captured squads is below it, so the U21 players, captured at 76 to 82%, are made 15 points more
+    /// tired, and `injuryProneTiredName` is given Injury Proneness 15 at 72%: below the floor of a player prone to injury
+    /// and above everyone else's.
     @MainActor public static func modelWithJadedPlayers(repositoryRoot: URL) throws -> AppModel {
         let model = try build(repositoryRoot: repositoryRoot).model
         let raised = ["Alfie Potter": 520, "Ludwig Francillette": 460]
-        guard Set(model.players.map(\.name)).isSuperset(of: raised.keys) else {
-            throw SampleDataError(description: "The sample model lacks \(raised.keys.sorted().joined(separator: " or ")).")
+        guard Set(model.players.map(\.name)).isSuperset(of: Set(raised.keys).union([injuryProneTiredName])) else {
+            throw SampleDataError(description: "The sample model lacks \(raised.keys.sorted().joined(separator: " or ")) or "
+                                  + "\(injuryProneTiredName).")
         }
         edit(model) { player in
             if let jadedness = raised[player.name] { player.jadedness = jadedness }
+            if player.name == injuryProneTiredName {
+                player.condition = 0.72
+                player.attributes[.injuryProneness] = 15
+            } else if player.squad == .u21 {
+                player.condition -= 0.15
+            }
         }
         return model
     }
@@ -1003,6 +1027,11 @@ public enum SampleData {
     /// listed player's trend is not measured yet, and no squad's drift or the club's gain is.
     @MainActor public static func modelBeforeTrends(repositoryRoot: URL) throws -> AppModel {
         let model = try build(repositoryRoot: repositoryRoot).model
+        // Players for Rest to list: the U21, captured at 76 to 82% condition, 15 points more tired and so below the
+        // floor of 70% (they were below the old one of 85% as captured).
+        edit(model) { player in
+            if player.squad == .u21 { player.condition -= 0.15 }
+        }
         let earlier = date.adding(days: -5)
         var fitness = model.fitness
         for player in model.squad.book.allPlayers {
@@ -1276,7 +1305,7 @@ public enum SampleData {
 
     /// The sample model with three U21 players changed in its copy of the squads, as an import of the changed squads
     /// would change them, and four more matches confirmed before the import, so each young player's starts are counted:
-    /// a 16-year-old on a youth contract worth developing, kept to develop; a 16-year-old on a youth contract with 8
+    /// a 16-year-old on a youth contract worth developing (his potential raised from 70 to 80), kept to develop; a 16-year-old on a youth contract with 8
     /// months left and no asking price, markedly below the squad (ability 20, potential 30, and every attribute but his
     /// personality halved), released, where a full-time contract would be terminated; and a
     /// 19-year-old with two years left who has not started, loaned for matches: his potential is raised from 48 to 95 (it was 85 before a young player's reach stopped at a ceiling below his potential),
@@ -1307,6 +1336,10 @@ public enum SampleData {
                 player.age = 16
                 player.contractType = .youth
                 player.monthsLeft = 24
+                // 70 as captured, which made him worth developing until a rating was fitted to ability again on
+                // 3 December 2026 (`ratingAbilityOffset` 90): his reach then fell a quarter of a point short of the
+                // first choice's rating, and he was watched as cover at best.
+                player.potentialAbility = 80
             case youngToReleaseName:
                 player.age = 16
                 player.contractType = .youth

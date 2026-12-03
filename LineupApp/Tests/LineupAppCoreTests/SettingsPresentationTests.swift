@@ -30,7 +30,18 @@ import LineupEngine
 
     @Test func theConditionFloorSaysWhatItDoes() {
         #expect(AppSettings.conditionFloorExplanation
-            == "Players below this condition are left out of every match unless you pick them yourself.")
+            == "Players below this condition are left out of every match unless you pick them yourself. With the engine's "
+            + "floor, a player with Injury Proneness 15 or over is left out below 75%.")
+        // The two figures are the engine's.
+        let rule = EngineParameters.fm27.injuryProneFloor.value
+        #expect(AppSettings.conditionFloorExplanation.hasSuffix(
+            "a player with Injury Proneness \(rule.fromInjuryProneness) or over is left out below \(Int((rule.floor * 100).rounded()))%."))
+    }
+
+    /// The engine's floor is the lab's 70% since 3 December 2026.
+    @Test func theButtonNamesTheEnginesSeventyPercent() {
+        #expect(AppSettings.engineConditionFloor == 0.70)
+        #expect(AppSettings.engineConditionFloorTitle == "Use the engine's 70%")
     }
 
     @Test func developmentSaysWhatItDoesInTheAppsWordsWithTheEnginesNumbers() {

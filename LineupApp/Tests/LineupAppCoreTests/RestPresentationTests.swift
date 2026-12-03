@@ -244,7 +244,7 @@ import Testing
         #expect(RestPresentation.gameMessagesHeading == AdvisorText.gameMessagesHeading)
         #expect(RestPresentation.gameMessagesHeading == "What the game's messages mean")
         #expect(RestPresentation.gameMessages(.fm27) == AdvisorText.gameMessages(parameters: .fm27))
-        #expect(RestPresentation.gameMessages(.fm27).count == 3)
+        #expect(RestPresentation.gameMessages(.fm27).count == 4)
         let model = try SampleData.model(repositoryRoot: Captures.repositoryRoot)
         defer { try? FileManager.default.removeItem(at: model.store.directory) }
         #expect(model.restGameMessages == AdvisorText.gameMessages(parameters: model.planParameters))
@@ -317,6 +317,7 @@ import Testing
     @Test func theModelsRowsAreTheAdvicesInItsOrderWithEachPlayersSquad() throws {
         let t = try TestModel()
         let model = try squad(t)
+        model.tireTheU21()
         guard case .ready(let report) = model.adviceState else {
             Issue.record("expected advice, got \(model.adviceState)")
             return
@@ -388,6 +389,7 @@ import Testing
         // No fixtures: the plan is not ready.
         let t = try TestModel()
         let model = try squad(t)
+        model.tireTheU21()
         #expect(model.planState == .needsFixtures)
         guard case .ready(let report) = model.adviceState else {
             Issue.record("expected advice, got \(model.adviceState)")

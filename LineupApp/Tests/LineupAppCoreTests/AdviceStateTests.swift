@@ -270,6 +270,9 @@ import LineupEngine
 
     @Test func aChangeOfTrainingIntensityChangesRestsDayEstimates() throws {
         let model = try sample()
+        // Players short of condition: nobody on the captured squads is below the floor of 70% as captured. At 41 to 47%
+        // they are several days short of it, so the intensity of training shows in the count.
+        model.tireTheU21(by: 0.35)
         func days(_ intensity: TrainingIntensity) throws -> [PlayerID: Int?] {
             var settings = model.settings
             settings.plan.trainingIntensity = intensity

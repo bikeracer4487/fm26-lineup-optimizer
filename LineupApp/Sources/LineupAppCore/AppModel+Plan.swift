@@ -522,11 +522,17 @@ extension AppModel {
         squad.importedOn.values.max()
     }
 
-    /// The engine's parameters, with the owner's condition floor when one is set.
+    /// The engine's parameters, with the owner's condition floor when one is set. His floor is the floor for everyone:
+    /// it is handed over as the injury-prone floor too, so that the engine's higher floor for a player prone to injury
+    /// belongs to the engine's own floor only, and a floor he saved before that rule existed leaves out who it did.
     var planParameters: EngineParameters {
         var parameters = EngineParameters.fm27
         if let floor = settings.conditionFloor {
-            parameters.conditionFloor = Parameter(floor, .derived, source: "the owner's setting in the app")
+            let source = "the owner's setting in the app"
+            parameters.conditionFloor = Parameter(floor, .derived, source: source)
+            parameters.injuryProneFloor = Parameter(
+                InjuryProneFloorRule(fromInjuryProneness: parameters.injuryProneFloor.value.fromInjuryProneness, floor: floor),
+                .derived, source: source)
         }
         return parameters
     }

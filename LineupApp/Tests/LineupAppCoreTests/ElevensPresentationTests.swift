@@ -368,24 +368,30 @@ import LineupEngine
         #expect(back.name == "Evan Humphries")
         #expect(back.placeLine == "Left back, First team")
         #expect(back.familiarityText == "20 / 20")
-        #expect(back.ratingText == "106.0")
+        #expect(back.ratingText == "105.2")   // 106.0 until the role score's share fell to 0.05 (3 December 2026)
         #expect(back.stamps.isEmpty)
         let centre = try #require(model.depthDetail(for: .D_CL, in: depth))
         #expect(centre.title == "Left centre-back")
-        // Three could step in, but the two U21 centre-backs rate under 80% of the first choice.
-        #expect(centre.cover == "1 player counts as cover; 2 needed")
+        // Four could step in, but the two U21 centre-backs rate under 80% of the first choice. (One counted as cover, and
+        // two were needed, until the role score's share fell to 0.05 and the lab's cells were set on 3 December 2026.)
+        #expect(centre.cover == "2 players count as cover")
         let moir = try #require(centre.options.first { $0.name == "Caleb Moir" })
         #expect(!moir.countsAsCover)
         #expect(moir.belowShare == "Under 80% of the first choice: not counted as cover")
         #expect(moir.spokenText.contains("Under 80% of the first choice: not counted as cover"))
         #expect(centre.options.first { $0.name == "Darnell Johnson" }?.belowShare == nil)
+        // Canice Carroll counts as cover here since 3 December 2026; until then he was needed at left defensive
+        // midfield and did not. A first choice elsewhere who does not count is Evan Humphries, the left back.
         let carroll = try #require(centre.options.first { $0.name == "Canice Carroll" })
-        #expect(carroll.squadText == "First team")
-        #expect(carroll.ratingText == "102.2")
-        #expect(carroll.familiarityText == "20 / 20")
-        #expect(carroll.alsoNeeded == "Also needed at left defensive midfield")
-        #expect(carroll.unavailable == nil)
-        #expect(!carroll.countsAsCover)
+        #expect(carroll.ratingText == "105.9" && carroll.familiarityText == "20 / 20")
+        #expect(carroll.countsAsCover && carroll.alsoNeeded == nil)
+        let humphries = try #require(centre.options.first { $0.name == "Evan Humphries" })
+        #expect(humphries.squadText == "First team")
+        #expect(humphries.ratingText == "103.0")
+        #expect(humphries.familiarityText == "14 / 14")
+        #expect(humphries.alsoNeeded == "Also needed at left back")
+        #expect(humphries.unavailable == nil)
+        #expect(!humphries.countsAsCover)
     }
 
     @Test func aTacticTheEngineRefusesHasItsOwnLead() {
