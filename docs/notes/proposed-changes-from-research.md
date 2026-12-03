@@ -384,7 +384,7 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 
 **The design and the plan:** `docs/superpowers/specs/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover-design.md` and `docs/superpowers/plans/2026-12-02-fm27-familiarity-cost-condition-loss-and-cover.md`. **Built the same day** (P13 at the app's own fit, P15, and the two lines); what it showed is in `docs/notes/history.md`.
 
-**Waiting on the lab:**
+**Waiting on the lab (both read on 3 December 2026: see "Read again on 3 December 2026" below):**
 
 - **P16, the rating profile (Study 40).** The role score's share (0.30 to about 0.10) and the emphasis by position, decided together from the attribute values the study measures in each slot of the saved tactic. `tools/lab_scoring` is to be pointed at its files.
 - **P17, the rules that keep a player out for his fitness (Study 39).** `conditionFloor`, the rule that rests a player above jadedness 400, and `restLimitRules`.
@@ -394,6 +394,35 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 **P20. When a focus has stopped paying (the owner's request of 2 December 2026; settled the same evening).** The owner first asked how long to keep a focus that shows no rise. No source measures it (`docs/Research/fm27-individual-training-focuses-and-roles.md`, "How long a focus takes to show"), and the finer scale behind a displayed point cannot be read from FMRTE or the game's editor. He then pointed out that the game itself says when a player feels his focus is making no difference, and asked for that to drive it. **Built:** the hidden players can be listed, each with a Change focus button that rules the set focus out for him, so the next best is advised, or none; the focuses moved on from are listed with Offer again. **Dropped at his word:** the app trying to tell by itself that a focus is not helping. **Kept, to learn growth rates from his save:** the game's date and the player's attributes with each Set, a reading at each import that finds a change, and each ended setting with its readings.
 
 **P19. Points where the game differs from the roles file (the owner's readings of 2 December 2026).** `fm27_roles.json` is also the engine's role catalogue, so a change to it moves role scores. (a) Deep-Lying Playmaker: the game's training screen shows no Agility among the preferable attributes; the file has it, and one of the file's three sources already left it out. **Done on 3 December 2026:** the owner sent a screenshot of the training screen with the role set and no focus, showing nine preferable attributes and no Agility; it was taken out of the file, and the training file's separate entry for the role removed. The rating at a Deep-Lying Playmaker slot moves by under a tenth of a rating point (measured on the captured squad's 22 outfield players: 0.04 on average, 0.09 at most, their order at the slot unchanged). (b) Ball-Playing Goalkeeper: the tactics screen shows eight key attributes, Kicking and no Concentration; the file had both. **Done on 2 December 2026:** Concentration taken out of its key list. No rating moves, because a goalkeeper's rating gives the role score no share. (c) Inside Wing-Back at D (R) and D (L): the owner confirmed the game offers it, as the file has it. **Closed.** (d) Wide Forward: the training screen's lists are the file's. **Closed.**
+
+**Read again on 3 December 2026, after Studies 39 and 40 finished. A design is written from it; nothing is built.**
+
+| Study | Finding (in the lab's `docs/app-findings/`) | Size |
+|---|---|---|
+| 39, injuries in a match | `2026-12-02-injuries.md`, final | 39,982 replays, 19,735 injured starters |
+| 40, attribute values in the saved tactic | `2026-12-02-saved-tactic-values.md`, final | 39,960 replays |
+
+- **Study 39.** Injury risk follows the condition at kick-off, and is nearly flat to 75% and steep below 70%: 8.7 injured in 1,000 starters at 95 to 100%, 9.8 at 85 to 89%, 11.5 at 75 to 79%, 13.0 at 70 to 74%, 23 at 65 to 69%, 52 at 60 to 64%. Jadedness moves it by ×1.12 at most. Injury Proneness 16 to 20 is ×1.5 against 1 to 5 and multiplies with low condition. Older players were hurt less. A substitute is hurt at a fresh starter's rate a minute. How long a player is out, and injuries in training, are not measured, and the check against the game could not be made. **The finding puts its step for the injury-prone as a condition limit in `restLimitRules`, which are jadedness limits.**
+- **Study 40.** The owner's tactic values the same attributes in the same order as the forum's four-tactic test (correlation 0.94). No bend within ±4 levels, nothing measurable for the weaker foot, the goalkeeper's table within its errors. Finishing and shot-stopping show only in real points.
+- **The finding's "Now (app)" column for `measuredEmphasis` is wrong,** and was checked against the weights the engine builds. It takes the multiplier as the position's value ÷ the team's, capped at 2; the profile divides by the position's level first and leaves a cell within the margin alone. The striker's real multipliers are 1.00 (Pace), 0.85, 0.74, 1.37 and 1.00, not 2.0, and have the lab's measured shape. The owner's full backs play at D (L) and D (R), whose Jumping Reach is 1.15 against the lab's 1.07; the finding set them against the wing backs' 0.45. So its "striker emphasis too steep" and "full backs want Jumping Reach" call for nothing.
+
+**The app's own scoring of Study 40** (a throwaway tool on 3 December 2026; the design keeps it in `tools/lab_scoring`).
+
+- **The whole rating predicts at a slope of 1.04** (SE 0.03): right in size.
+- **The role score adds nothing beside the position score:** best share 0.04 (SE 0.025). With Study 38's 0.08 (SE 0.035), about 0.05. At 0.05 the rating explains about 10% more of the results.
+- **The present emphasis helps** (0.65 of its size, SE 0.10; 0.98 at the centre backs and 1.25 at the strikers), and the lab's values by group, used in its place, predict worse on replays they were not fitted on.
+- **Four cells disagree by more than 2.5 standard errors:** Stamina at AM (L) and AM (R) (0.69 now, about 1.5 measured), Jumping Reach at DM (1.00, about 0.3), Stamina at D (C) (1.00, about 0.5) and Acceleration at DM (1.49, about 1.1). A fifth, Jumping Reach at M (C), was shown to the owner and did not hold up: it cannot be told from the DM's cell, and with that set its best value is where it is now.
+- **League points at the app's positions** agree with the finding's table. The striker's row is about half the app's present one.
+
+**P16 as it now stands (the rating profile).** Role share 0.30 to 0.05; the four cells; the base weights, curves, foot and goalkeeper's table left. **P17 as it now stands (fitness rules).** `conditionFloor` 0.85 to 0.70, with 0.75 for a player whose Injury Proneness is 15 or more; the rule that rests a player above jadedness 400 and Rest's limits kept, their stated reasons corrected.
+
+**P21. League points from the lab (new, from Study 40).** `resultsWorthRules` takes the lab's figures for the striker, the centre back and the defensive midfielder, and gains rows for D (L), D (R), AM (L), AM (R) and M (C), where Scouting and Contracts now say "not measured". Purity's rows stay for the central attacking midfielder, the wing backs and the goalkeeper.
+
+**What the owner decided (3 December 2026),** each from a choice put with the figures: the role share is 0.05; the cells are built and the base weights left; the floor is 70%, and 75% for the injury-prone; the 400 rule and Rest's limits stay with their reasons corrected. P21 is this tool's call, his to change.
+
+**Considered and not proposed:** an injury cost in the rating (+0.001 to +0.005 injuries a match between 70% and 95%, and no measure of how long a player is out); the lab's base weights for this tactic (0.0006 more of the variance, on the replays they were fitted on); a weight for each slot (one level on every attribute measured 1.45 league points a season in a striker and 0.76 in a central midfielder, about 2 standard errors apart).
+
+**The design:** `docs/superpowers/specs/2026-12-03-fm27-injury-floor-role-share-and-emphasis-design.md`.
 
 ### Questions these raise
 
