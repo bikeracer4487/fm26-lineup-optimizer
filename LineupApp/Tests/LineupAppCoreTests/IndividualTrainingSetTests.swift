@@ -45,8 +45,8 @@ import LineupEngine
         let model = try squad(t)
         let first = try #require(try report(model).advice.first)
         model.markIndividualTrainingSet(first.player)
-        #expect(model.training.individualSet[first.player]
-            == IndividualTrainingMark(setting: first.setting, squad: first.squad))
+        let mark = try #require(model.training.individualSet[first.player])
+        #expect(mark.setting == first.setting && mark.squad == first.squad)
         let now = try list(model)
         #expect(now.hiddenCount == 1)
         #expect(now.hiddenText == "1 of 23 players is hidden: set in the game as advised.")
@@ -162,6 +162,73 @@ import LineupEngine
         #expect(try list(model).hiddenCount == 1)
     }
 
+    @Test func aChangeOfTheClubsNameDropsWhoNowReadsAsOutOnLoan() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let away = try #require(model.squad.book.allPlayers.first {
+            if case .loanedOut = LoanStatus.of($0, ownClub: model.ownClub) { true } else { false }
+        })
+        // Named as the club he is on loan to, the app reads him as on loan here, and he can be set.
+        var settings = model.settings
+        let borrower: String = try #require(away.loanedTo)
+        settings.clubName = borrower
+        model.update(settings)
+        let advice = try report(model).advice
+        let stays = try #require(advice.first { $0.player != away.id })
+        #expect(advice.contains { $0.player == away.id })
+        model.markIndividualTrainingSet(away.id)
+        later(t)
+        model.markIndividualTrainingSet(stays.player)
+        #expect(Set(model.training.individualSet.keys) == [away.id, stays.player])
+        // A change that leaves the club's name alone drops nobody.
+        settings.currentDate = try #require(Day(iso: "2026-11-14"))
+        model.update(settings)
+        #expect(model.training.individualSet.count == 2)
+        // The name put right, he reads as out on loan: nothing is known of his training now.
+        settings.clubName = "Oxford City"
+        model.update(settings)
+        #expect(Set(model.training.individualSet.keys) == [stays.player])
+    }
+
+    @Test func aPlayerWhoseAdviceGoesBackToWhatHeWasSetToIsHiddenAgain() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let winger = try #require(try report(model).advice.first { $0.slot == .AM_L })
+        model.markIndividualTrainingSet(winger.player)
+        later(t)
+        model.accept(RetrainingChoice(player: winger.player, position: .defenderLeft))
+        #expect(try list(model).hiddenCount == 0)
+        later(t)
+        model.stopRetraining(RetrainingChoice(player: winger.player, position: .defenderLeft))
+        // The record is of what the game holds, and the advice is that again.
+        #expect(try list(model).hiddenCount == 1)
+    }
+
+    @Test func showAllWithinHalfASecondOfSettingIsIgnored() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        t.input.tick = 0
+        t.input.uptime = 1_000
+        model.markIndividualTrainingSet(try #require(try report(model).advice.first).player)
+        t.input.uptime += AppModel.trainingActionInterval / 2
+        model.showAllIndividualTraining()
+        #expect(model.training.individualSet.count == 1)
+    }
+
+    @Test func theSameMarksSetInAnotherOrderAreSavedAsTheSameBytes() throws {
+        let setting = TrainingSetting(focus: "Quickness", ipRolePosition: .defenderLeft, ipRole: nil, oopRole: "Full-Back")
+        let marks = (1...6).map { (PlayerID(key: "p\($0)"), IndividualTrainingMark(setting: setting, squad: .firstTeam)) }
+        func bytes(_ pairs: [(PlayerID, IndividualTrainingMark)]) throws -> Data {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("marks-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            var state = TrainingState()
+            for (id, mark) in pairs { state.individualSet[id] = mark }
+            try Store(directory: directory).save(state, to: .training)
+            return try Data(contentsOf: directory.appendingPathComponent("training.json"))
+        }
+        #expect(try bytes(marks) == bytes(marks.reversed()))
+    }
+
     @Test func aMarkFromAnotherSquadDoesNotHideHimEvenBeforeAnImport() throws {
         let t = try TestModel()
         let model = try squad(t)
@@ -172,6 +239,144 @@ import LineupEngine
         #expect(shown.hiddenCount == 0)
         // He moved squad, so nothing is known of what is set for him now: no line about a change.
         #expect(shown.groups.flatMap(\.rows).first { $0.id == first.player }?.changed == nil)
+    }
+
+    // MARK: What is measured from the day a player is set
+
+    @Test func settingAPlayerKeepsTheGamesDateHisNameAndHisAttributes() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let first = try #require(try report(model).advice.first)
+        let player = try #require(model.squad.book.allPlayers.first { $0.id == first.player })
+        model.markIndividualTrainingSet(first.player)
+        let mark = try #require(model.training.individualSet[first.player])
+        #expect(mark.setOn == model.settings.currentDate)
+        #expect(mark.name == player.name)
+        #expect(mark.readings == [AttributeReading(player, on: try #require(model.squad.importedOn[player.squad]))])
+        let reading = try #require(mark.readings.first)
+        #expect(reading.attributes == player.attributes)
+        #expect(reading.age == player.age && reading.currentAbility == player.currentAbility
+                && reading.potentialAbility == player.potentialAbility)
+    }
+
+    @Test func aReadingIsAddedOnlyWhenSomethingHasChanged() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let first = try #require(try report(model).advice.first)
+        var player = try #require(model.squad.book.allPlayers.first { $0.id == first.player })
+        model.markIndividualTrainingSet(first.player)
+        var state = model.training
+        let start = try #require(state.individualSet[first.player]?.readings.first?.day)
+        let later = try #require(Day(iso: "2026-12-20")), later2 = try #require(Day(iso: "2027-01-10"))
+        #expect(start < later)
+        // Nothing has moved: no reading.
+        state.recordIndividualReadings([player], on: later)
+        #expect(state.individualSet[first.player]?.readings.count == 1)
+        // An attribute has risen: a reading that day.
+        let attribute = try #require(player.attributes.keys.sorted { $0.rawValue < $1.rawValue }.first { player.attributes[$0]! < 20 })
+        player.attributes[attribute]! += 1
+        state.recordIndividualReadings([player], on: later)
+        #expect(state.individualSet[first.player]?.readings.map(\.day) == [start, later])
+        #expect(state.individualSet[first.player]?.readings.last?.attributes[attribute] == player.attributes[attribute])
+        // A second import the same day replaces that day's reading.
+        player.currentAbility += 1
+        state.recordIndividualReadings([player], on: later)
+        #expect(state.individualSet[first.player]?.readings.map(\.day) == [start, later])
+        #expect(state.individualSet[first.player]?.readings.last?.currentAbility == player.currentAbility)
+        // A birthday alone is a change too, since age decides how a player grows.
+        player.age += 1
+        state.recordIndividualReadings([player], on: later2)
+        #expect(state.individualSet[first.player]?.readings.count == 3)
+        // The game's date moved back: readings after it are from a timeline the game no longer has.
+        state.recordIndividualReadings([player], on: later)
+        #expect(state.individualSet[first.player]?.readings.map(\.day) == [start, later])
+        // A player who is not set has no readings kept.
+        let other = try #require(model.squad.book.allPlayers.first { $0.id != first.player })
+        state.recordIndividualReadings([other], on: later)
+        #expect(state.individualSet.count == 1)
+    }
+
+    @Test func anImportTakesAReadingOfEachSetPlayerOfThatSquad() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let first = try #require(try report(model).advice.first)
+        model.markIndividualTrainingSet(first.player)
+        // The same squad imported again a week on: nothing has changed, so no second reading.
+        var settings = model.settings
+        settings.currentDate = try #require(Day(iso: "2026-11-20"))
+        model.update(settings)
+        try t.importFirstTeam()
+        #expect(model.training.individualSet[first.player]?.readings.count == 1)
+        #expect(model.training.individualPast.isEmpty)
+    }
+
+    @Test func aTrainingThatEndsIsKeptWithItsReadings() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let advice = try report(model).advice
+        let winger = try #require(advice.first { $0.slot == .AM_L })
+        model.markIndividualTrainingSet(winger.player)
+        later(t)
+        model.markIndividualTrainingSet(advice[0].player)
+        #expect(model.training.individualPast.isEmpty)
+        // Set again with other advice: the first setting is kept as past.
+        later(t)
+        model.accept(RetrainingChoice(player: winger.player, position: .defenderLeft))
+        later(t)
+        var settings = model.settings
+        settings.currentDate = try #require(Day(iso: "2026-11-27"))
+        model.update(settings)
+        model.markIndividualTrainingSet(winger.player)
+        let past = try #require(model.training.individualPast.first)
+        #expect(model.training.individualPast.count == 1)
+        #expect(past.player == winger.player && past.name == winger.name && past.setting == winger.setting)
+        #expect(past.setOn == TestModel.today && past.endedOn == settings.currentDate)
+        #expect(past.readings.count == 1)
+        #expect(model.training.individualSet[winger.player]?.setOn == settings.currentDate)
+        // Show all ends the rest, and keeps them too.
+        later(t)
+        model.showAllIndividualTraining()
+        #expect(model.training.individualSet.isEmpty)
+        #expect(model.training.individualPast.count == 3)
+        #expect(Set(model.training.individualPast.map(\.player)) == [winger.player, advice[0].player])
+        #expect(t.reopened().training.individualPast == model.training.individualPast)
+    }
+
+    @Test func aSetPlayerDroppedAtAnImportIsKeptAsPast() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let advice = try report(model).advice
+        model.markIndividualTrainingSet(advice[1].player)
+        // He is recorded as set in the U21s; he is in the first team.
+        model.changeTraining(replanning: false) { $0.individualSet[advice[1].player]?.squad = .u21 }
+        try t.importFirstTeam()
+        #expect(model.training.individualSet.isEmpty)
+        #expect(model.training.individualPast.map(\.player) == [advice[1].player])
+    }
+
+    @Test func aMarkMadeBeforeDatesWereKeptIsDatedFromTheNextStart() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let first = try #require(try report(model).advice.first)
+        // As the first build with the button saved it: no date, no name, no readings.
+        model.changeTraining(replanning: false) {
+            $0.individualSet[first.player] = IndividualTrainingMark(setting: first.setting, squad: first.squad)
+        }
+        let again = t.reopened()
+        let mark = try #require(again.training.individualSet[first.player])
+        #expect(mark.setOn == again.settings.currentDate)
+        #expect(mark.name == first.name)
+        #expect(mark.readings.count == 1)
+        #expect(mark.setting == first.setting)
+        // And it is saved so, once.
+        #expect(t.reopened().training.individualSet == again.training.individualSet)
+    }
+
+    @Test func aMarkSavedWithoutADateStillReads() throws {
+        let old = Data(#"{"setting": {"focus": "Quickness", "ipRolePosition": "D (L)", "oopRole": "Full-Back"}, "squad": "firstTeam"}"#.utf8)
+        let mark = try JSONDecoder().decode(IndividualTrainingMark.self, from: old)
+        #expect(mark.setOn == nil && mark.name == nil && mark.readings.isEmpty)
+        #expect(mark.setting == TrainingSetting(focus: "Quickness", ipRolePosition: .defenderLeft, ipRole: nil, oopRole: "Full-Back"))
     }
 
     // MARK: Saving

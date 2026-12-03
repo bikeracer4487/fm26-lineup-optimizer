@@ -15,39 +15,85 @@ extension AppModel {
     }
 
     /// Records that the player's individual training is set in the game as the advice has it now, which hides him on
-    /// the Individual tab until the advice for him changes, he moves squad or he goes out on loan. Does not plan again:
-    /// the plan does not use it. Nothing happens for a player with no advice, or within `trainingActionInterval` of the
+    /// the Individual tab until the advice for him changes, he moves squad or an import finds him out on loan. With it
+    /// go the game's date, his name and his attributes as his squad's last import had them, from which his growth
+    /// under the setting is measured; an earlier setting of his ends and is kept as past. Does not plan again: the
+    /// plan does not use it. Nothing happens for a player with no advice, or within `trainingActionInterval` of the
     /// last training action: his row goes at once, so the next row's button moves under the pointer.
     public func markIndividualTrainingSet(_ player: PlayerID) {
         trainingAction {
             guard case .ready(let report) = individualTraining,
-                  let advice = report.advice.first(where: { $0.player == player }) else { return }
-            changeTraining(replanning: false) {
-                $0.individualSet[player] = IndividualTrainingMark(setting: advice.setting, squad: advice.squad)
+                  let advice = report.advice.first(where: { $0.player == player }),
+                  let held = squad.book.allPlayers.first(where: { $0.id == player }) else { return }
+            let today = settings.currentDate
+            let readOn = squad.importedOn[held.squad] ?? today
+            changeTraining(replanning: false) { state in
+                state.endIndividualTraining(of: player, on: today, player: held, readOn: readOn)
+                state.individualSet[player] = IndividualTrainingMark(
+                    setting: advice.setting, squad: advice.squad, setOn: today, name: held.name,
+                    readings: [AttributeReading(held, on: readOn)])
             }
         }
     }
 
-    /// Forgets every player set in the game, so the Individual tab lists everyone again; nothing within
-    /// `trainingActionInterval` of the last training action.
+    /// Forgets every player set in the game, so the Individual tab lists everyone again, and keeps each setting as
+    /// past; nothing within `trainingActionInterval` of the last training action.
     public func showAllIndividualTraining() {
         trainingAction {
-            changeTraining(replanning: false) { $0.individualSet = [:] }
+            endIndividualTraining { _, _ in true }
         }
     }
 
-    /// Forgets the players set in the game of whom that can no longer be said: one in another squad than when he was
-    /// set, one out on loan (so he is listed the day he comes back), and one in no squad. Called after a squad is
-    /// imported and when the club's name changes, which decides who is on loan.
+    /// Ends the settings of which it can no longer be said that the game holds them: of a player in another squad than
+    /// when he was set, of one out on loan (so he is listed the day he comes back, if an import has seen him away),
+    /// and of one in no squad. Called after a squad is imported and when the club's name changes, which decides who is
+    /// on loan.
     func dropSpentIndividualTrainingMarks() {
+        let club = ownClub
+        endIndividualTraining { mark, player in
+            guard let player, player.squad == mark.squad else { return true }
+            if case .loanedOut = LoanStatus.of(player, ownClub: club) { return true }
+            return false
+        }
+    }
+
+    /// Ends each setting `isOver` says is over, given its player as the squads hold him now (nil when they do not),
+    /// in the order of the players' keys, each kept as past with a last reading of him.
+    private func endIndividualTraining(where isOver: (IndividualTrainingMark, Player?) -> Bool) {
         guard !training.individualSet.isEmpty else { return }
         let players = Dictionary(squad.book.allPlayers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let club = ownClub
+        let today = settings.currentDate
+        let imported = squad.importedOn
         changeTraining(replanning: false) { state in
-            state.individualSet = state.individualSet.filter { id, mark in
-                guard let player = players[id], player.squad == mark.squad else { return false }
-                if case .loanedOut = LoanStatus.of(player, ownClub: club) { return false }
-                return true
+            for (id, mark) in state.individualSet.sorted(by: { $0.key.key < $1.key.key }) where isOver(mark, players[id]) {
+                let player = players[id]
+                state.endIndividualTraining(of: id, on: today, player: player, readOn: player.flatMap { imported[$0.squad] })
+            }
+        }
+    }
+
+    /// Takes a reading of each set player of the squad just imported, on the import's day.
+    func recordIndividualReadings(after squad: Squad, on day: Day) {
+        guard !training.individualSet.isEmpty else { return }
+        let imported = self.squad.book.current[squad] ?? []
+        changeTraining(replanning: false) { $0.recordIndividualReadings(imported, on: day) }
+    }
+
+    /// For marks saved by the first build with the Set button, which kept no date: each is dated today by the game's
+    /// date and given a first reading of its player as the squads hold him, so it can be measured from here on.
+    func dateUndatedIndividualTrainingMarks() {
+        guard training.individualSet.contains(where: { $0.value.setOn == nil }) else { return }
+        let players = Dictionary(squad.book.allPlayers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let today = settings.currentDate
+        let imported = squad.importedOn
+        changeTraining(replanning: false) { state in
+            for (id, mark) in state.individualSet where mark.setOn == nil {
+                guard let player = players[id] else { continue }
+                state.individualSet[id]?.setOn = today
+                state.individualSet[id]?.name = player.name
+                if mark.readings.isEmpty {
+                    state.individualSet[id]?.readings = [AttributeReading(player, on: imported[player.squad] ?? today)]
+                }
             }
         }
     }

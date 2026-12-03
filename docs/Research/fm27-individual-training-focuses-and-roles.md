@@ -159,6 +159,20 @@ One FM27 study, from a tester's own saves: 409 player-seasons of youth players a
 - **Growth slows sharply from 20:** +2.0 and +1.7 ability for the two groups of 20 and over.
 - **The tester's rules:** Quickness by default; Resistance for centre backs and players short of Jumping Reach, never Aerial; Endurance for full backs and wing backs until Stamina and Work Rate are sound; Chance Conversion for a striker once Pace and Acceleration are 15 or more; never "None" and never Chance Creation.
 
+### How long a focus takes to show, and when to change it (searched 2 December 2026)
+
+The owner asked how long to keep a focus that shows no rise before changing it. **Nothing found measures this, in any version.** What bears on it:
+
+- **A displayed attribute hides five finer steps in FM27.** The tester's exported data hold each attribute on a 1 to 100 scale, where 5 make one displayed point.\[3\] A focus can therefore be working for months before a number on the screen moves.
+- **On that scale the focused gains are small.** If the table above is in raw points, a 15-to-17-year-old on Quickness gains about 1.3 to 1.7 displayed points each in Pace and Acceleration in a season, and an 18-or-19-year-old about 0.8 to 1.1. This is arithmetic on a scale the source does not confirm.
+- **Growth comes early in the season:** about 63% to 68% of the ability gained came in the first half, on every branch of the test.\[3\]
+- **What stops it, by the tester's account:** current ability reaching potential; poor form in matches; and, for physical attributes, more than about two conditioning sessions a week adding nothing.\[3\]
+- **Professionalism matters:** a second-hand account of an older test (FM24's time) has a player with Professionalism 20 growing about twice as much in a season as one with 10.\[13\]
+- **Advice on when to change is by level, not by time.** Sports Interactive's FM26 guest article says to check training plans "every few months".\[5\] The FM27 tester changes focus when the attributes reach a level (Quickness until Pace and Acceleration are 15 or more).\[3\] An FM20 guide changes "when a focus area improves to the level we are satisfied with".\[14\]
+- **Not found:** how often the game updates attributes; what period the arrows beside an attribute or the "Progress Report" cover; whether physical attributes stop rising at 24 or 25 (opinion says so; one older test, seen only as a search summary, has Quickness still raising Pace at 24).
+
+Several older fm-arena test threads no longer open, and their figures above this line are not used. The app now keeps what is needed to measure this on the owner's own save: the game's date when a player is set, and his attributes at each import after it (`docs/notes/app.md`, "Individual training").
+
 ## 5. The focuses and roles beside the app's attribute weights
 
 The standard rating profile's base weights (harvestgreen22's four-tactic test) for the attributes each option marks. Higher means the option marks attributes the rating values more. This says nothing about how fast an attribute grows, what it costs in ability, or the player's age.
@@ -288,3 +302,5 @@ The mean weight of each role's key and preferable attributes, from the owner's r
 10. [FM Sidekick role database (FM26)](https://fmsidekick.com/database/roles/all): positions and key attributes of each role; no preferable tier.
 11. [FootballGPT roles (titled FM27, "last verified 3 November 2026")](https://footballgpt.co/fm/fm27/roles): roles by position; it does not say how the data was obtained.
 12. [Football Manager 2026 player roles (FM Scout, October 2025)](https://www.fmscout.com/a-football-manager-2026-player-roles.html): role names by group, before release.
+13. [We were wrong about training (FM Projects, 9 February 2025)](https://fmprojects.substack.com/p/we-were-wrong-about-training): a second-hand account of an fm-arena test of FM24's time; its per-season figures are in images that were not read.
+14. [FM20 development guide and training schedules (FM Scout, RDF Tactics)](https://www.fmscout.com/a-fm20-development-guide-and-training-schedules.html): when to change a focus, as opinion.

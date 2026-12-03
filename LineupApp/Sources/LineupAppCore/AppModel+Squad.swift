@@ -51,6 +51,7 @@ extension AppModel {
         recordFamiliarity(after: target, on: date)
         recordPersonality(after: target, on: date)
         dropSpentMarks(imported: target)
+        recordIndividualReadings(after: target, on: date)
         dropSpentIndividualTrainingMarks()
         dropSpentContractEntries(imported: target)
         replan()

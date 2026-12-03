@@ -115,7 +115,7 @@ import LineupEngine
         let model = t.reopened()
         #expect(model.training == TrainingState())
         #expect(model.notices.map(\.text) == [
-            "Your retraining choices could not be read as saved data (the file may have been cut short), so the list "
+            "Your retraining choices and the players marked as set could not be read as saved data (the file may have been cut short), so the list "
                 + "starts empty. The unreadable file was kept as training.unreadable-1.json."])
         #expect(try Data(contentsOf: t.directory.appendingPathComponent("training.unreadable-1.json")) == Data("{".utf8))
         // The fresh start is written in its place, so the next start has nothing to report.

@@ -118,3 +118,16 @@ The owner came back, checked the three open points in the game (the research doc
   - A line over the list says how many players are hidden.
   - Set is ignored within half a second of the last training action, as Accept and Not him are, because the row goes at once and the next row's button moves under the pointer.
 - **This design's calls:** the record is kept with the retrainings in the training file; a player absent from every squad at an import loses his record at once, with no wait for the other squads to be imported, since the cost of a wrong guess is only that he is listed again.
+
+## 13. The date and the attributes with each Set
+
+The owner, the same evening: "you'll want to store the in-game date alongside the set training when I mark it, so you can measure the improvement over time. This will also be how we can slowly [learn] more information about how training works." He also asked for research on how long to keep a focus that shows no rise; the research document has what was found, which is no measured answer.
+
+- **With each Set** the app keeps the game's date, the player's name and a reading of him: his age, current and potential ability and every attribute on his record (the hidden ones too, since personality decides how fast a player grows), as his squad's last import had them.
+- **At each import** of his squad a reading is added if any of those figures differs from the last one kept; a second import the same day replaces that day's reading. If the game's date is moved back, readings after it go.
+- **When a setting ends** (he is set again with other advice, an import finds him moved or out on loan, or Show all is pressed) it is kept as past: who, what was set, from when to when by the game's date, and its readings, with a last one of him as he is then.
+- **A mark made by the first build with the button,** which kept no date, is dated by the game's date at the app's next start and given its first reading then.
+- **Nothing new is shown yet.** What has moved since a player was set, and advice to change a focus that has stopped paying, wait for enough readings and for a rule the data can support.
+- **This design's calls:** readings are kept only when something has changed, to keep the file small; all of it lives in the training file with the retrainings.
+- **A limit from the review:** a player who goes out on loan and comes back between two imports of his own squad is never seen away, so he stays hidden unless the advice for him changes. The screen's sentence says an import must find him out on loan.
+- **Another:** importing one squad's paste as the other squad ends the settings of every player it moves or leaves out, and importing again correctly does not bring them back as set (they are kept as past).

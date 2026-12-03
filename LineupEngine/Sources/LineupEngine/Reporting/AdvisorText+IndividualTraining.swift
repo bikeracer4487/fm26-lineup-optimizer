@@ -6,7 +6,7 @@ extension AdvisorText {
         "A focus moves a player's growth toward its attributes and does not add to it (FM27, one tester's young players). That the attributes the game's training screen marks are the ones trained is not measured, and nor is how fast anything grows; age is not counted.",
         "\"Playing position\" trains the role the tactic gives him.",
         "The game marks no attributes for an Out of Possession role. The advice takes it to train the role's attributes, as Sports Interactive's FM26 guidance has it, and keeps to the roles of his position.",
-        "This app cannot read what is set in the game. Press Set when a player's training is as advised: he is then hidden until the advice for him changes, he moves to another squad or he comes back from a loan.",
+        "This app cannot read what is set in the game. Press Set when a player's training is as advised: he is then hidden until the advice for him changes, he moves to another squad, or an import finds him out on loan, after which he is listed when he is back.",
     ]
 
     /// The game's name for training the role the tactic gives the player.

@@ -64,7 +64,8 @@ import Testing
         #expect(lines.contains { $0.contains("not measured") })
         #expect(lines.contains { $0.contains("Out of Possession") && $0.contains("FM26") })
         #expect(lines.last == "This app cannot read what is set in the game. Press Set when a player's training is as "
-            + "advised: he is then hidden until the advice for him changes, he moves to another squad or he comes back from a loan.")
+            + "advised: he is then hidden until the advice for him changes, he moves to another squad, or an import finds "
+            + "him out on loan, after which he is listed when he is back.")
     }
 
     @Test func whatChangedSinceThePlayerWasSetIsNamed() {

@@ -257,6 +257,7 @@ public struct AppEnvironment: Sendable {
         if self.fitness.readings.isEmpty && !store.isLeftUnread(.fitness) {
             recordFirstFitness()
         }
+        dateUndatedIndividualTrainingMarks()
         replan()
     }
 

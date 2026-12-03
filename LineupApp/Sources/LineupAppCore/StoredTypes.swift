@@ -183,15 +183,85 @@ public struct SquadState: Equatable, Codable, Sendable {
     }
 }
 
-/// A player whose individual training the owner has set in the game: what was set, and the squad he was in then.
+/// A player's attributes as one import had them: what his growth under a training setting is measured from.
+public struct AttributeReading: Equatable, Codable, Sendable {
+    /// The day of the import the figures are from.
+    public var day: Day
+    public var age: Int
+    public var currentAbility: Int
+    public var potentialAbility: Int
+    /// Every attribute his record holds, the hidden ones among them: personality decides how fast a player grows.
+    public var attributes: [Attribute: Int]
+
+    public init(_ player: Player, on day: Day) {
+        self.day = day
+        age = player.age
+        currentAbility = player.currentAbility
+        potentialAbility = player.potentialAbility
+        attributes = player.attributes
+    }
+
+    /// Whether this holds the same figures as `other`, whatever their days.
+    func hasTheFigures(of other: AttributeReading) -> Bool {
+        age == other.age && currentAbility == other.currentAbility && potentialAbility == other.potentialAbility
+            && attributes == other.attributes
+    }
+}
+
+/// A player whose individual training the owner has set in the game: what was set, the squad he was in then, the
+/// game's date that day, and his attributes since.
 public struct IndividualTrainingMark: Equatable, Codable, Sendable {
     public var setting: TrainingSetting
     public var squad: Squad
+    /// The game's date when he was set; nil only in a mark saved before dates were kept, until the next start dates it.
+    public var setOn: Day?
+    /// His name when he was set, for the record kept once he has left.
+    public var name: String?
+    /// In day order: his attributes at the import before he was set, then at each later import that found a figure
+    /// changed.
+    public var readings: [AttributeReading]
 
-    public init(setting: TrainingSetting, squad: Squad) {
+    public init(setting: TrainingSetting, squad: Squad, setOn: Day? = nil, name: String? = nil,
+                readings: [AttributeReading] = []) {
         self.setting = setting
         self.squad = squad
+        self.setOn = setOn
+        self.name = name
+        self.readings = readings
     }
+
+    private enum CodingKeys: String, CodingKey { case setting, squad, setOn, name, readings }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        setting = try c.decode(TrainingSetting.self, forKey: .setting)
+        squad = try c.decode(Squad.self, forKey: .squad)
+        // Absent from a mark saved by the first build with the Set button.
+        setOn = try c.decodeIfPresent(Day.self, forKey: .setOn)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        readings = try c.decodeIfPresent([AttributeReading].self, forKey: .readings) ?? []
+    }
+
+    /// Takes a reading of him on `day`: readings after `day` go first (the game's date was moved back), one of the
+    /// same day is replaced, and a reading with the figures of the one before it is not kept.
+    mutating func record(_ player: Player, on day: Day) {
+        readings.removeAll { $0.day >= day }
+        let reading = AttributeReading(player, on: day)
+        if let last = readings.last, last.hasTheFigures(of: reading) { return }
+        readings.append(reading)
+    }
+}
+
+/// An individual training setting that has ended: who had it, what it was, from when to when by the game's date, and
+/// his attributes over it. Kept so that what each setting did can be measured later.
+public struct PastIndividualTraining: Equatable, Codable, Sendable {
+    public var player: PlayerID
+    public var name: String
+    public var setting: TrainingSetting
+    public var squad: Squad
+    public var setOn: Day
+    public var endedOn: Day
+    public var readings: [AttributeReading]
 }
 
 /// The position retrainings the owner has accepted or turned down, and how each accepted one is going; and the players
@@ -207,14 +277,34 @@ public struct TrainingState: Equatable, Codable, Sendable {
     /// The players set in the game as the Individual tab advised, each with what was set. A player is hidden on that
     /// tab while the advice for him is what he was set to.
     public var individualSet: [PlayerID: IndividualTrainingMark]
+    /// The settings that have ended, oldest first: replaced by another, dropped at an import, or cleared by Show all.
+    public var individualPast: [PastIndividualTraining]
 
     /// `accepted` is kept in `order`, as decoding keeps it, so a state equals its own round trip.
     public init(accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
                 observations: [RetrainingChoice: [FamiliarityObservation]] = [:], names: [PlayerID: String] = [:],
-                individualSet: [PlayerID: IndividualTrainingMark] = [:]) {
+                individualSet: [PlayerID: IndividualTrainingMark] = [:], individualPast: [PastIndividualTraining] = []) {
         self.accepted = accepted.sorted { Self.order(Self.choice($0), Self.choice($1)) }
         self.rejected = rejected; self.observations = observations; self.names = names
         self.individualSet = individualSet
+        self.individualPast = individualPast
+    }
+
+    /// Takes a reading on `day` of each of `players` who is set, as `IndividualTrainingMark.record` does.
+    mutating func recordIndividualReadings(_ players: [Player], on day: Day) {
+        for player in players { individualSet[player.id]?.record(player, on: day) }
+    }
+
+    /// Ends the player's setting on `day`, the game's date: it is forgotten as set and, when it has a date and a
+    /// reading, kept as past, with a last reading of `player` as he is now when he is still held (`readOn` is the day
+    /// of his squad's import). A mark with no date was never measured and is only forgotten.
+    mutating func endIndividualTraining(of id: PlayerID, on day: Day, player: Player? = nil, readOn: Day? = nil) {
+        guard var mark = individualSet.removeValue(forKey: id) else { return }
+        if let player, let readOn { mark.record(player, on: readOn) }
+        guard let setOn = mark.setOn, !mark.readings.isEmpty else { return }
+        individualPast.append(PastIndividualTraining(
+            player: id, name: mark.name ?? player?.name ?? id.key, setting: mark.setting, squad: mark.squad,
+            setOn: setOn, endedOn: max(day, setOn), readings: mark.readings))
     }
 
     /// By the player's key, then by the position's place in `Position.allCases`.
@@ -255,7 +345,7 @@ public struct TrainingState: Equatable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case accepted, rejected, observations, names, individualSet
+        case accepted, rejected, observations, names, individualSet, individualPast
     }
 
     public init(from decoder: any Decoder) throws {
@@ -267,6 +357,7 @@ public struct TrainingState: Equatable, Codable, Sendable {
         names = try c.decode([PlayerID: String].self, forKey: .names)
         // Absent from a file saved before the Individual tab had its buttons.
         individualSet = try c.decodeIfPresent([PlayerID: IndividualTrainingMark].self, forKey: .individualSet) ?? [:]
+        individualPast = try c.decodeIfPresent([PastIndividualTraining].self, forKey: .individualPast) ?? []
     }
 
     /// Every list is written in `order`, because neither a set nor a dictionary keyed by pairs has a fixed order.
@@ -279,5 +370,6 @@ public struct TrainingState: Equatable, Codable, Sendable {
         try c.encode(observed, forKey: .observations)
         try c.encode(names, forKey: .names)
         try c.encode(individualSet, forKey: .individualSet)
+        try c.encode(individualPast, forKey: .individualPast)
     }
 }
