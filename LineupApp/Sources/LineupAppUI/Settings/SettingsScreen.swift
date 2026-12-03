@@ -13,7 +13,6 @@ public struct SettingsScreen: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            BoardHeading(Screen.settings.title, size: Theme.TypeSize.title)
             ScrollView {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Theme.Spacing.xl,
                      verticalSpacing: Theme.Spacing.l) {

@@ -455,23 +455,13 @@ import LineupEngine
         #expect(model.notBeingRenewed.isEmpty)
     }
 
-    // MARK: The pill
+    // MARK: The tab
 
-    @Test func theContractsPillCarriesTheCountAndNoOtherPillDoes() {
-        #expect(AppModel.pillTitle(.contracts, count: 3) == "Contracts 3")
-        #expect(AppModel.pillTitle(.contracts, count: nil) == "Contracts")
-        #expect(AppModel.pillTitle(.squad, count: 3) == "Squad")
-        #expect(AppModel.pillTitle(.removal, count: nil) == "Removal")
-        #expect(AppModel.pillAccessibilityLabel(.contracts, count: 3) == "Contracts, 3 players")
-        #expect(AppModel.pillAccessibilityLabel(.contracts, count: 1) == "Contracts, 1 player")
-        #expect(AppModel.pillAccessibilityLabel(.contracts, count: nil) == "Contracts")
-        #expect(AppModel.pillAccessibilityLabel(.scouting, count: 3) == "Scouting")
-    }
-
-    @Test func theSamplesCountIsOnItsPill() throws {
+    @Test func theSamplesCountIsOnItsTabAndOnTheTransfersPill() throws {
         let model = try ContractsSample.filled()
         let count = try #require(model.contractsCount)
-        #expect(AppModel.pillTitle(.contracts, count: model.contractsCount) == "Contracts \(count)")
+        #expect(AppModel.title(AreaTab.contracts, count: model.contractsCount) == "Contracts \(count)")
+        #expect(AppModel.title(Area.transfers, count: model.contractsCount) == "Transfers \(count)")
     }
 
     // MARK: The club's figures

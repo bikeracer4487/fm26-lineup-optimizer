@@ -2,27 +2,23 @@ import LineupAppCore
 import LineupEngine
 import SwiftUI
 
-/// An advisor screen's heading over the advice, or, while there is none, over what is missing or why the advisors
-/// stopped, in the engine's sentences, with the button for the screen that puts it right, as Match Selection shows it.
-/// While the advice is ready, the screen's own controls sit beside the heading, or under it when the row is narrow, and
-/// one muted line under them says which day's import the advice rests on. A screen that draws its own heading row
-/// asks for none: the controls and the import line then come first.
+/// An advisor screen's advice, or, while there is none, what is missing or why the advisors stopped, in the engine's
+/// sentences, with the button for the screen that puts it right, as Match Selection shows it. While the advice is
+/// ready, the screen's own controls come first, and one muted line under them says which day's import the advice rests
+/// on. The screen's name is the tab's, above (`AreaTabsRow`); nothing here writes it.
 struct AdviceGate<Header: View, Content: View>: View {
     let screen: Screen
     let state: AdviceState
     /// The model's line naming the import day; nil while the advice is not ready.
     let importLine: String?
-    /// Whether the gate writes the screen's title; false when the screen draws its own heading row.
-    let showsHeading: Bool
     @ViewBuilder let header: () -> Header
     @ViewBuilder let content: (AdvisorsReport) -> Content
 
-    init(screen: Screen, state: AdviceState, importLine: String?, showsHeading: Bool = true,
+    init(screen: Screen, state: AdviceState, importLine: String?,
          @ViewBuilder header: @escaping () -> Header, @ViewBuilder content: @escaping (AdvisorsReport) -> Content) {
         self.screen = screen
         self.state = state
         self.importLine = importLine
-        self.showsHeading = showsHeading
         self.header = header
         self.content = content
     }
@@ -31,22 +27,11 @@ struct AdviceGate<Header: View, Content: View>: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             if AdvicePresentation.report(state) != nil {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    if showsHeading {
-                        WrappingRow(alignment: .center, spacing: Theme.Spacing.m, pushesTrailing: false) {
-                            BoardHeading(screen.title, size: Theme.TypeSize.title)
-                                .padding(.trailing, Theme.Spacing.m)
-                        } trailing: {
-                            header()
-                        }
-                    } else {
-                        header()
-                    }
+                    header()
                     if let importLine {
                         AdviceImportLine(text: importLine)
                     }
                 }
-            } else if showsHeading {
-                BoardHeading(screen.title, size: Theme.TypeSize.title)
             }
             if let notReady = AdvicePresentation.notReady(state) {
                 NotReadyView(notReady: notReady)
@@ -59,9 +44,9 @@ struct AdviceGate<Header: View, Content: View>: View {
 }
 
 extension AdviceGate where Header == EmptyView {
-    init(screen: Screen, state: AdviceState, importLine: String?, showsHeading: Bool = true,
+    init(screen: Screen, state: AdviceState, importLine: String?,
          @ViewBuilder content: @escaping (AdvisorsReport) -> Content) {
-        self.init(screen: screen, state: state, importLine: importLine, showsHeading: showsHeading,
+        self.init(screen: screen, state: state, importLine: importLine,
                   header: { EmptyView() }, content: content)
     }
 }

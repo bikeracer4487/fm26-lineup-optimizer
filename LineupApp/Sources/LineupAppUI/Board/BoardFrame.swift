@@ -26,14 +26,14 @@ struct BoardFrame<Content: View>: View {
     }
 }
 
-/// Across the top of the board: the club's name underlined in marker, the screens as pills, and the date in the
-/// game on a yellow note. When they do not fit on one row, the pills go on a row of their own and wrap.
+/// Across the top of the board: the club's name underlined in marker, the four areas and Settings as pills, and the
+/// date in the game on a yellow note. When they do not fit on one row, the pills go on a row of their own and wrap.
 struct TopRow: View {
     let model: AppModel
     @Bindable var navigation: Navigation
 
     var body: some View {
-        // Worked out on every read, so read once for the row: only the Contracts pill carries it.
+        // Worked out on every read, so read once for the row: only the Transfers pill carries it.
         let count = model.contractsCount
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: Theme.Board.topRowGap) {
@@ -54,18 +54,20 @@ struct TopRow: View {
         }
     }
 
-    /// The row's pills; `count` is the Contracts pill's, nil for none.
+    /// The row's pills: the four areas, then Settings. `count` is the number of players on Contracts, nil for none;
+    /// the Transfers pill carries it, so it is in sight from every area.
     private func pills(_ layout: FlowLayout, count: Int?) -> some View {
         layout {
-            ForEach(Screen.rowScreens) { screen in
-                ScreenPill(title: AppModel.pillTitle(screen, count: count),
-                           accessibilityLabel: AppModel.pillAccessibilityLabel(screen, count: count),
-                           isCurrent: navigation.screen == screen) { navigation.screen = screen }
+            ForEach(Area.allCases) { area in
+                ScreenPill(title: AppModel.title(area, count: count),
+                           accessibilityLabel: AppModel.accessibilityLabel(area, count: count),
+                           isCurrent: navigation.area == area) { navigation.show(area) }
             }
-            MorePill(navigation: navigation)
+            ScreenPill(title: Screen.settings.title, accessibilityLabel: Screen.settings.title,
+                       isCurrent: navigation.screen == .settings) { navigation.screen = .settings }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Screens")
+        .accessibilityLabel("Areas")
     }
 }
 
@@ -91,27 +93,18 @@ struct ClubTitle: View {
     }
 }
 
-/// How a pill is drawn: filled with ink when it is the screen shown, else outlined faintly. Shared by the pills that
-/// press and the one that opens a menu.
+/// How a pill is drawn: filled with ink when it is the area shown, else outlined faintly.
 struct PillLabel: View {
     let title: String
     let isCurrent: Bool
-    var showsChevron = false
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Theme.Pill.height / 2, style: .circular)
     }
 
     var body: some View {
-        HStack(spacing: Theme.Pill.chevronGap) {
-            Text(title)
-            if showsChevron {
-                Image(systemName: "chevron.down")
-                    .font(Theme.Typeface.text(Theme.TypeSize.small, weight: .bold))
-                    .accessibilityHidden(true)
-            }
-        }
-        .font(Theme.Typeface.text(Theme.TypeSize.button, weight: .bold))
+        Text(title)
+            .font(Theme.Typeface.text(Theme.TypeSize.button, weight: .bold))
         .foregroundStyle(isCurrent ? Theme.Colour.onMarker : Theme.Colour.ink)
         .padding(.horizontal, Theme.Pill.horizontalPadding)
         .frame(height: Theme.Pill.height)
@@ -123,7 +116,7 @@ struct PillLabel: View {
     }
 }
 
-/// One screen's pill, with the count of players on the Contracts pill as part of its text.
+/// One area's pill, or Settings'; the count of players on Contracts is part of the Transfers pill's text.
 struct ScreenPill: View {
     let title: String
     let accessibilityLabel: String
@@ -136,30 +129,6 @@ struct ScreenPill: View {
             .fixedSize()
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
-    }
-}
-
-/// The pill that opens the menu of the screens visited less often; it reads the screen's name while one of them is shown.
-struct MorePill: View {
-    @Bindable var navigation: Navigation
-
-    private var isCurrent: Bool { navigation.screen?.isInMenu == true }
-
-    var body: some View {
-        Menu {
-            ForEach(Screen.menuScreens) { screen in
-                Button(screen.title) { navigation.screen = screen }
-            }
-        } label: {
-            PillLabel(title: Screen.morePillTitle(current: navigation.screen), isCurrent: isCurrent, showsChevron: true)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(Screen.moreAccessibilityLabel)
-        .accessibilityValue(isCurrent ? (navigation.screen?.title ?? "") : "")
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }
 

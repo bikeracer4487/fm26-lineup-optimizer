@@ -52,7 +52,6 @@ public struct MatchSelectionScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             let shown = model.shownPlans
             if let notReady = model.matchNotReady {
-                BoardHeading(Screen.matchSelection.title, size: Theme.TypeSize.title)
                 NotReadyView(notReady: notReady)
             }
             // While the plan cannot be made, the missed fixtures are still shown, so a remembered eleven can be put

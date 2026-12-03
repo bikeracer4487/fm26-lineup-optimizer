@@ -257,23 +257,3 @@ public enum ContractsPresentation {
         return saidInReasons ? nil : entry.worth.map(AdvisorText.worthLine)
     }
 }
-
-extension AppModel {
-    /// The Contracts pill's name: "Contracts 3" with players listed; any other pill, or no count, its own name.
-    public static func pillTitle(_ screen: Screen, count: Int?) -> String {
-        switch screen {
-        case .contracts: count.map { "\(screen.pillTitle) \($0)" } ?? screen.pillTitle
-        case .squad, .tactics, .fixtures, .league, .matchSelection, .elevens, .rest, .training, .removal, .scouting,
-             .offers, .settings: screen.pillTitle
-        }
-    }
-
-    /// What the pill says to assistive technology: "Contracts, 3 players"; any other pill, or no count, its own name.
-    public static func pillAccessibilityLabel(_ screen: Screen, count: Int?) -> String {
-        switch screen {
-        case .contracts: count.map { "\(screen.pillTitle), \($0) \($0 == 1 ? "player" : "players")" } ?? screen.pillTitle
-        case .squad, .tactics, .fixtures, .league, .matchSelection, .elevens, .rest, .training, .removal, .scouting,
-             .offers, .settings: screen.pillTitle
-        }
-    }
-}

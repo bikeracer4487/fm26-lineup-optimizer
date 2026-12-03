@@ -83,8 +83,7 @@ private struct RetrainingTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Training.partGap) {
-            AdviceGate(screen: .training, state: model.adviceState, importLine: model.adviceImportLine,
-                       showsHeading: false) { _ in
+            AdviceGate(screen: .training, state: model.adviceState, importLine: model.adviceImportLine) { _ in
                 Text(TrainingPresentation.explanation)
                     .font(Theme.Typeface.text(Theme.TypeSize.body))
                     .foregroundStyle(Theme.Colour.mutedInk)

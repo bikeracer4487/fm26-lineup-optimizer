@@ -15,8 +15,8 @@ extension EnvironmentValues {
     @Entry public var showScreen = ShowScreen { _ in }
 }
 
-/// The app's window: a board on the wall, with the club's name, the screens as pills and the date in the game across
-/// the top, the model's notices under them, and the chosen screen below. It owns what the owner has chosen to look
+/// The app's window: a board on the wall, with the club's name, the four areas and Settings as pills and the date in
+/// the game across the top, the model's notices under them, then the chosen area's tabs, and the chosen screen below. It owns what the owner has chosen to look
 /// at, so a choice on a screen survives going to another and back. The board is white whatever the system's
 /// appearance, so the window is drawn in the light appearance and the system's controls are drawn for it.
 public struct RootView: View {
@@ -88,6 +88,7 @@ public struct RootView: View {
             VStack(alignment: .leading, spacing: Theme.Board.rowGap) {
                 TopRow(model: model, navigation: navigation)
                 NoticeNotes(model: model)
+                AreaTabsRow(model: model, navigation: navigation)
                 if let screen = navigation.screen {
                     ScreenView(screen: screen, model: model, navigation: navigation, tacticSlot: tacticSlot)
                 } else {

@@ -319,8 +319,14 @@ public enum Theme {
         public static let horizontalPadding: CGFloat = 16
         public static let lineWidth: CGFloat = 2
         public static let gap: CGFloat = 6
-        /// Between a pill's name and the chevron of the one that opens a menu.
-        public static let chevronGap: CGFloat = 6
+    }
+
+    /// The chosen area's tabs, under the top row: larger than a screen's own tabs (`Tab`), in the display face.
+    public enum AreaTabs {
+        public static let gap: CGFloat = 28
+        public static let lineGap: CGFloat = 6
+        public static let underline: CGFloat = 4
+        public static let underlineGap: CGFloat = 3
     }
 
     /// Buttons: primary is ink, secondary an ink outline, the main action marker blue.
