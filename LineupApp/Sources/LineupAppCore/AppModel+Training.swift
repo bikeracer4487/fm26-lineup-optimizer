@@ -17,7 +17,7 @@ extension AppModel {
 
     /// The retrainings open to the squad for the primary tactic: every player's rating at each slot if he were natural
     /// there, and the retrainings that would raise the two elevens most, from the advice's elevens, the retrainings
-    /// handed to the planner and those turned down. Worked out when first read after a replan, and kept until the next.
+    /// handed to the planner, those turned down and, as not to be suggested, the players Player Removal advises moving on. Worked out when first read after a replan, and kept until the next.
     public var retrainingOptions: RetrainingOptionsState {
         let state = adviceState
         guard case .ready(let report) = state else { return .notReady(state) }
@@ -28,8 +28,8 @@ extension AppModel {
             do {
                 options = .ready(try RetrainingOptions.report(
                     tactic: primary.tactic, players: squad.book.allPlayers, ownClub: ownClub, elevens: report.elevens,
-                    accepted: retrainingForPlan, rejected: training.rejected, catalog: catalog, profile: profile,
-                    parameters: planParameters))
+                    accepted: retrainingForPlan, rejected: training.rejected, leaving: report.removal.advisedToLeave,
+                    catalog: catalog, profile: profile, parameters: planParameters))
             } catch {
                 options = .failed([ErrorDescriptions.describe(error)])
             }
@@ -41,19 +41,26 @@ extension AppModel {
     }
 
     /// Chooses, for the player, the position the figure in `column` of the retraining table stands for: he starts
-    /// learning it, as accepting a recommendation does, or stops if he is learning it already. Nothing for a figure
+    /// learning it, as accepting a recommendation does. With a retraining under way, the figure of a slot that uses the
+    /// position he is learning stops it, and any other figure only says he must stop first. Nothing for a figure
     /// that cannot be chosen (he is natural there, or the game would not let him train there), for a player not in the
     /// table, or within `trainingActionInterval` of the last training action.
     public func chooseRetraining(_ player: PlayerID, column: Int) {
         guard case .ready(let options) = retrainingOptions,
               let row = options.rows.first(where: { $0.player == player }), row.cells.indices.contains(column),
-              let cell = row.cells[column], let position = cell.learns else { return }
-        let choice = RetrainingChoice(player: player, position: position)
-        if training.accepted.contains(where: { TrainingState.choice($0) == choice }) {
-            stopRetraining(choice)
-        } else {
-            accept(choice)
+              let cell = row.cells[column] else { return }
+        if let learning = row.learning {
+            // The filled figure stops it, whichever of the slot's two positions he is learning. Another figure does
+            // not replace it, which would forget what has been read of it: he is told to stop first.
+            if cell.isBeingLearnt {
+                stopRetraining(RetrainingChoice(player: player, position: learning))
+            } else {
+                trainingAction { tellTraining(AdvisorText.alreadyLearning(name: row.name, position: learning)) }
+            }
+            return
         }
+        guard let position = cell.learns else { return }
+        accept(RetrainingChoice(player: player, position: position))
     }
 
     /// Records that the player's individual training is set in the game as the advice has it now, which hides him on

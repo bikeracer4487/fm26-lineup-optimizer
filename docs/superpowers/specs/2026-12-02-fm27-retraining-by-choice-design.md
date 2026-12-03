@@ -76,3 +76,17 @@ The planner already favours a player learning a position for minutes there in lo
 - A retraining under way is no longer called unneeded for want of a thin slot.
 - On the captured squads the top five are all players rated 1 at the position, each lifting the second eleven by 8 to 10 rating points in all, one of them the first eleven too.
 - Not run on the owner's own squad before the install.
+
+## 8. After the review (2 December 2026)
+
+One fresh reviewer read the two commits. The benefit figure was found to be what it claims (the same solve as the elevens', checked against a fresh one), and the game's limits to hold on every path. Fixed the same evening, with tests that failed first:
+
+- **A filled figure could switch a retraining instead of stopping it,** where he was learning the slot's Out of Possession position. The filled figure now stops whichever of the slot's positions he is learning.
+- **A stray press could replace a retraining and forget what had been read of it.** With one under way, another figure now only says to stop it first.
+- **The cards had lost their cautions.** A suggestion carries them again: that he may never become natural there (rated under 10), that the timings are older games', and low Versatility. The weeks are worded as what they are, the time to be rated 10 there.
+- **A player Player Removal advises moving on is not suggested** (he stays in the table).
+- **Two columns could share a title** (a back three with a different middle centre back): a column is named by its position only when no other column has that position, and otherwise by its slots ("D CL/CR").
+- **The columns' titles are written again every eight rows,** and each figure has a tip saying what it is.
+- **A gain no larger than the noise of a sum is not listed.**
+
+Left, small and the owner's to change: the cut of candidates can miss a retraining that helps only through other players' moves; the table's figure counts both of a split slot's positions as learnt while one press learns one; a figure pressed within half a second of the last training action is ignored; the old thin-slot report still runs unseen.

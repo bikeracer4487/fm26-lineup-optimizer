@@ -42,7 +42,7 @@ import LineupEngine
         let engines = try RetrainingOptions.report(
             tactic: try #require(model.primaryTactic).tactic, players: model.squad.book.allPlayers, ownClub: model.ownClub,
             elevens: advice.elevens, accepted: model.retrainingForPlan, rejected: model.training.rejected,
-            catalog: model.catalog, profile: try RatingProfile.standard(), parameters: model.planParameters)
+            leaving: advice.removal.advisedToLeave, catalog: model.catalog, profile: try RatingProfile.standard(), parameters: model.planParameters)
         #expect(try options(model) == engines)
         // Worked out once, however often it is read.
         let count = model.timesRetrainingOptionsWorkedOut
@@ -66,7 +66,7 @@ import LineupEngine
             #expect(card.headline == AdvisorText.learn(first.choice.position))
             #expect(card.reasons.map(\.text) == AdvisorText.retrainingReasons(first))
             #expect(card.familiarityText == String(first.familiarity))
-            #expect(card.coversText == nil && card.cautions.isEmpty)
+            #expect(card.coversText == nil && card.cautions == first.cautions)
         }
         #expect((empty == nil) == !cards.isEmpty)
     }
@@ -98,7 +98,7 @@ import LineupEngine
             #expect(shown.ratingText == String(format: "%.0f", from.ratingIfNatural))
             #expect(shown.nowText == String(from.familiarity))
             #expect(shown.learns == from.learns)
-            #expect(shown.canBeChosen == (from.learns != nil))
+            #expect(shown.canBeChosen == (from.learns != nil || from.isBeingLearnt))
         }
         // His highest figure is marked, once.
         let figures: [Double] = source.cells.compactMap { $0?.ratingIfNatural }
@@ -129,15 +129,59 @@ import LineupEngine
             return
         }
         #expect(individual.advice.first { $0.player == source.player }?.basis == .retraining)
-        // Another figure replaces it: a player learns one position at a time.
+        // Another figure does not replace it, which would forget what has been read of it: he is told to stop first.
         later(t)
         model.chooseRetraining(source.player, column: columns[1])
-        #expect(model.training.accepted.count == 1)
-        #expect(model.training.accepted.first?.position == source.cells[columns[1]]?.learns)
-        // The same figure again stops it.
+        #expect(model.training.accepted.map(\.position) == [first])
+        #expect(model.notices.last?.text == AdvisorText.alreadyLearning(name: source.name, position: first))
+        // The filled figure stops it, and then another can be chosen.
         later(t)
-        model.chooseRetraining(source.player, column: columns[1])
+        model.chooseRetraining(source.player, column: columns[0])
         #expect(model.training.accepted.isEmpty)
+        later(t)
+        model.chooseRetraining(source.player, column: columns[1])
+        #expect(model.training.accepted.first?.position == source.cells[columns[1]]?.learns)
+    }
+
+    @Test func theFilledFigureStopsARetrainingOfTheSlotsOtherPosition() throws {
+        // The left attacking midfield slot defends at left midfield. A player learning left midfield has that figure
+        // filled, though pressing an unfilled one there would choose left attacking midfield.
+        let t = try TestModel()
+        let model = try squad(t)
+        let report = try options(model)
+        let column = try #require(report.columns.firstIndex { $0.ipPosition == .attackingMidLeft && $0.oopPosition == .midfielderLeft })
+        let source = try #require(report.rows.first { $0.cells[column]?.learns == .attackingMidLeft })
+        model.accept(RetrainingChoice(player: source.player, position: .midfielderLeft))
+        #expect(try #require(try options(model).rows.first { $0.player == source.player }).cells[column]?.isBeingLearnt == true)
+        later(t)
+        model.chooseRetraining(source.player, column: column)
+        #expect(model.training.accepted.isEmpty)
+    }
+
+    @Test func aColumnIsNamedByItsPositionOnlyWhenNoOtherColumnHasThatPosition() {
+        func column(_ slots: [SlotID], _ role: String) -> RetrainingColumn {
+            RetrainingColumn(slots: slots, ipPosition: slots[0].position, ipRole: role, oopPosition: slots[0].position, oopRole: "x")
+        }
+        // Two centre backs alike: one column, named by the position.
+        #expect(RetrainingTable.titles([column([.D_CL, .D_CR], "Centre-Back"), column([.ST_C], "Poacher")]) == ["D C", "ST"])
+        // A back three whose outer two are alike and whose middle one differs: the names keep them apart.
+        #expect(RetrainingTable.titles([column([.D_CL, .D_CR], "Wide Centre-Back"), column([.D_C], "Centre-Back")])
+            == ["D CL/CR", "D C"])
+        // Two that differ keep their own names.
+        #expect(RetrainingTable.titles([column([.D_CL], "Centre-Back"), column([.D_CR], "Ball-Playing Centre-Back")]) == ["D CL", "D CR"])
+    }
+
+    @Test func theTopCardsCarryTheEnginesCautions() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        guard case .recommended(let cards, _) = model.trainingParts[0] else {
+            Issue.record("the first part is not the recommendations")
+            return
+        }
+        let top = try options(model).top
+        #expect(!top.isEmpty)
+        #expect(cards.map(\.cautions) == top.map(\.cautions))
+        #expect(cards.contains { !$0.cautions.isEmpty })
     }
 
     @Test func aPositionHeIsNaturalAtOrMayNotTrainAtCannotBeChosen() throws {

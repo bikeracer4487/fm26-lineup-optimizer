@@ -5,7 +5,7 @@ extension AdvisorText {
     /// The passage over the table of every player.
     public static let retrainingTableLines = [
         "Each figure is the player's rating at that slot of the primary tactic if he were natural there, with his position rating now under it.",
-        "Press a figure to have him learn that position: the Individual tab then advises a role under it, and Match Selection favours him there for minutes in lesser fixtures. Press it again to stop. A player learns one position at a time.",
+        "Press a figure to have him learn that position: the Individual tab then advises a role under it, and Match Selection favours him there for minutes in lesser fixtures. Press the filled figure to stop. A player learns one position at a time: Stop one before choosing another.",
         "A position he is already natural at cannot be chosen, a goalkeeper learns only in goal, and nobody else learns there.",
     ]
 
@@ -28,7 +28,17 @@ extension AdvisorText {
         case (false, false): effect = "lift the two elevens' ratings a little"
         }
         var lines = ["As a natural at \(position) he would \(effect)"]
-        if let weeks = suggestion.weeks { lines.append("About \(weeks) weeks at his age and Versatility") }
+        if let weeks = suggestion.weeks { lines.append("About \(weeks) weeks to be rated 10 there, at his age and Versatility") }
         return lines
+    }
+
+    /// The cautions a retraining may carry, as Training's recommendations word them.
+    public static let retrainingTimingsCaution = "Timings are estimates from earlier versions of the game; none is published for FM27"
+    public static let mayNeverBeNatural = "He may never become natural there"
+    public static let lowVersatilityCaution = "Low Versatility: this may take 18 months or more"
+
+    /// What pressing another figure says of a player with a retraining under way.
+    public static func alreadyLearning(name: String, position: Position) -> String {
+        "\(name) is learning \(PositionText.plain(position)). Stop that before choosing another position for him."
     }
 }

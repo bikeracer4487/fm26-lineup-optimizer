@@ -41,7 +41,7 @@ public struct RecommendationCard: Identifiable, Equatable, Sendable {
         coversText = nil
         familiarityText = String(suggestion.familiarity)
         reasons = AdvisorText.retrainingReasons(suggestion).map { MarkedReason(text: $0, direction: .raised) }
-        cautions = []
+        cautions = suggestion.cautions
         spokenNote = nil
         noteText = nil
     }

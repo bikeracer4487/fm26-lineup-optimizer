@@ -425,12 +425,12 @@ public enum Training {
         reasons.append("From \(PositionText.plain(c.from)): a \(c.difficulty.rawValue) change, about \(c.weeks) weeks at his age and Versatility")
 
         var cautions = [
-            "Timings are estimates from earlier versions of the game; none is published for FM27",
+            AdvisorText.retrainingTimingsCaution,
             "His familiarity at \(PositionText.plain(c.from)) may fall while he learns a new position",
         ]
-        if c.currentFamiliarity < parameters.outOfPositionBelow.value { cautions.append("He may never become natural there") }
+        if c.currentFamiliarity < parameters.outOfPositionBelow.value { cautions.append(AdvisorText.mayNeverBeNatural) }
         if c.versatility < parameters.learnabilityRules.value.lowVersatilityBelow {
-            cautions.append("Low Versatility: this may take 18 months or more")
+            cautions.append(AdvisorText.lowVersatilityCaution)
         }
         if c.isOutOfPossessionOnly {
             cautions.append("Needed out of possession only: reports say out-of-possession familiarity was hard to train in FM26")

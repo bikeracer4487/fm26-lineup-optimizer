@@ -26,9 +26,13 @@ struct RetrainingTableView: View {
                             Text(group.heading)
                                 .font(Theme.Typeface.display(Theme.TypeSize.heading, weight: .bold))
                                 .foregroundStyle(Theme.Colour.ink)
-                            headings
-                            FaintRule()
-                            ForEach(group.rows) { row in
+                            ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
+                                // The titles again every few rows, so the figures of a long squad stay labelled.
+                                if index % RetrainingTable.rowsBetweenHeadings == 0 {
+                                    headings
+                                        .padding(.top, index == 0 ? 0 : Theme.Spacing.s)
+                                    FaintRule()
+                                }
                                 RetrainingTableRowView(row: row, columns: table.columns) { choose(row.id, $0) }
                                 FaintRule()
                             }
@@ -102,9 +106,11 @@ private struct RetrainingFigure: View {
         if cell.canBeChosen {
             Button(action: choose) { face }
                 .buttonStyle(.plain)
+                .help(cell.spokenText)
                 .accessibilityLabel(cell.spokenText)
         } else {
             face
+                .help(cell.spokenText)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(cell.spokenText)
         }

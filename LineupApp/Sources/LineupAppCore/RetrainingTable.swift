@@ -19,7 +19,8 @@ public struct RetrainingTableCell: Equatable, Sendable {
     public let nowText: String
     /// The position pressing the figure has him learn; nil when he is natural at the slot.
     public let learns: Position?
-    public var canBeChosen: Bool { learns != nil }
+    /// A figure he can learn, or the figure of a retraining under way, which pressing stops.
+    public var canBeChosen: Bool { learns != nil || isBeingLearnt }
     public let isBeingLearnt: Bool
     /// His highest figure in the row, the first of equals.
     public let isBest: Bool
@@ -48,15 +49,32 @@ public struct RetrainingTable: Equatable, Sendable {
     public let columns: [RetrainingTableColumn]
     public let groups: [RetrainingTableGroup]
     public static let playerLabel = "Player"
+    /// The columns' titles are written again after this many rows, so a long squad's figures stay labelled.
+    public static let rowsBetweenHeadings = 8
     /// What a column holds no figure with.
     public static let noFigure = "–"
 
+    /// A title for each column: the position's short name ("D C") when the column holds every slot the tactic has at
+    /// that position, since training knows one centre-back; otherwise the slots' own names, so that two columns at one
+    /// position are told apart ("D CL/CR" beside "D C").
+    public static func titles(_ columns: [RetrainingColumn]) -> [String] {
+        columns.map { column in
+            let alone = columns.filter { $0.ipPosition == column.ipPosition }.count == 1
+            if alone { return column.ipPosition.displayName }
+            guard column.slots.count > 1 else { return column.slots[0].displayName }
+            // "D CL/CR": the first slot's name whole, then what each later one adds after the position.
+            let first = column.slots[0].displayName
+            let rest = column.slots.dropFirst().map { $0.displayName.split(separator: " ").last.map(String.init) ?? $0.displayName }
+            return ([first] + rest).joined(separator: "/")
+        }
+    }
+
     public init(_ report: RetrainingOptionsReport) {
         lines = AdvisorText.retrainingTableLines
+        let titles = Self.titles(report.columns)
         let columns = report.columns.enumerated().map { index, column in
-            RetrainingTableColumn(
-                id: index, title: column.slots.count == 1 ? column.slots[0].displayName : column.ipPosition.displayName,
-                rolesText: "\(column.ipRole), then \(column.oopRole) out of possession")
+            RetrainingTableColumn(id: index, title: titles[index],
+                                  rolesText: "\(column.ipRole), then \(column.oopRole) out of possession")
         }
         self.columns = columns
         var groups: [RetrainingTableGroup] = []

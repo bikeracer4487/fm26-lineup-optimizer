@@ -8,11 +8,11 @@ import Testing
     let profile = try! RatingProfile.standard()
 
     func report(_ players: [Player], accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
-                ownClub: String? = "Oxford City") throws -> RetrainingOptionsReport {
+                leaving: Set<PlayerID> = [], ownClub: String? = "Oxford City") throws -> RetrainingOptionsReport {
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
                                          profile: profile, parameters: .fm27)
         return try RetrainingOptions.report(tactic: tactic, players: players, ownClub: ownClub, elevens: elevens,
-                                            accepted: accepted, rejected: rejected, catalog: catalog, profile: profile,
+                                            accepted: accepted, rejected: rejected, leaving: leaving, catalog: catalog, profile: profile,
                                             parameters: .fm27)
     }
 
@@ -145,6 +145,33 @@ import Testing
     @Test func aSquadOfNaturalsWithNobodyBetterElsewhereHasNothingToList() throws {
         // Two naturals a slot, the second weaker everywhere: no retraining lifts either eleven.
         #expect(try report(try PlannerFixture.squad()).top.isEmpty)
+    }
+
+    @Test func aSuggestionCarriesTheCautionsThatApplyToHim() throws {
+        let players = try PlannerFixture.squad() + [outsider()]
+        let best = try #require(try report(players).top.first)
+        // Rated 1 there: the benefit is counted as a natural, which he may never be.
+        #expect(best.cautions.contains("He may never become natural there"))
+        #expect(best.cautions.contains("Timings are estimates from earlier versions of the game; none is published for FM27"))
+        #expect(!best.cautions.contains { $0.hasPrefix("Low Versatility") })
+        var stiff = players
+        stiff[stiff.count - 1].attributes[.versatility] = 1
+        #expect(try #require(try report(stiff).top.first).cautions.contains("Low Versatility: this may take 18 months or more"))
+        // Rated 10 or more there, the first caution does not apply.
+        var half = players
+        for position in Position.allCases where position != .goalkeeper { half[half.count - 1].familiarity[position] = 12 }
+        half[half.count - 1].familiarity[.midfielderCentral] = 20
+        let halfway = try #require(try report(half).top.first)
+        #expect(halfway.familiarity == 12)
+        #expect(!halfway.cautions.contains("He may never become natural there"))
+    }
+
+    @Test func aPlayerAdvisedToLeaveIsInTheTableAndNotInTheList() throws {
+        let players = try PlannerFixture.squad() + [outsider()]
+        let id = try #require(players.last?.id)
+        let r = try report(players, leaving: [id])
+        #expect(!r.top.contains { $0.choice.player == id })
+        #expect(r.rows.contains { $0.player == id })
     }
 
     @Test func aRetrainingTurnedDownOrUnderWayIsNotListedAgain() throws {

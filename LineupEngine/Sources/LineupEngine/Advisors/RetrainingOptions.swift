@@ -8,6 +8,14 @@ public struct RetrainingColumn: Equatable, Sendable {
     public let ipRole: String
     public let oopPosition: Position
     public let oopRole: String
+
+    public init(slots: [SlotID], ipPosition: Position, ipRole: String, oopPosition: Position, oopRole: String) {
+        self.slots = slots
+        self.ipPosition = ipPosition
+        self.ipRole = ipRole
+        self.oopPosition = oopPosition
+        self.oopRole = oopRole
+    }
 }
 
 /// One player at one column: how he rates there now, and how he would as a natural.
@@ -49,8 +57,11 @@ public struct RetrainingSuggestion: Equatable, Sendable {
     public let firstElevenGain: Double
     public let secondElevenGain: Double
     public var benefit: Double { firstElevenGain + secondElevenGain }
-    /// The estimate of how long the retraining takes (`Training.estimatedWeeks`); nil where it gives none.
+    /// The estimate of how long he takes to be solid there (`Training.estimatedWeeks`); nil where it gives none.
     public let weeks: Int?
+    /// What to bear in mind: the benefit is counted as a natural, which a player rated low there may never be; the
+    /// timings are older games'; a player of low Versatility learns slowly.
+    public let cautions: [String]
 }
 
 public struct RetrainingOptionsReport: Equatable, Sendable {
@@ -71,10 +82,12 @@ public enum RetrainingOptions {
     static let listed = 5
     /// The game's highest position rating: a natural.
     private static let natural = 20
+    /// A gain in rating points no larger than this is the noise of a sum.
+    private static let gainNoise = 1e-6
 
     /// The table and the top list for `tactic`, whose elevens for these players are `elevens`. A player out on loan is
-    /// left out; one with an accepted retraining (`accepted`) is in the table and not in the top list, and a pair in
-    /// `rejected` is not listed either.
+    /// left out; one with an accepted retraining (`accepted`) is in the table and not in the top list, and nor is one
+    /// in `leaving`, whom Player Removal advises moving on; a pair in `rejected` is not listed either.
     ///
     /// A candidate for the top list is a player and a position he may learn, where his rating as a natural at some slot
     /// using the position beats the second eleven's rating at that slot (or the slot has no second choice), or beats
@@ -84,8 +97,9 @@ public enum RetrainingOptions {
     ///
     /// Throws what `Tactic.assignments` throws, and `RatingError` for a player with missing data.
     public static func report(tactic: Tactic, players: [Player], ownClub: String?, elevens: ElevensReport,
-                              accepted: [Retraining], rejected: Set<RetrainingChoice>, catalog: RoleCatalog,
-                              profile: RatingProfile, parameters: EngineParameters) throws -> RetrainingOptionsReport {
+                              accepted: [Retraining], rejected: Set<RetrainingChoice>, leaving: Set<PlayerID> = [],
+                              catalog: RoleCatalog, profile: RatingProfile,
+                              parameters: EngineParameters) throws -> RetrainingOptionsReport {
         let assignments = try tactic.assignments(catalog: catalog)
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         let learning = Dictionary(accepted.map { ($0.player, $0.position) }, uniquingKeysWith: { first, _ in first })
@@ -201,7 +215,7 @@ public enum RetrainingOptions {
         }
 
         var suggestions: [RetrainingSuggestion] = []
-        for player in trainable where learning[player.id] == nil {
+        for player in trainable where learning[player.id] == nil && !leaving.contains(player.id) {
             guard let candidate = index[player.id] else { continue }
             let held = tiers.slot(of: player.id).flatMap { tiers.ratings[player.id]?[$0.slot] }
             for position in positions {
@@ -224,11 +238,21 @@ public enum RetrainingOptions {
                 guard couldEnter else { continue }
                 let after = totals(changed)
                 let first = after.first - now.first, second = after.second - now.second
-                guard first + second > 0 else { continue }
+                // More than the last bits of a sum: two elevens that only swap equal slots are no gain.
+                guard first + second > gainNoise else { continue }
+                let weeks = (try? Training.estimatedWeeks(for: player, learning: position, from: rated, parameters: parameters))
+                    .flatMap { $0 }.flatMap { $0 > 0 ? $0 : nil }
+                var cautions: [String] = []
+                if weeks != nil { cautions.append(AdvisorText.retrainingTimingsCaution) }
+                if rated < parameters.outOfPositionBelow.value { cautions.append(AdvisorText.mayNeverBeNatural) }
+                if let versatility = player.attributes[.versatility],
+                   versatility < parameters.learnabilityRules.value.lowVersatilityBelow {
+                    cautions.append(AdvisorText.lowVersatilityCaution)
+                }
                 suggestions.append(RetrainingSuggestion(
                     choice: choice, name: player.name, age: player.age, squad: player.squad, familiarity: rated,
-                    slots: using.map(\.element.slot), firstElevenGain: first, secondElevenGain: second,
-                    weeks: try? Training.estimatedWeeks(for: player, learning: position, from: rated, parameters: parameters)))
+                    slots: using.map(\.element.slot), firstElevenGain: first, secondElevenGain: second, weeks: weeks,
+                    cautions: cautions))
             }
         }
         suggestions.sort { a, b in
