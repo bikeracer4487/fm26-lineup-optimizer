@@ -23,11 +23,15 @@ final class ScriptedInput: Sendable {
     let today: Day
     /// Whether the clock is the Mac's monotonic clock rather than `uptime`.
     let usesRealClock: Bool
+    /// The scripted FMRTE the environment passes on; nil gives `NoFMRTE`.
+    let fmrte: ScriptedFMRTE?
     private let state: Mutex<State>
 
-    init(today: Day, clipboard: String? = nil, config: Config = .data(Data()), usesRealClock: Bool = false) {
+    init(today: Day, clipboard: String? = nil, config: Config = .data(Data()), usesRealClock: Bool = false,
+         fmrte: ScriptedFMRTE? = nil) {
         self.today = today
         self.usesRealClock = usesRealClock
+        self.fmrte = fmrte
         self.state = Mutex(State(clipboard: clipboard, config: config))
     }
 
@@ -72,6 +76,7 @@ final class ScriptedInput: Sendable {
                 case .failure(let error): throw error
                 }
             },
+            fmrte: fmrte ?? NoFMRTE(),
             now: {
                 if self.usesRealClock { return ProcessInfo.processInfo.systemUptime }
                 return self.state.withLock { state in

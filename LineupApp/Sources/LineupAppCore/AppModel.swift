@@ -49,6 +49,8 @@ public struct AppEnvironment: Sendable {
     public var clipboard: @Sendable () -> String?
     /// The contents of FMRTE's settings file at the path, or at its usual place when the path is nil.
     public var fmrteConfig: @Sendable (_ path: String?) throws -> Data
+    /// FMRTE's window, which the refresh drives; `NoFMRTE` until the live one is given.
+    public var fmrte: any FMRTEWindow
     /// Seconds on a clock that only moves forward, whatever the Mac's date and time are set to, for timing one action
     /// against the one before.
     public var now: @Sendable () -> TimeInterval
@@ -57,9 +59,10 @@ public struct AppEnvironment: Sendable {
         today: @escaping @Sendable () -> Day,
         clipboard: @escaping @Sendable () -> String?,
         fmrteConfig: @escaping @Sendable (_ path: String?) throws -> Data,
+        fmrte: any FMRTEWindow = NoFMRTE(),
         now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
-        self.today = today; self.clipboard = clipboard; self.fmrteConfig = fmrteConfig; self.now = now
+        self.today = today; self.clipboard = clipboard; self.fmrteConfig = fmrteConfig; self.fmrte = fmrte; self.now = now
     }
 }
 

@@ -119,6 +119,12 @@ extension AppSettings {
         set { fmrteConfigPath = Self.blankIsNil(newValue) }
     }
 
+    /// The league's tab in FMRTE as typed; empty means the refresh looks for it.
+    public var fmrteLeagueTabText: String {
+        get { fmrteLeagueTab ?? "" }
+        set { fmrteLeagueTab = Self.blankIsNil(newValue) }
+    }
+
     private static func percent(_ fraction: Double) -> Int {
         Int((fraction * 100).rounded())
     }
