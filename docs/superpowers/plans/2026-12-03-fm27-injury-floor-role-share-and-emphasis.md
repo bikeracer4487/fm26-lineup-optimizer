@@ -461,7 +461,7 @@ One fresh reviewer read the whole range, read-only. No critical finding; all fiv
 - **The figures for league points are for 38 matches** and are not scaled to the league's length.
 - **`EngineParameters` is exactly 1,024 bytes.** The next parameter fails the size test unless one is folded into another.
 - **The suites ran slowly on the day** (the engine's in about three minutes, the app's script in about two, the unoptimized run in half an hour) while other work was using the Mac. `CLAUDE.md` keeps the earlier figures; they should be timed again on a quiet machine.
-- **The lab's finding for Study 40 still gives the app's emphasis wrongly,** and its finding for Study 39 still puts the injury-prone step in `restLimitRules`. They are the lab's to correct.
+- **The lab's two findings misstated the app when this plan closed, and were corrected in the lab the same day** (3 December 2026, its commit f0e33b4, with the study pages and the index). Its finding for Study 40 now compares the emphasis on the app's footing, dividing by the position's level and setting the full backs against D (L) and D (R): the striker and the full backs agree with the app, and what differs is the four cells this plan set. Its finding for Study 39 now reads `restLimitRules` as jadedness limits and puts the injury-prone step on the condition floor.
 - The design's section 13 lists the limits known before the build.
 
 ---

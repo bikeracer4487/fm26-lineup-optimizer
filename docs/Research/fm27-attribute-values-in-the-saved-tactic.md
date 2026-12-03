@@ -105,6 +105,8 @@ Also: Dribbling for the wide attacking midfielders 1.91 (0.46), and Balance for 
 
 ## Where the finding is wrong about the app
 
+**Corrected in the lab on 3 December 2026** (its commit f0e33b4): the finding now works the lab's values out as the app does, dividing by the position's level, and sets the full backs against D (L) and D (R). On that footing the striker and the full backs agree with the app, and what differs is the four cells below: Jumping Reach (about 0.2 against 1.00) and Acceleration (about 1.1 against 1.49) for the defensive midfielder, Stamina for the centre back (0.45 against 1.00) and for the wide attacking midfielders (1.42 against 0.69). It also corrected its rows for D (C) and AM (C), which had the same error. What follows is the finding as first written.
+
 The finding's "Now (app)" column for `measuredEmphasis` takes the app's multiplier to be the position's value ÷ the team's, capped at 2. The profile does something else: it first divides by the position's level (its summed values over the team's), and leaves a cell alone when it is within the position's margin. It also sets the owner's full backs against the app's wing-back positions; they play at D (L) and D (R), whose emphasis was FM26's.
 
 The app's real multipliers, read from the weights the engine builds (`cells40.py`), beside the lab's ratios. A position's weights are divided by their sum, so only the shape along a row matters.

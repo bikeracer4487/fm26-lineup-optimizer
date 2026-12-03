@@ -426,6 +426,45 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 
 **Built on 3 December 2026** (P16, P17 and P21) by `docs/superpowers/plans/2026-12-03-fm27-injury-floor-role-share-and-emphasis.md`. Two things the build added to what was decided: `ratingAbilityOffset` was fitted again, 70 to 90, because its own test (within 10 of the captured squads' fit) failed once the role score's share fell; and the scoring of Study 38 with the new profile, which had no part in choosing the cells, moved from a slope of 0.746 to 0.920. What the comparison showed is in `docs/notes/history.md`.
 
+**Read again on 3 December 2026, after Studies 41 to 43. Nothing here is built or decided.**
+
+The lab corrected its findings for Studies 39 and 40 against the app's code (its commit f0e33b4) and ran three more studies the same day (f768fd3). Each file's "Now (app)" column was checked against the engine as it is now and found right.
+
+| Study | Finding (in the lab's `docs/app-findings/`) | Size | App tested |
+|---|---|---|---|
+| 41, the app's eleven in play | `2026-12-03-app-lineup.md`, final | 32,406 replays: seven ways of picking the eleven in each of 1,140 drawn fitness states and 19 saved ones | the engine at 7228d6b, before the build of the same day |
+| 42, a man's fit to his role | `2026-12-03-role-fit.md`, final | 23,968 replays, roles and men drawn at each outfield slot | the app's scores at 7228d6b |
+| 43, Stamina and low condition | `2026-12-03-stamina-condition.md`, final | 15,968 replays | none: the engine's behaviour |
+
+- **Study 41 is the first test of the app's own picks.** The lab ran `LineupSelector.select` on its squads and played the elevens.
+  - **With tired players the app's eleven is worth +0.18 expected points a game** over a pick by position rating (SE 0.011), and +0.17 over the eleven the owner saved. Nearly all of it is the fitness costs: against the app picking as if everyone were fit, +0.151 (SE 0.011), about 7 points a 46-match season.
+  - **With everyone as saved, the app, the saved eleven and a pick by position rating cannot be told apart** (within ±0.025 a game, SE 0.02). The rating itself adds +0.023 a game (SE 0.011) over a pick by position rating when fitness is ignored by both. On a fit squad the app's gain over picking the most natural man at each slot is small.
+  - **The 70% floor is confirmed in play:** +0.029 a game against 85% (SE 0.010), +0.037 where 85% left enough players. Its injury price is about 0.0004 more injuries a match.
+  - **The familiarity cost earns its place:** switched off, −0.051 a game (SE 0.011). Its size was not varied.
+  - **The role share does not matter between 0.08 and 0.30** for results (−0.002 a game, SE 0.009), though half the elevens change.
+  - **Not tested:** the injury-prone floor, the four emphasis cells, the planner (one match at a time, importance high, so the 400 rule never applied). In 363 of the 1,140 states the 85% floor left one to six slots unfilled, and the lab's harness filled them, not the app.
+- **Study 42.** With roles varied as well as men, the role score's best share is 0.06 (SE 0.04). With the app's 0.083 (SE 0.035) on Study 38 and 0.041 (SE 0.025) on Study 40, the three weighted by their errors give 0.056 (SE 0.018): the app's 0.05 stands.
+  - **Which role is chosen matters more than how well the man fits it:** up to 0.03 to 0.05 expected points a game at one slot, against about 0.004 for ten points of role score. On the owner's tactic, in possession: Poacher +0.022 and Channel Forward +0.016 at striker, Target Forward −0.024 and False Nine −0.021; Channel Midfielder +0.020 and Box-to-Box Midfielder +0.014 at defensive midfield; No-Nonsense Centre-Back −0.017. Out of possession: Screening Central Midfielder −0.031, Central Midfielder +0.018, Holding Full-Back −0.014, Tracking Winger +0.012, Inside Outlet Winger −0.015. The lab calls any single one provisional (18 of 59 reached |t| 2; one squad, one tactic, duties not varied).
+  - **The position score's scale is confirmed:** 5.4 score points for one point on every attribute, where the straight line gives 5.26.
+  - **Three role names differ from the game's catalogue as the lab reads it:** the app's roles file has "Half Back", "Wide Covering Central Midfielder" and "Wide Covering Defensive Midfielder"; the lab has "Half-Back", "Wide Cover Central Midfielder" and "Wide Cover Defensive Midfielder". (The app's scoring tool had already met a fourth: "Box-To-Box" in the file, "Box-to-Box" in the lab's.)
+  - **The familiarity cost's size is put in question, which the finding does not say.** Beside the app's position score, Study 35's rule fits at 0.27 of its size (SE 0.07): 0.016 attribute points for each rating point below 20, about 0.24 at 5 and below. The app charges 0.05 and 0.75, from its own fit of Study 38 (0.047, SE 0.005), where the lab had the rule at 0.62 of its size. The two fits are about four standard errors apart. In Study 42 a man's attributes and ratings always move together, where Study 38 drew them apart, so the two may not be measuring the same thing; Study 41 says only that some cost is better than none.
+- **Study 43. Stamina does not change what low condition costs** (−0.015 attribute points for a level of Stamina for each 10 points below 100%, SE 0.006; under 0.3 points over five levels). The app has no such term and should not gain one. `conditionCost` is confirmed: 1.11 at 90%, 2.41 at 80%, 3.36 at 70% and 4.60 at 60% (SE 0.13 each) against the app's 1.1, 2.1, 3.2 and 4.3. This answers the last item of "Not answered by the lab" below.
+
+**What these would change:**
+
+- **P22. Add Studies 41 and 42 to the evidence of three parameters (words only).** `roleShare` and `positionShare` (Study 42's 0.06; Study 41's "does not matter from 0.08 to 0.30"), `conditionFloor` (Study 41: +0.029 a game in play) and `familiarityCost` (Study 41: off costs 0.051 a game). No value moves.
+- **P23. The four role names.** The Individual tab tells the owner which role to set in the game by name, so a name that is not the game's is a small fault he would see. A rename is not only words: saved tactics and the individual training marks hold role names, so the loader would have to accept the old spelling. To settle first: the owner's look at the game's menus, as for P19, or the lab's catalogue taken as read.
+- **P24. Advice on which role to choose (new; the owner's call).** The app rates a man in the role the tactic has and says nothing on the choice of role. Study 42 says the choice is worth several times the fit. A line on the Tactics screen for each slot, naming the roles that measured better or worse on his tactic, would use it. Against: every figure is one squad and one tactic and the lab calls each provisional; a second run on the other save would be the least before building.
+- **Q12. The size of the familiarity cost.** It decides how readily the plan plays a man out of position (the striker at centre-back the owner saw on 3 December 2026). Two ways to settle it: the app's own scoring of Study 42's files (the finding names `configs.jsonl`, `roles_input.json` and `role_scores.json`; no lab time, and `tools/lab_scoring` would gain a third study), or the lab's Study 41 again with the cost at half its size as an arm. This tool's view: the first, then the second only if the two fits still disagree.
+- **For the lab, if the owner wants it:** Study 41 again on the app as it is now (the finding puts it at about two hours), which would test the injury-prone floor and the four cells in play, with the arm for Q12 if it is still open.
+
+**Considered and not proposed:**
+
+- **Moving `conditionCost` to the two studies' average** (3.3 at 70%, 4.5 at 60%): within the noise, and the finding says keep.
+- **A discount for high Stamina:** measured and found absent.
+- **Anything from "the rating adds little on a fit squad":** it is a measure of how alike the squad's naturals are, not a fault to mend. It does say where the app's worth lies: in who it rests and who it plays tired.
+- **Filling a slot the floor leaves empty:** in the lab's drawn states the old floor left slots unfilled a third of the time. With the floor at 70% and real fitness that is rare, the slot is shown as unfilled and the picker lists those a rule leaves out.
+
 ### Questions these raise
 
 - **Q3. The app's own ΔR / R̄.** To be worked out from the standard profile on the captured squad before anything else. With it, the present and proposed factors can be set side by side.
@@ -441,4 +480,4 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 
 ### Not answered by the lab
 
-Condition lost during a match (`matchConditionCost`, `staminaCostPerPoint`, `positionConditionLoad`), recovery and sharpness between matches, jadedness's effect on recovery and injury (`conditionRecoveryByJadedness`, `jadednessPerMatch`, `jadednessRecoveryPerDay`), how quickly a position is learned (`learnabilityRules`), and whether a high-Stamina player loses less at the same condition.
+Recovery and sharpness between matches, jadedness's effect on recovery and injury (`conditionRecoveryByJadedness`, `jadednessPerMatch`, `jadednessRecoveryPerDay`), and how quickly a position is learned (`learnabilityRules`). (Two items that stood here are answered: the condition lost during a match, by Study 36 on 2 December 2026, and whether a high-Stamina player loses less at the same condition, by Study 43 on 3 December 2026: he does not.)

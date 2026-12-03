@@ -110,6 +110,8 @@ For one starter over 46 matches, from a base of 0.46 injuries a season at 95 to 
 
 ## Where the finding is wrong about the app
 
+**Corrected in the lab on 3 December 2026** (its commit f0e33b4): the finding now reads `restLimitRules` as jadedness limits, says a match's injuries give no basis for moving them with Injury Proneness or age, and puts the injury-prone step on the condition floor, as the app's `injuryProneFloor` has it. What follows is the finding as first written.
+
 Its table of parameters suggests, for `restLimitRules`, "a step of 0.10 in the condition limit for every 3 points above 10". Those rules set a player's **jadedness** limit for Rest's advice; the app has no condition limit that moves with Injury Proneness. Read as a condition floor the suggestion is also too large: the risk between 70% and 100% is nearly flat, so matching a ×1.3 risk by condition there takes 20 points and buys almost nothing. What the bands support is one step near the floor, where the risk turns: ×1.5 on the 13 in 1,000 at 70 to 74% is about 19, close to the next band down (23 at 65 to 69%).
 
 ## What the app does with it
