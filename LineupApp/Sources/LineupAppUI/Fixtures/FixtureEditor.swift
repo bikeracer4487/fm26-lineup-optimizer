@@ -65,6 +65,7 @@ struct FixtureEditor: View {
                                     Button(FixtureDraft.pasteButtonTitle) { model.pasteOpponentSquad(into: &draft) }
                                         .buttonStyle(.secondary)
                                         .fixedSize()
+                                        .disabled(model.isRefreshing)
                                 }
                             }
                         }

@@ -1,0 +1,79 @@
+import AppKit
+import LineupAppCore
+import SwiftUI
+
+/// "Refresh from FMRTE" above the import cards, with what it fetches beside it; while a run goes the button is disabled
+/// and the line says which part is being fetched (design, section 6.6).
+struct RefreshPanel: View {
+    let model: AppModel
+    let navigation: Navigation
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Theme.Spacing.l) {
+            Button(RefreshText.buttonTitle) {
+                // The editor's fixture is read when asked, at the press and again when the copies are applied, never
+                // kept from the press: the owner may open a fixture during the run.
+                Task { await model.refreshFromFMRTE(editing: { navigation.fixtureEditing?.draft.id }) }
+            }
+            .buttonStyle(.primary)
+            .fixedSize()
+            .disabled(model.isRefreshing)
+            Text(model.refreshLine)
+                .font(Theme.Typeface.text(Theme.TypeSize.caption))
+                .foregroundStyle(Theme.Colour.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Theme.Layout.readingWidth, alignment: .leading)
+        }
+    }
+}
+
+/// What the last refresh brought in and what it did not, on the pink note where a paste's outcome goes: the heading,
+/// the parts that came in, "Not fetched" and those that did not, the notes, the squads' warnings, "Dismiss", and the
+/// way to the Accessibility settings when the run stopped for want of the permission.
+struct RefreshNote: View {
+    let model: AppModel
+    let report: RefreshReport
+
+    var body: some View {
+        WarningNote(tilt: Theme.Sticky.warningTilt) {
+            Text(report.heading)
+                .font(Theme.Typeface.display(Theme.TypeSize.noteHeading))
+                .fixedSize(horizontal: false, vertical: true)
+            lines(report.fetched)
+            if let heading = report.notFetchedHeading {
+                Text(heading)
+                    .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
+                    .padding(.top, Theme.Spacing.xs)
+            }
+            lines(report.notFetched)
+            lines(report.notes)
+            ForEach(report.warnings, id: \.self) { warning in
+                Text(warning)
+                    .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: Theme.Spacing.s) {
+                if report.needsPermission {
+                    Button(RefreshText.openSettingsTitle) { openAccessibilitySettings() }
+                        .buttonStyle(.onNote)
+                        .fixedSize()
+                }
+                Button("Dismiss") { model.dismissRefresh() }
+                    .buttonStyle(.onNote)
+                    .fixedSize()
+            }
+        }
+    }
+
+    private func lines(_ lines: [String]) -> some View {
+        ForEach(lines, id: \.self) { line in
+            Text(line)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func openAccessibilitySettings() {
+        guard let url = URL(string: RefreshText.accessibilitySettingsURL) else { return }
+        NSWorkspace.shared.open(url)
+    }
+}

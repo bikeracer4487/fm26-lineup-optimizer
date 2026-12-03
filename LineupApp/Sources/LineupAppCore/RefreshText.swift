@@ -42,10 +42,12 @@ public enum RefreshText {
         return "Fetches the three squads and the league table from the tabs open in FMRTE."
     }
 
-    /// The part being fetched, `index` of `count` from 1.
+    /// The part being fetched, `index` of `count` from 1. Switching to Football Manager is named because its full-screen
+    /// desktop hides FMRTE's window from the app (the dry run of 2 December 2026 lost the window twice that way).
     public static func progressLine(_ part: RefreshPart, index: Int, of count: Int, opponent: String? = nil) -> String {
-        "Fetching \(the(part, opponent: opponent)) from FMRTE (\(index) of \(count)). "
-            + "Don't click in FMRTE or copy anything until it's done."
+        let fetching = part == .opponent ? "\(opponent.map { "\($0)'s" } ?? "the opponent's") squad" : the(part, opponent: nil)
+        return "Fetching \(fetching) from FMRTE (\(index) of \(count)). "
+            + "Don't click in FMRTE, copy anything or switch to Football Manager until it's done."
     }
 
     // MARK: What stops the whole run
@@ -53,8 +55,9 @@ public enum RefreshText {
     public static let notRunning = "FMRTE is not running. Open it and load your game, then refresh again."
     public static let noPermission = "The app needs the Accessibility permission to copy from FMRTE. "
         + "Turn it on for FM27 Lineup Optimizer in System Settings › Privacy & Security › Accessibility, then refresh again."
-    public static let windowNotReadable = "FMRTE's window can't be read: it may be minimised, on another desktop, "
-        + "or the screen may be asleep. Show FMRTE's window, then refresh again."
+    public static let windowNotReadable = "FMRTE's window can't be read: it may be minimised or on another desktop, "
+        + "Football Manager may be in front on its own desktop, or the screen may be asleep. "
+        + "Show FMRTE's window, then refresh again."
     public static let noTabs = "FMRTE has no game loaded. Load your game in FMRTE, then refresh again."
     public static let controlsMissing = "FMRTE's window isn't laid out as this app expects; FMRTE may have changed. "
         + "Use the paste buttons until the app is updated."

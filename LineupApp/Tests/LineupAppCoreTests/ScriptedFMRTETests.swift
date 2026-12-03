@@ -127,7 +127,15 @@ import LineupEngine
         #expect(RefreshText.fetchesLine(opponent: nil)
                 == "Fetches the three squads and the league table from the tabs open in FMRTE.")
         #expect(RefreshText.progressLine(.u21, index: 2, of: 5)
-                == "Fetching the U21s from FMRTE (2 of 5). Don't click in FMRTE or copy anything until it's done.")
+                == "Fetching the U21s from FMRTE (2 of 5). "
+                + "Don't click in FMRTE, copy anything or switch to Football Manager until it's done.")
+        #expect(RefreshText.progressLine(.opponent, index: 5, of: 5, opponent: "Wycombe")
+                == "Fetching Wycombe's squad from FMRTE (5 of 5). "
+                + "Don't click in FMRTE, copy anything or switch to Football Manager until it's done.")
+        #expect(RefreshText.progressLine(.opponent, index: 5, of: 5).hasPrefix("Fetching the opponent's squad from FMRTE"))
+        #expect(RefreshText.windowNotReadable
+                == "FMRTE's window can't be read: it may be minimised or on another desktop, Football Manager may be "
+                + "in front on its own desktop, or the screen may be asleep. Show FMRTE's window, then refresh again.")
         #expect(RefreshText.noClubTab("Oxford City")
                 == "No FMRTE tab for Oxford City is open, so none of the three squads was fetched. Open the club in FMRTE and refresh again.")
         #expect(RefreshText.noSquadRow(.u18, club: "Oxford City") == "FMRTE shows no Oxford City U18 squad; the U18s were not fetched.")

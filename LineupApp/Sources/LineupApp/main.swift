@@ -31,7 +31,13 @@
 //                                              Without --sample-data it draws an empty model; with it,
 //                                              the sample model, and the Squad screen empty, after a
 //                                              failed import and after a good one as well ("squad-empty-…",
-//                                              "squad-failed-…", "squad-imported-…"), and the Tactics screen
+//                                              "squad-failed-…", "squad-imported-…"); while a Refresh from
+//                                              FMRTE fetches the U21s ("squad-refreshing-…"), after one in
+//                                              which the U18s and the opponent were not fetched
+//                                              ("squad-refreshed-…", and in the narrow window
+//                                              "squad-refreshed-narrow-…"), and after one stopped for want of
+//                                              the Accessibility permission ("squad-no-permission-…"),
+//                                              each run on a scripted FMRTE; and the Tactics screen
 //                                              empty and with a tactic that has a problem ("tactics-empty-…",
 //                                              "tactics-problem-…"). The Tactics editor is drawn with a slot
 //                                              selected, and "tactics-…" with an unsaved change. The Fixtures
@@ -316,6 +322,7 @@ func fail(_ message: String) -> Never {
 /// Which state of the sample data to start from.
 enum SampleState {
     case plain, failedImport, afterImport, tacticProblem, unsavedTacticChange, pastFixtures
+    case duringRefresh, afterRefreshWithFailures, withoutAccessibility
     case afterConfirmingFirst, midSeason, earlierSeason, summer, bans, bansNotForTheFirst, choices, missedFixture, missedEleven, missedElevenWhileStopped, twoMatchesOnOneDay
     case jadedPlayers, nobodyNeedingRest, beforeRetraining, retrainingUnderWay, retrainingBehind, nothingToRetrain, loanee
     case individualTrainingSet
@@ -336,6 +343,9 @@ enum SampleState {
         case .plain: return try SampleData.model(repositoryRoot: url)
         case .failedImport: return try SampleData.modelWithFailedImport(repositoryRoot: url)
         case .afterImport: return try SampleData.modelAfterImport(repositoryRoot: url)
+        case .duringRefresh: return try SampleData.modelDuringRefresh(repositoryRoot: url)
+        case .afterRefreshWithFailures: return try SampleData.modelAfterRefreshWithFailures(repositoryRoot: url)
+        case .withoutAccessibility: return try SampleData.modelWithoutAccessibility(repositoryRoot: url)
         case .tacticProblem: return try SampleData.modelWithTacticProblem(repositoryRoot: url)
         case .unsavedTacticChange: return try SampleData.modelWithUnsavedTacticChange(repositoryRoot: url)
         case .pastFixtures: return try SampleData.modelWithPastFixtures(repositoryRoot: url)
@@ -1004,6 +1014,15 @@ let narrowWindow = CGSize(width: 800, height: 700)
                                      variant: "failed", screens: [.squad])
             try ScreenPictures.write(model: sampleModel(root, .afterImport), to: directory, size: size,
                                      variant: "imported", screens: [.squad])
+            // Refresh from FMRTE: under way, after a run with two parts not fetched, and stopped for want of the
+            // Accessibility permission.
+            for (variant, state) in [("refreshing", SampleState.duringRefresh), ("refreshed", .afterRefreshWithFailures),
+                                     ("no-permission", .withoutAccessibility)] {
+                try ScreenPictures.write(model: sampleModel(root, state), to: directory, size: size, variant: variant,
+                                         screens: [.squad])
+            }
+            try ScreenPictures.write(model: sampleModel(root, .afterRefreshWithFailures), to: directory,
+                                     size: narrowWindow, variant: "refreshed-narrow", screens: [.squad])
             try drawFixtures(root, to: directory, size: size)
             try drawMatchSelection(root, to: directory, size: size)
             try drawElevens(root, to: directory, size: size)

@@ -28,6 +28,7 @@ public struct SettingsScreen: View {
                     trainingFacilities
                     clubName
                     fmrteConfigPath
+                    fmrteLeagueTab
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, Theme.Spacing.l)
@@ -142,6 +143,15 @@ public struct SettingsScreen: View {
                    + "Leave empty for FMRTE's usual place, shown in grey.") {
             CommittingTextField(label: "FMRTE's settings file", text: setting(\.fmrteConfigPathText),
                                 prompt: LiveEnvironment.fmrteConfigFileForDisplay)
+                .frame(maxWidth: Theme.Layout.settingFieldWidth)
+        }
+    }
+
+    private var fmrteLeagueTab: some View {
+        SettingRow("League's tab in FMRTE",
+                   "Found by itself at the first refresh from FMRTE. Change it if the league's tab has another name.") {
+            CommittingTextField(label: "League's tab in FMRTE", text: setting(\.fmrteLeagueTabText),
+                                prompt: "Not found yet")
                 .frame(maxWidth: Theme.Layout.settingFieldWidth)
         }
     }

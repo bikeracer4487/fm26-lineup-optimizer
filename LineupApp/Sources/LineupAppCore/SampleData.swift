@@ -146,6 +146,47 @@ public enum SampleData {
         return model
     }
 
+    /// The sample model while a Refresh from FMRTE is fetching the U21s: the button disabled and the progress line shown.
+    @MainActor public static func modelDuringRefresh(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        model.refreshProgress = RefreshProgress(part: .u21, opponent: model.nextFixtureToCome?.opponent)
+        return model
+    }
+
+    /// The sample model after a Refresh from FMRTE on the sample's FMRTE with no U18 squad on the club's tab and the
+    /// next opponent's tabs closed: the first team, the U21s and the league table came in, the U18s and the opponent did
+    /// not, and the league was found by searching.
+    @MainActor public static func modelAfterRefreshWithFailures(repositoryRoot: URL) throws -> AppModel {
+        var tabs = try ScriptedFMRTE.sampleTabs(repositoryRoot: repositoryRoot)
+        for index in tabs.indices where tabs[index].name == clubName {
+            tabs[index].squads.removeAll { $0.title == "\(clubName) U18" }
+        }
+        // Every club's tab but the owner's is the opponent's.
+        tabs.removeAll { $0.name != clubName && $0.standings == nil }
+        return try modelAfterRefresh(from: ScriptedFMRTE(tabs: tabs, selected: 0), repositoryRoot: repositoryRoot)
+    }
+
+    /// The sample model after a Refresh from FMRTE stopped for want of the Accessibility permission.
+    @MainActor public static func modelWithoutAccessibility(repositoryRoot: URL) throws -> AppModel {
+        let fmrte = ScriptedFMRTE(tabs: try ScriptedFMRTE.sampleTabs(repositoryRoot: repositoryRoot), selected: 0,
+                                  readiness: .noPermission)
+        return try modelAfterRefresh(from: fmrte, repositoryRoot: repositoryRoot)
+    }
+
+    /// The sample model after a run on `fmrte`, fetched and applied as `refreshFromFMRTE` does but with no await, so the
+    /// pictures can draw it (no fixture open in the editor, FMRTE's settings file the sample's).
+    @MainActor private static func modelAfterRefresh(from fmrte: ScriptedFMRTE, repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        guard let club = model.ownClub else {
+            throw SampleDataError(description: "The sample's club is not known, so no refresh can be run.")
+        }
+        let request = model.refreshRequest(club: club, next: model.nextFixtureToCome, editing: nil)
+        let fetch = RefreshFetcher.fetch(request, from: fmrte) { _ in }
+        let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)
+        model.finishRefresh(model.report(of: fetch, request: request, config: config, editing: nil))
+        return model
+    }
+
     /// The sample model with its tactic saved without the in-possession striker, so the tactic has a problem:
     /// ten in-possession slots, and an out-of-possession striker nothing turns into.
     @MainActor public static func modelWithTacticProblem(repositoryRoot: URL) throws -> AppModel {

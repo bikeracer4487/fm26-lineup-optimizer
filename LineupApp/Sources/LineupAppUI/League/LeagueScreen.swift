@@ -22,6 +22,7 @@ public struct LeagueScreen: View {
                     BoardHeading(Screen.league.title, size: Theme.TypeSize.title)
                     Button(AppModel.pasteTableTitle) { model.pasteLeagueTable() }
                         .buttonStyle(.primary)
+                        .disabled(model.isRefreshing)
                 }
                 format(content)
                 if let line = content.pastedLine {

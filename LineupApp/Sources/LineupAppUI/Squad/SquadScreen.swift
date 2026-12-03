@@ -19,7 +19,7 @@ public struct SquadScreen: View {
     public var body: some View {
         if model.players.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                ImportPanel(model: model)
+                ImportPanel(model: model, navigation: navigation)
                 BoardHeading(Screen.squad.title, size: Theme.TypeSize.title)
                 EmptyState("No squad yet. Copy your first team in FMRTE, then import it here.")
                 Spacer(minLength: 0)
@@ -65,7 +65,7 @@ public struct SquadScreen: View {
     /// Everything above the table.
     private var top: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            ImportPanel(model: model)
+            ImportPanel(model: model, navigation: navigation)
             warnings
             titleRow
         }

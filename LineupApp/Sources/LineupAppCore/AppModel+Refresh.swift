@@ -31,15 +31,7 @@ extension AppModel {
         } catch {
             return finishRefresh(.stopped(describeConfigFailure(error)))
         }
-        let opponent: OpponentTarget
-        if let next {
-            opponent = next.id == editing()
-                ? .skip(reason: RefreshText.opponentOpenForEditing(next.opponent))
-                : .fetch(fixture: next.id, club: next.opponent, date: next.date)
-        } else {
-            opponent = .skip(reason: RefreshText.noFixture)
-        }
-        let request = RefreshRequest(club: club, leagueTab: settings.fmrteLeagueTab, opponent: opponent)
+        let request = refreshRequest(club: club, next: next, editing: editing())
         let window = environment.fmrte
         let opponentName = next?.opponent
         let fetch = await Task.detached {
@@ -47,15 +39,32 @@ extension AppModel {
                 Task { @MainActor in self.showProgress(part, opponent: opponentName, run: run) }
             }
         }.value
+        // `editing` asked again: a fixture opened during the run is not written to under the owner.
+        finishRefresh(report(of: fetch, request: request, config: config, editing: editing()))
+    }
 
+    /// What a run fetches for `club`: the league's tab as set, and `next`'s opponent unless the editor has it open.
+    func refreshRequest(club: String, next: StoredFixture?, editing: FixtureID?) -> RefreshRequest {
+        let opponent: OpponentTarget
+        if let next {
+            opponent = next.id == editing
+                ? .skip(reason: RefreshText.opponentOpenForEditing(next.opponent))
+                : .fetch(fixture: next.id, club: next.opponent, date: next.date)
+        } else {
+            opponent = .skip(reason: RefreshText.noFixture)
+        }
+        return RefreshRequest(club: club, leagueTab: settings.fmrteLeagueTab, opponent: opponent)
+    }
+
+    /// The report on a fetch: the stop's one sentence, or the copies applied.
+    func report(of fetch: RefreshFetch, request: RefreshRequest, config: Data, editing: FixtureID?) -> RefreshReport {
         switch fetch {
         case .stopped(let readiness):
             // `stop(for:)` is nil only for `.ready`, which never stops a run.
             let sentence = RefreshText.stop(for: readiness) ?? RefreshText.windowNotReadable
-            finishRefresh(.stopped(sentence, needsPermission: readiness == .noPermission))
+            return .stopped(sentence, needsPermission: readiness == .noPermission)
         case .fetched(let copies):
-            // Asked again: a fixture opened during the run is not written to under the owner.
-            finishRefresh(applyRefresh(copies, request: request, config: config, editing: editing()))
+            return applyRefresh(copies, request: request, config: config, editing: editing)
         }
     }
 

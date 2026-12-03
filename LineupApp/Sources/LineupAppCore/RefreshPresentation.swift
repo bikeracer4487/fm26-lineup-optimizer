@@ -44,6 +44,12 @@ public struct RefreshReport: Equatable, Sendable {
         self.warnings = warnings; self.needsPermission = needsPermission
     }
 
+    /// "Not fetched" above the parts that did not come in, when some did; nil when every part came in, or when none
+    /// did, the heading then being "Not refreshed".
+    public var notFetchedHeading: String? {
+        fetched.isEmpty || notFetched.isEmpty ? nil : RefreshText.notFetchedHeading
+    }
+
     /// A run stopped before any part, with the one sentence that says why.
     static func stopped(_ sentence: String, needsPermission: Bool = false) -> RefreshReport {
         RefreshReport(heading: RefreshText.notRefreshedHeading, fetched: [], notFetched: [sentence], notes: [],
@@ -51,7 +57,25 @@ public struct RefreshReport: Equatable, Sendable {
     }
 }
 
+/// The note beside the Squad screen's cards: what the latest paste or refresh did. A paste clears the refresh's report
+/// and a refresh the paste's outcome, so at most one is there.
+public enum SquadNote: Equatable, Sendable {
+    case imported(ImportOutcome)
+    case refreshed(RefreshReport)
+}
+
 extension AppModel {
+    /// The latest paste's outcome or refresh's report, whichever is there; nil after "Dismiss".
+    public var squadNote: SquadNote? {
+        if let lastRefresh { return .refreshed(lastRefresh) }
+        return lastImport.map(SquadNote.imported)
+    }
+
+    /// The line beside the Refresh button: the part being fetched while a run goes, otherwise what a run fetches.
+    public var refreshLine: String {
+        refreshProgress?.line ?? refreshFetchesLine
+    }
+
     /// What the Refresh button fetches, naming the next fixture's opponent when there is one.
     public var refreshFetchesLine: String {
         RefreshText.fetchesLine(opponent: nextFixtureToCome?.opponent)

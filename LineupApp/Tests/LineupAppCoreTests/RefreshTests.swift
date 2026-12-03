@@ -378,5 +378,71 @@ import LineupEngine
         t.model.showProgress(.leagueTable, opponent: nil, run: ended + 1)
         #expect(t.model.refreshProgress == RefreshProgress(part: .leagueTable, index: 4, count: 5, opponent: nil))
     }
-}
 
+    // MARK: On screen
+
+    @Test func refreshLineIsTheProgressWhileARunGoes() throws {
+        let (t, _, _) = try model()
+        #expect(t.model.refreshLine == t.model.refreshFetchesLine)
+        t.model.refreshProgress = RefreshProgress(part: .u21, opponent: nil)
+        #expect(t.model.refreshLine == RefreshText.progressLine(.u21, index: 2, of: 5))
+        t.model.refreshProgress = nil
+        #expect(t.model.refreshLine == t.model.refreshFetchesLine)
+    }
+
+    @Test func theNoteIsTheLatestOfAPasteAndARefresh() async throws {
+        let (t, _, _) = try model()
+        guard case .imported(let outcome)? = t.model.squadNote else {
+            Issue.record("The first team's paste is not the note: \(String(describing: t.model.squadNote))")
+            return
+        }
+        #expect(outcome == t.model.lastImport)
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let report = try #require(t.model.lastRefresh)
+        #expect(t.model.squadNote == .refreshed(report))
+        t.model.dismissRefresh()
+        #expect(t.model.squadNote == nil)
+        try t.importU21()
+        guard case .imported? = t.model.squadNote else {
+            Issue.record("The U21s' paste is not the note")
+            return
+        }
+    }
+
+    @Test func notFetchedIsHeadedOnlyUnderWhatCameIn() {
+        func report(fetched: [String], notFetched: [String]) -> RefreshReport {
+            RefreshReport(heading: "Refreshed", fetched: fetched, notFetched: notFetched, notes: [], warnings: [],
+                          needsPermission: false)
+        }
+        #expect(report(fetched: ["U21s: 18 players"], notFetched: ["FMRTE shows no Oxford City U18 squad."])
+            .notFetchedHeading == RefreshText.notFetchedHeading)
+        #expect(report(fetched: ["U21s: 18 players"], notFetched: []).notFetchedHeading == nil)
+        // A run stopped, or one that fetched nothing, is headed "Not refreshed" already.
+        #expect(report(fetched: [], notFetched: ["FMRTE shows no Oxford City U18 squad."]).notFetchedHeading == nil)
+        #expect(RefreshReport.stopped(RefreshText.notRunning).notFetchedHeading == nil)
+    }
+
+    /// The three states the pictures draw (Ruling F: built with no await, on the sample's scripted FMRTE).
+    @Test func sampleStatesBuild() throws {
+        let root = Captures.repositoryRoot
+        let during = try SampleData.modelDuringRefresh(repositoryRoot: root)
+        #expect(during.isRefreshing)
+        #expect(during.lastRefresh == nil)
+
+        let failures = try SampleData.modelAfterRefreshWithFailures(repositoryRoot: root)
+        let report = try #require(failures.lastRefresh)
+        #expect(!failures.isRefreshing)
+        #expect(report.notFetched.count == 2)
+        #expect(report.notFetched.first == RefreshText.noSquadRow(.u18, club: club))
+        #expect(report.fetched.count == 3)
+        #expect(report.notFetchedHeading == RefreshText.notFetchedHeading)
+        #expect(report.notes.contains(RefreshText.foundLeague("Sky Bet League One")))
+        #expect(!report.needsPermission)
+
+        let noPermission = try SampleData.modelWithoutAccessibility(repositoryRoot: root)
+        let stopped = try #require(noPermission.lastRefresh)
+        #expect(stopped.needsPermission)
+        #expect(stopped.notFetched == [RefreshText.noPermission])
+        #expect(stopped.heading == RefreshText.notRefreshedHeading)
+    }
+}
