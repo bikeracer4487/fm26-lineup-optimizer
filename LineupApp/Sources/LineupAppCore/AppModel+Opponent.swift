@@ -16,6 +16,11 @@ extension AppModel {
             draft.pasteProblem = failure.reason
             return
         }
+        readOpponentSquad(text: text, config: config, into: &draft)
+    }
+
+    /// Reads the opponent's squad from the rows and layouts in hand; the outcome is on the draft.
+    func readOpponentSquad(text: String, config: Data, into draft: inout FixtureDraft) {
         do {
             // The importer needs a squad to read for; the opponent's rows are only the first team's shape.
             let result = try Importer.importPlayers(clipboard: text, fmrteConfig: config, squad: .firstTeam)

@@ -14,13 +14,21 @@ extension AppModel {
             leaguePasteProblem = failure.reason
             return
         }
+        readLeagueTable(text: text, config: config)
+    }
+
+    /// Takes the league table from the rows and layouts in hand: nil when it was kept, else the sentence it also puts
+    /// in `leaguePasteProblem`.
+    @discardableResult
+    func readLeagueTable(text: String, config: Data) -> String? {
         let table: LeagueTable
         do {
             table = try LeagueTableImporter.read(clipboard: text, fmrteConfig: config, ownClub: ownClub,
                                                  parameters: planParameters)
         } catch {
-            leaguePasteProblem = ErrorDescriptions.describe(error)
-            return
+            let sentence = ErrorDescriptions.describe(error)
+            leaguePasteProblem = sentence
+            return sentence
         }
         let hadReading = leagueIsRead
         league.table = table
@@ -28,6 +36,7 @@ extension AppModel {
         leaguePasteProblem = nil
         save(.league)
         leagueChanged(hadReading: hadReading)
+        return nil
     }
 
     /// Takes the table off; the format and the choice by hand stay.
