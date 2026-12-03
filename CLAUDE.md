@@ -135,15 +135,15 @@ The Mac app: a second Swift package beside the engine, depending on it by path (
 Build and test it with:
 
     cd LineupApp && swift build
-    tools/test_app.sh                           # from the repository root: every test, in about 50 seconds
+    tools/test_app.sh                           # from the repository root: every test, in about two minutes
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,340 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,362 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 
 - `cd LineupApp && swift run LineupApp --sample-data ..` opens it on the engine's captures in a temporary directory. It does not touch real data, the clipboard or FMRTE's file; its Refresh from FMRTE copies from a scripted FMRTE built from the captures.
-- `cd LineupApp && swift run LineupApp --fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>]` runs Refresh from FMRTE's copies against the real FMRTE (running, with the game loaded and its window on screen; the terminal needs the Accessibility permission) and prints each part's row count or its sentence, whether the clipboard was put back, what FMRTE showed before and after, and the time taken. It imports nothing, touches none of the app's files and prints no row.
+- `cd LineupApp && swift run LineupApp --fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>]` runs Refresh from FMRTE's copies against the real FMRTE (running, with the game loaded and its window on screen; the terminal needs the Accessibility permission) and prints each part's row count or its sentence, whether the clipboard was put back, what FMRTE showed before and after, and the time taken. It imports nothing, touches none of the app's files, reads FMRTE's settings file only to recognise the league table, and prints no row.
 - `tools/build_app.sh`, from the repository root, builds `build/FM27 Lineup Optimizer.app`, checks it can load the engine's resources, closes any open copy of the app and installs the build as `/Applications/FM27 Lineup Optimizer.app`, replacing what is there; if it closed an open copy, it opens the new one. That is the real app: it reads the clipboard and `~/Library/Application Support/FMRTE27/config.json`, and saves under `~/Library/Application Support/FM27 Lineup Optimizer/`. It is signed with the owner's Apple Development certificate, named in the git-ignored `tools/signing-identity` or in `LINEUP_SIGNING_IDENTITY`, so macOS's Accessibility permission (which Refresh from FMRTE needs) survives a reinstall; with neither it signs ad hoc and says so.
 
 Draw the screens without opening a window, from the repository root, on the test script's optimized build (a few minutes; an unoptimized run takes over ten):
