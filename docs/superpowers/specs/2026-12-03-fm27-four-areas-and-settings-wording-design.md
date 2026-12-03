@@ -160,7 +160,15 @@ The new explanations are evidence and advice, so they are the engine's (`Advisor
 
 A fresh reviewer read this design against the code as a builder would. Its points are in the text above: what the fixed tabs row does to the height and what happens if row 1 does not fit (3, 6.2, 6.3); "Go to Players" (5); what the Transfers pill says to assistive technology (5); where an area's remembered tab is recorded (6.1); and that Training intensity also scales jadedness for a player without measured rates (7.1). It confirmed from the code that the intensity names are shown only in Settings, that 7.3 and 7.4 match what the engine does, and that no sentence names "More" or the short "Removal".
 
-## 10. Recorded for later
+## 10. What the owner said of the header (3 December 2026)
+
+He was shown the header on Match Selection, Rest and Settings at the default window, Match Selection in a narrow window and Contracts at the smallest, and chose it as drawn.
+
+- **Row 1 fits one line at the default window:** the club's name, the five pills and the date. Match Selection's fixtures start at the height they did before.
+- **The tabs are at the size of the old screen title** (28 points, the display face).
+- **At the smallest window Transfers' four tabs take two lines,** "Offers" on the second; nothing is clipped. He was offered tabs one size down, which should fit one line there, and kept the larger.
+
+## 11. Recorded for later
 
 - **A Today board** on top of the areas: the next match and what needs doing, each line leading to its screen.
 - **Long explanations** above a screen's content, to be folded away or shortened.
