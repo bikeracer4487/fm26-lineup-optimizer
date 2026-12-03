@@ -50,9 +50,9 @@
 **Interfaces:**
 - Produces: `swift run -q lab-scoring study40 <lab run folder> <out folder>` writing `rows.f32` and `header.json`; `python3 fit40.py <out folder>`, `python3 cells40.py <out folder>`, `python3 worth40.py <out folder>`. Tasks 2, 3 and 8 run them.
 
-- [ ] **Step 1: Add the `study40` mode.** The throwaway program is Appendix A. In `main.swift`, when the first argument is `study40`, run it with the next two arguments; with any other first argument, or `study38` followed by the two paths, run the existing Study 38 code unchanged. Share `labPosition`, `labAttribute` (Appendix A's has the personality names added) and `curveValue`. Update the comment at the top of the file with both commands.
-- [ ] **Step 2: Add the three scripts** from Appendices B, C and D, as written.
-- [ ] **Step 3: Run the tool on the profile as it is.**
+- [x] **Step 1: Add the `study40` mode.** The throwaway program is Appendix A. In `main.swift`, when the first argument is `study40`, run it with the next two arguments; with any other first argument, or `study38` followed by the two paths, run the existing Study 38 code unchanged. Share `labPosition`, `labAttribute` (Appendix A's has the personality names added) and `curveValue`. Update the comment at the top of the file with both commands.
+- [x] **Step 2: Add the three scripts** from Appendices B, C and D, as written.
+- [x] **Step 3: Run the tool on the profile as it is.**
 
   ```bash
   cd tools/lab_scoring && swift run -c release -q lab-scoring study40 ~/Github/Fm-Match-Lab/runs/study40-tactic-values <scratchpad>/study40
@@ -72,15 +72,15 @@
   - `AM (L)/AM (R)  Stamina  now 0.69/0.69  best 1.60  (1.45 to 1.80)`
 
   A figure that differs is a fault in the copy; fix it before going on. `git status --short tools/` shows no `.build` and no output file.
-- [ ] **Step 4: Score Study 38 on the profile as it is,** with `CLAUDE.md`'s two commands for it, into `before/study38.txt`. Expected: "39927 configurations" and the standard profile's line at `attr +0.74`.
-- [ ] **Step 5: Write the two research documents,** each a summary of the lab's finding with the finding named as its source, in the layout of `docs/Research/fm27-jadedness-in-a-match.md`:
+- [x] **Step 4: Score Study 38 on the profile as it is,** with `CLAUDE.md`'s two commands for it, into `before/study38.txt`. Expected: "39927 configurations" and the standard profile's line at `attr +0.74`.
+- [x] **Step 5: Write the two research documents,** each a summary of the lab's finding with the finding named as its source, in the layout of `docs/Research/fm27-jadedness-in-a-match.md`:
   - `fm27-injuries-in-a-match.md`: the spec's section 6.1 in full (the bands, Injury Proneness, jadedness, sharpness, age, substitutes), the lab's season figures, what was not measured, that it was not checked against the game, and that the finding's step for `restLimitRules` is put as a condition limit where the app's are jadedness limits.
   - `fm27-attribute-values-in-the-saved-tactic.md`: the spec's sections 6.2 to 6.4 in full, with every table, and plainly where the finding's "Now (app)" column is wrong.
   No player's name and no line of the lab's files.
-- [ ] **Step 6: Find and report (the spec's section 12).** Into `before/report.md` in the scratchpad: every parameter that is a number of rating points or a share of a rating, with where it is used; anything that compares one player's rating under two roles; any rating kept in the app's saved state (`StoredTypes.swift`). For each, one line on whether the role share or the cells could change what it does. This goes into the plan's closing sections in Task 8; if anything found needs a change this plan does not make, stop and say so before Task 2.
-- [ ] **Step 7: The captured squad.** Run `CLAUDE.md`'s `select`, `plan` and `advise` commands and save their output as `before/select.txt`, `before/plan.txt` and `before/advise.txt`.
-- [ ] **Step 8: The owner's squad.** Copy the JSON files in `~/Library/Application Support/FM27 Lineup Optimizer/` to `own-state/` in the scratchpad with `cp`. Write the throwaway test as the last three plans' Task 1 did: `ThrowawayOwnSquadComparison.printsTheSquad` opens `AppModel` over a `Store` on a second copy of `own-state/` in a temporary directory, with an environment that reads no clipboard and no FMRTE file. Paths come from `OWN_SQUAD_STATE` and `OWN_SQUAD_OUT`; with either unset it does nothing. It writes: whether the saved settings hold a condition floor and what it is; for each planned fixture, one line a pick (slot, player, rating and value to three decimals, condition, Injury Proneness) and each omission's reason; the first and second elevens; every outfield player's rating at his first-choice slot; Rest's list with each reason; and, for Scouting's and Contracts' rows, each league-points line. Run it with `OWN_SQUAD_OUT=<scratchpad>/before/own-squad.txt`. Expected: PASS, every planned fixture listed; `git status --short` shows the throwaway test untracked and nothing else unexpected.
-- [ ] **Step 9: Commit** the tool, the scripts and the two research documents (this plan is already committed). The message says the tool is added before the change so that the design's figures are reproduced by kept code.
+- [x] **Step 6: Find and report (the spec's section 12).** Into `before/report.md` in the scratchpad: every parameter that is a number of rating points or a share of a rating, with where it is used; anything that compares one player's rating under two roles; any rating kept in the app's saved state (`StoredTypes.swift`). For each, one line on whether the role share or the cells could change what it does. This goes into the plan's closing sections in Task 8; if anything found needs a change this plan does not make, stop and say so before Task 2.
+- [x] **Step 7: The captured squad.** Run `CLAUDE.md`'s `select`, `plan` and `advise` commands and save their output as `before/select.txt`, `before/plan.txt` and `before/advise.txt`.
+- [x] **Step 8: The owner's squad.** Copy the JSON files in `~/Library/Application Support/FM27 Lineup Optimizer/` to `own-state/` in the scratchpad with `cp`. Write the throwaway test as the last three plans' Task 1 did: `ThrowawayOwnSquadComparison.printsTheSquad` opens `AppModel` over a `Store` on a second copy of `own-state/` in a temporary directory, with an environment that reads no clipboard and no FMRTE file. Paths come from `OWN_SQUAD_STATE` and `OWN_SQUAD_OUT`; with either unset it does nothing. It writes: whether the saved settings hold a condition floor and what it is; for each planned fixture, one line a pick (slot, player, rating and value to three decimals, condition, Injury Proneness) and each omission's reason; the first and second elevens; every outfield player's rating at his first-choice slot; Rest's list with each reason; and, for Scouting's and Contracts' rows, each league-points line. Run it with `OWN_SQUAD_OUT=<scratchpad>/before/own-squad.txt`. Expected: PASS, every planned fixture listed; `git status --short` shows the throwaway test untracked and nothing else unexpected.
+- [x] **Step 9: Commit** the tool, the scripts and the two research documents (this plan is already committed). The message says the tool is added before the change so that the design's figures are reproduced by kept code.
 
 ---
 
@@ -94,7 +94,7 @@
 **Interfaces:**
 - Produces: the standard profile's `roleShare.value == 0.05` and `positionShare.value == 0.95`, both `.fm27Measured`. The resource key `roleShare` (top level, a number).
 
-- [ ] **Step 1: Write the failing tests** in `RatingProfileTests`, beside the four-tactic profile's:
+- [x] **Step 1: Write the failing tests** in `RatingProfileTests`, beside the four-tactic profile's:
 
   ```swift
   @Test func theStandardProfilesRoleShareIsFivePercent() throws {
@@ -125,12 +125,12 @@
   ```
 
   And one pair on a rating: two outfield players at one slot who differ only in the role's key attributes that the position's weights do not hold (Passing and Tackling will do at a central midfielder's role that keys them). Under a profile loaded with `roleShare` 0.30 the one strong in them rates higher than a third player who is one level better at Pace alone; under the standard profile he rates lower. A second pair, who differ only in Pace, are in the same order under both.
-- [ ] **Step 2: Run them to see them fail.** `cd LineupEngine && swift test --filter RatingProfileTests`. Expected: FAIL, shares 0.30 and 0.70.
-- [ ] **Step 3: Add `"roleShare": 0.05`** to the resource's top level and read it in `fm27FourTacticTests(json:carriedOver:)`: required, from 0 to 1, else `CatalogError.malformed` in the goalkeeper's form ("…'s outfield roleShare must be from 0 to 1, not 1.2"). `commonParameters` takes the outfield role share and its evidence and source for this profile; the engine-tests profile's call keeps "recommendation C" and 0.30. The standard profile's source for both shares: "the app's scoring of FM27 Match Lab's Studies 38 and 40 (tools/lab_scoring): the role score's best share is 0.08 (SE 0.035) and 0.04 (SE 0.025); docs/Research/fm27-attribute-values-in-the-saved-tactic.md".
-- [ ] **Step 4: Run the suite.** `cd LineupEngine && swift test`. The new tests pass. Tests that pin a rating, an order or a lineup under the standard profile now fail: bring each to its new figure after checking the move is the role share's (the rating's position score is unchanged; only the blend moved). Keep a list for the commit message.
-- [ ] **Step 5: Run `tools/test_app.sh`** and bring the app's pinned figures to the new ones the same way.
-- [ ] **Step 6: Score Study 40.** Rerun Task 1's Step 3 commands into `<scratchpad>/after-role/`. Expected: the whole rating at a share of about 0.0375 and a slope of about 0.96 (the design had 0.03752 and 0.960 without the familiarity factors).
-- [ ] **Step 7: Commit.** The message gives the two studies' figures and lists the tests brought to new figures.
+- [x] **Step 2: Run them to see them fail.** `cd LineupEngine && swift test --filter RatingProfileTests`. Expected: FAIL, shares 0.30 and 0.70.
+- [x] **Step 3: Add `"roleShare": 0.05`** to the resource's top level and read it in `fm27FourTacticTests(json:carriedOver:)`: required, from 0 to 1, else `CatalogError.malformed` in the goalkeeper's form ("…'s outfield roleShare must be from 0 to 1, not 1.2"). `commonParameters` takes the outfield role share and its evidence and source for this profile; the engine-tests profile's call keeps "recommendation C" and 0.30. The standard profile's source for both shares: "the app's scoring of FM27 Match Lab's Studies 38 and 40 (tools/lab_scoring): the role score's best share is 0.08 (SE 0.035) and 0.04 (SE 0.025); docs/Research/fm27-attribute-values-in-the-saved-tactic.md".
+- [x] **Step 4: Run the suite.** `cd LineupEngine && swift test`. The new tests pass. Tests that pin a rating, an order or a lineup under the standard profile now fail: bring each to its new figure after checking the move is the role share's (the rating's position score is unchanged; only the blend moved). Keep a list for the commit message.
+- [x] **Step 5: Run `tools/test_app.sh`** and bring the app's pinned figures to the new ones the same way.
+- [x] **Step 6: Score Study 40.** Rerun Task 1's Step 3 commands into `<scratchpad>/after-role/`. Expected: the whole rating at a share of about 0.0375 and a slope of about 0.96 (the design had 0.03752 and 0.960 without the familiarity factors).
+- [x] **Step 7: Commit.** The message gives the two studies' figures and lists the tests brought to new figures.
 
 ---
 
@@ -145,7 +145,7 @@
 - Consumes: Task 2's resource layout.
 - Produces: the resource section `"labEmphasis": {"<position>": {"<attribute>": <multiplier>}}` and the evidence entry named `labEmphasis`.
 
-- [ ] **Step 1: Write the failing tests.** A helper reads the built multiplier: `(w(position, attribute) / four.weakerFootWeights[position]!) / (base[attribute] / 5.3)`, with `base` from `Figures`.
+- [x] **Step 1: Write the failing tests.** A helper reads the built multiplier: `(w(position, attribute) / four.weakerFootWeights[position]!) / (base[attribute] / 5.3)`, with `base` from `Figures`.
 
   ```swift
   @Test func theLabsCellsReplaceTheMultiplier() throws {
@@ -189,8 +189,8 @@
   ```
 
   And one on a rating, at AM (L) under a role that keys neither attribute: three players alike but that one is four levels better at Stamina (8 to 12) and one four levels better at Jumping Reach (8 to 12). Under the standard profile the Stamina man rates higher than the Jumping Reach man; loaded with an empty `labEmphasis` he rates lower (the two weights were 21.7 and 22.5 before, and are 47.3 and 22.5 now). His gain over the unchanged man is more than twice what it is with the empty table. A fourth player, four levels better at Pace, gains the same share more than the unchanged man under both to within the renormalising of the weights: he stays ahead of both others either way. If the engine's own figures put the first two the other way round before the change, keep the gain assertion, drop the order one, and say so in the closing sections. The evidence list holds an entry named `labEmphasis`, `.fm27Measured`, whose source contains "Study 40". 
-- [ ] **Step 2: Run them to see them fail.** `swift test --filter RatingProfileTests`.
-- [ ] **Step 3: Add the section and read it.**
+- [x] **Step 2: Run them to see them fail.** `swift test --filter RatingProfileTests`.
+- [x] **Step 3: Add the section and read it.**
 
   ```json
   "labEmphasis": {
@@ -201,10 +201,10 @@
   ```
 
   In the weights loop, a cell in the table takes its multiplier in place of the one from `measuredMultipliers` or `fm26`; nothing else in the loop changes. Sums stay in the fixed order. The checks and their messages follow `measuredEmphasis`' ("… names a position the emphasis does not cover in labEmphasis: Nowhere"; "… gives DM a value for Passing in labEmphasis, which has no base weight"; "… gives DM a multiplier of -0.5 for Stamina in labEmphasis; it must be 0 or more"). The evidence entry `labEmphasis`, `.fm27Measured`: "FM27 Match Lab, Study 40 (39,960 replays of the owner's two saves, one tactic each): each cell more than 2.5 standard errors from the profile's former multiplier, set where the lab's ratio and the app's own fit agree; docs/Research/fm27-attribute-values-in-the-saved-tactic.md". Update the resource's `version` line to name the lab's cells and the role share.
-- [ ] **Step 4: Run the suite and `tools/test_app.sh`,** bringing pinned ratings at AM (L), AM (R), DM and D (C) to their new figures as in Task 2. The port check (`RatingReferenceTests`) must pass untouched.
-- [ ] **Step 5: The check.** Rerun Task 1's Step 3 commands into `<scratchpad>/after/`. Expected: the whole rating's slope from 0.95 to 1.00 (the design had 0.974) and its share from 0.0383 to 0.0387; `cells40.py`'s table shows 1.50, 0.30, 1.10 and 0.50 in the four cells. Outside that range, stop: do not adjust the cells to reach it.
-- [ ] **Step 6: Score Study 38 again** into `<scratchpad>/after/study38.txt`. Compare "the standard profile (position and role)" with `before/study38.txt`: the share must not be lower. Note both lines for Task 7.
-- [ ] **Step 7: Commit.** The message gives the before and after figures on both studies.
+- [x] **Step 4: Run the suite and `tools/test_app.sh`,** bringing pinned ratings at AM (L), AM (R), DM and D (C) to their new figures as in Task 2. The port check (`RatingReferenceTests`) must pass untouched.
+- [x] **Step 5: The check.** Rerun Task 1's Step 3 commands into `<scratchpad>/after/`. Expected: the whole rating's slope from 0.95 to 1.00 (the design had 0.974) and its share from 0.0383 to 0.0387; `cells40.py`'s table shows 1.50, 0.30, 1.10 and 0.50 in the four cells. Outside that range, stop: do not adjust the cells to reach it.
+- [x] **Step 6: Score Study 38 again** into `<scratchpad>/after/study38.txt`. Compare "the standard profile (position and role)" with `before/study38.txt`: the share must not be lower. Note both lines for Task 7.
+- [x] **Step 7: Commit.** The message gives the before and after figures on both studies.
 
 ---
 
@@ -240,7 +240,7 @@
 
   `injuryProne` is true only when the rule's floor is the one that applied. Task 6 sets both parameters from the app.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
   `RiskRulesTests`:
 
@@ -296,15 +296,15 @@
   `SavingPlayersTests` and `LineupSelectorTests` (Review Focus 5): two starters projected to 72% for a later fixture, Injury Proneness 15 and 14. The first breaks the risk rule and is an omission with "projected condition 72% is below the 75% floor for Injury Proneness 15 or over"; the second is picked.
 
   `EngineParametersTests` / `EvidenceTests`: `conditionFloor` is 0.70, `.fm27Measured`, its source contains "Study 39" and "docs/Research/fm27-injuries-in-a-match.md" and no longer "fm_match_ready_selector.py"; `injuryProneFloor` is `InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.75)`, `.derived`, its source contains "Study 39"; the size test still holds at 1,024; `FitnessModel.problems` reports a rule floor outside 0 to 1 and a line outside 1 to 20, and nothing for the standard parameters.
-- [ ] **Step 2: Run them to see them fail** (they will not compile until Step 3's types exist; add the types first if the runner needs it, with the old behaviour, and see the assertions fail).
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run them to see them fail** (they will not compile until Step 3's types exist; add the types first if the runner needs it, with the old behaviour, and see the assertions fail).
+- [x] **Step 3: Implement.**
   - The parameters, with the sources of the spec's section 8.4. `conditionFloor`'s old two references are dropped.
   - `RiskRules.conditionFloor(for:parameters:)` reads Injury Proneness from `player.attributes` and throws `RatingError.missingAttribute` when it is absent. `exclusion` calls it and becomes throwing; thread `try` through `LineupSelector.exclusion(for:…)`, `SavingPlayers.breaksRiskRule` and `Depth`, and their callers.
   - `ErrorDescriptions.describe` prints the floor the exclusion carries and, when `injuryProne`, appends " for Injury Proneness N or over" with N from `parameters.injuryProneFloor`. `LineupSelector.leftOutText` and Rest's reason gain the same clause in their own shapes (the spec's table in 8.4).
   - `Rest.advice` and `daysToFloor` use the player's own floor; when the injury-prone floor applied, `injuryProneFloor`'s evidence is appended beside `conditionFloor`'s.
   - Every `switch` over `Exclusion` stays exhaustive.
-- [ ] **Step 4: Run the suite and `tools/test_app.sh`.** Tests that pinned 85% (a floor, a sentence, a player left out at 78% to 84%) are brought to the new figures: where the test's point is "a player below the floor is left out", move his condition below 70%; where it is the sentence, the new sentence. Keep the list.
-- [ ] **Step 5: Commit.** The message gives Study 39's bands and lists the tests brought to new figures.
+- [x] **Step 4: Run the suite and `tools/test_app.sh`.** Tests that pinned 85% (a floor, a sentence, a player left out at 78% to 84%) are brought to the new figures: where the test's point is "a player below the floor is left out", move his condition below 70%; where it is the sentence, the new sentence. Keep the list.
+- [x] **Step 5: Commit.** The message gives Study 39's bands and lists the tests brought to new figures.
 
 ---
 
@@ -315,7 +315,7 @@
 - Modify: `LineupEngine/Sources/LineupEngine/Reporting/AdvisorText+Rest.swift` (`gameMessages`)
 - Test: `ResultsWorthTests.swift`, `EngineParametersTests.swift`, `RestTextTests.swift`
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
   `ResultsWorthTests`: the table is exactly
 
@@ -336,10 +336,10 @@
   `EngineParametersTests`: `jadedThreshold` is still 400 and its source contains "Study 39" and "not on injury"; `restLimitRules`' values are unchanged, its source still begins with the `.py` reference word for word and contains "Study 39".
 
   `RestTextTests`: `gameMessages` has four lines; the new one, third, is exactly "In a match, a player is injured more often when he kicks off tired, and steeply so below 70% condition; jadedness barely moves the risk. (FM27 measured)", and it still says 70% when the parameters passed carry a floor of 0.85.
-- [ ] **Step 2: Run them to see them fail.**
-- [ ] **Step 3: Implement.** The table as above. `resultsWorthRules`' source: "FM27 Match Lab, Study 40, fitted at the app's positions with the rating's phase weights (tools/lab_scoring/worth40.py): the striker, the centre back, D (L), D (R), AM (L), AM (R), and one row for DM and M (C); a cell from 3 standard errors, Finishing in real points; expected points a 38-match season; docs/Research/fm27-attribute-values-in-the-saved-tactic.md. " followed by the present text for Purity's rows, which now names the central attacking midfielder, the wing backs and the goalkeeper. The two sources gain the sentences of the spec's section 8.5. The new line prints `EngineParameters.fm27.conditionFloor.value`.
-- [ ] **Step 4: Run the suite and `tools/test_app.sh`,** bringing pinned league-points lines (Scouting, Contracts) to the new figures.
-- [ ] **Step 5: Commit.**
+- [x] **Step 2: Run them to see them fail.**
+- [x] **Step 3: Implement.** The table as above. `resultsWorthRules`' source: "FM27 Match Lab, Study 40, fitted at the app's positions with the rating's phase weights (tools/lab_scoring/worth40.py): the striker, the centre back, D (L), D (R), AM (L), AM (R), and one row for DM and M (C); a cell from 3 standard errors, Finishing in real points; expected points a 38-match season; docs/Research/fm27-attribute-values-in-the-saved-tactic.md. " followed by the present text for Purity's rows, which now names the central attacking midfielder, the wing backs and the goalkeeper. The two sources gain the sentences of the spec's section 8.5. The new line prints `EngineParameters.fm27.conditionFloor.value`.
+- [x] **Step 4: Run the suite and `tools/test_app.sh`,** bringing pinned league-points lines (Scouting, Contracts) to the new figures.
+- [x] **Step 5: Commit.**
 
 ---
 
@@ -353,7 +353,7 @@
 **Interfaces:**
 - Consumes: Task 4's `InjuryProneFloorRule` and `EngineParameters.injuryProneFloor`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
   `PlanStateTests`:
   - With no floor set, `planParameters.conditionFloor.value == 0.70` and `planParameters.injuryProneFloor.value == InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.75)`.
@@ -362,11 +362,11 @@
   - With `settings.conditionFloor = 0.60`, a player at 65% with Injury Proneness 20 is not left out for condition.
 
   `SettingsPresentationTests`: `engineConditionFloorTitle == "Use the engine's 70%"`; `conditionFloorExplanation == "Players below this condition are left out of every match unless you pick them yourself. With the engine's floor, a player with Injury Proneness 15 or over is left out below 75%."`, the two numbers read from `EngineParameters.fm27`.
-- [ ] **Step 2: Run them to see them fail.** `tools/test_app.sh --filter PlanStateTests`, then `--filter SettingsPresentationTests`.
-- [ ] **Step 3: Implement.** `planParameters` sets both parameters when a floor is set. `conditionFloorExplanation` becomes a computed static built from the engine's figures. No view changes: the views already show these two strings.
-- [ ] **Step 4: Run `tools/test_app.sh`.** All pass.
-- [ ] **Step 5: Draw the pictures** with `CLAUDE.md`'s command and look at Settings, Rest, Fixtures, Match Selection, Scouting and Contracts, light and dark: the Settings button and explanation fit their row at the smallest window; the longer injury-prone sentences wrap and do not clip; the league-points lines appear at full back, wide attacking midfield and central midfield. Run the scroll check. Expected: exit 0.
-- [ ] **Step 6: Commit.**
+- [x] **Step 2: Run them to see them fail.** `tools/test_app.sh --filter PlanStateTests`, then `--filter SettingsPresentationTests`.
+- [x] **Step 3: Implement.** `planParameters` sets both parameters when a floor is set. `conditionFloorExplanation` becomes a computed static built from the engine's figures. No view changes: the views already show these two strings.
+- [x] **Step 4: Run `tools/test_app.sh`.** All pass.
+- [x] **Step 5: Draw the pictures** with `CLAUDE.md`'s command and look at Settings, Rest, Fixtures, Match Selection, Scouting and Contracts, light and dark: the Settings button and explanation fit their row at the smallest window; the longer injury-prone sentences wrap and do not clip; the league-points lines appear at full back, wide attacking midfield and central midfield. Run the scroll check. Expected: exit 0.
+- [x] **Step 6: Commit.**
 
 ---
 
@@ -375,12 +375,12 @@
 **Files:**
 - Modify: `docs/notes/engine.md`, `docs/notes/app.md`, `docs/notes/history.md`, `docs/notes/proposed-changes-from-research.md`, `CLAUDE.md`
 
-- [ ] **Step 1: `docs/notes/engine.md`.** List its areas with `CLAUDE.md`'s `grep` and change only the lines for: Rating profiles (the role share, `labEmphasis`, what the scoring of Studies 38 and 40 gives before and after, from Tasks 1 and 3), Selection (the floor, a player's own floor, the three sentences), Rest (low condition against a player's own floor; the new game-messages line), league points (the table and its two sources), what the engine has built and its test counts, and the tools (`study40` and the three scripts).
-- [ ] **Step 2: `docs/notes/app.md`.** Settings' sentence; that the owner's floor is the floor for everyone; which pictures were checked for this change.
-- [ ] **Step 3: `docs/notes/proposed-changes-from-research.md`.** Under "Read again on 3 December 2026", say that P16, P17 and P21 are built, by this plan.
-- [ ] **Step 4: `CLAUDE.md`.** One line for this design and plan after "Retraining by choice"; the engine's and the app's test counts; the `tools/lab_scoring/` line gains Study 40's command and scripts; the sentence about Studies 39 and 40 ("running at 08:00 that day", "not started then") says both are final and built.
-- [ ] **Step 5: `docs/notes/history.md`.** The entry: what the owner asked, the four decisions and this design's calls, and a place for what the comparison showed (Task 8 fills it).
-- [ ] **Step 6: Commit.**
+- [x] **Step 1: `docs/notes/engine.md`.** List its areas with `CLAUDE.md`'s `grep` and change only the lines for: Rating profiles (the role share, `labEmphasis`, what the scoring of Studies 38 and 40 gives before and after, from Tasks 1 and 3), Selection (the floor, a player's own floor, the three sentences), Rest (low condition against a player's own floor; the new game-messages line), league points (the table and its two sources), what the engine has built and its test counts, and the tools (`study40` and the three scripts).
+- [x] **Step 2: `docs/notes/app.md`.** Settings' sentence; that the owner's floor is the floor for everyone; which pictures were checked for this change.
+- [x] **Step 3: `docs/notes/proposed-changes-from-research.md`.** Under "Read again on 3 December 2026", say that P16, P17 and P21 are built, by this plan.
+- [x] **Step 4: `CLAUDE.md`.** One line for this design and plan after "Retraining by choice"; the engine's and the app's test counts; the `tools/lab_scoring/` line gains Study 40's command and scripts; the sentence about Studies 39 and 40 ("running at 08:00 that day", "not started then") says both are final and built.
+- [x] **Step 5: `docs/notes/history.md`.** The entry: what the owner asked, the four decisions and this design's calls, and a place for what the comparison showed (Task 8 fills it).
+- [x] **Step 6: Commit.**
 
 ---
 
@@ -391,33 +391,78 @@
 - Delete: the throwaway test; `own-state/`; `study40/` and the other scratchpad output
 - Modify: this plan (its closing sections), `docs/notes/history.md` (what the comparison showed)
 
-- [ ] **Step 1: The "after" side.** Repeat Task 1's Steps 7 and 8 into `after/`.
-- [ ] **Step 2: Compare,** for the captured squad and the owner's:
+- [x] **Step 1: The "after" side.** Repeat Task 1's Steps 7 and 8 into `after/`.
+- [x] **Step 2: Compare,** for the captured squad and the owner's:
   - every eleven that changed, with who came in and out and the ratings behind it;
   - the ten ratings that rose most and the ten that fell most, and how far the squad's mean rating moved;
   - every player now pickable between 70% and 85% condition, every one the injury-prone floor leaves out, and whether the owner's saved settings hold a floor of his own (if they do, say that nobody's floor moves until he presses "Use the engine's 70%");
   - every change in Rest's list;
   - every league-points line that appeared, and the strikers' lines before and after.
-- [ ] **Step 3: Show the owner and stop.** The comparison in plain words, largest changes first, with Task 1's find-and-report and the two studies' before and after figures. No figure or name from his squad is written into the repository. Nothing is installed until he says so.
-- [ ] **Step 4: The full runs.** `cd LineupEngine && swift test`; `tools/test_app.sh`; `cd LineupApp && swift test` in the background (eight to twelve minutes). All pass with no warnings.
-- [ ] **Step 5: Remove the throwaway test and the copies.** `git status --short` prints nothing but this task's edits.
-- [ ] **Step 6: Install, on the owner's word.** `tools/build_app.sh` from the repository root. In the running app, look at Settings, the elevens, Rest, Scouting and Contracts, and say what was not checked.
-- [ ] **Step 7: Close the plan.** Write "What the build showed on the captured squad and the owner's", "What changed during the build" and "Limits and small faults left" below, and fill the history entry. Commit.
-- [ ] **Step 8: Push.** Look at every unpushed commit, not only the files at the head, for anything from the owner's save or the lab's runs. Then `git push origin fm27-native` and `git fetch . fm27-native:main && git push origin main`.
+- [x] **Step 3: Show the owner and stop.** The comparison in plain words, largest changes first, with Task 1's find-and-report and the two studies' before and after figures. No figure or name from his squad is written into the repository. Nothing is installed until he says so.
+- [x] **Step 4: The full runs.** `cd LineupEngine && swift test`; `tools/test_app.sh`; `cd LineupApp && swift test` in the background (eight to twelve minutes). All pass with no warnings.
+- [x] **Step 5: Remove the throwaway test and the copies.** `git status --short` prints nothing but this task's edits.
+- [x] **Step 6: Install, on the owner's word.** `tools/build_app.sh` from the repository root. In the running app, look at Settings, the elevens, Rest, Scouting and Contracts, and say what was not checked.
+- [x] **Step 7: Close the plan.** Write "What the build showed on the captured squad and the owner's", "What changed during the build" and "Limits and small faults left" below, and fill the history entry. Commit.
+- [x] **Step 8: Push.** Look at every unpushed commit, not only the files at the head, for anything from the owner's save or the lab's runs. Then `git push origin fm27-native` and `git fetch . fm27-native:main && git push origin main`.
 
 ---
 
 ## What the build showed on the captured squad and the owner's
 
-(Written in Task 8.)
+- **The scoring.** On Study 40 the whole rating predicted at 1.037 (SE 0.028) with a share of 0.03422 before and at 0.973 (SE 0.024) with 0.03850 after, inside the check's range. On Study 38, which had no part in choosing the cells, the standard profile went from 0.746 (SE 0.050) with 0.01047 to 0.920 (SE 0.058) with 0.01139.
+- **The captured squad.**
+  - The first eleven changes at three slots: Canice Carroll is a first-choice centre-back and Ludwig Francillette is not in it; Dejan Tetek and Josh Ashby are the defensive midfielders; Ellis Brown starts at left attacking midfield in `select`.
+  - Each centre-back slot has two who count as cover, and neither is thin. Scouting's depth needs move to the two defensive midfield slots and left back, the next best 4.4% to 6.4% under the first choice (they were at the centre-back slots and left back, 8.4% to 18.0% under).
+  - The five U21 players at 76 to 82% condition are no longer left out or listed by Rest, so the plain sample's Rest list holds only the two regulars to watch.
+  - The plan's high fixture is no longer the strongest eleven by the sum of full-fitness ratings: the low fixture before it totals 0.3 more, because a player the high fixture leaves out for his projected sharpness starts the low one.
+- **The owner's squad** (from his saved state through the throwaway test; no name of his is written here).
+  - His settings hold no floor of his own, so the new floors apply.
+  - The first eleven is the same eleven; the second changes at three slots.
+  - Between two and five picks change in each of the five planned fixtures. In one, with a centre-back banned and a right back injured, a defender moves to his natural side and a striker with a position rating of 1 at centre-back starts there.
+  - No pick is under 85% condition, nobody is left out for either floor, and Rest lists one player fewer (he was at 83%).
+  - Individual training advice changes for 24 of the 56 players he had marked as set, mostly wide players' roles; they reappear on the Individual tab.
+  - Player Removal changes for three players, none a sale, a release or a termination. No slot becomes thin.
+  - Contracts: all 34 rows have a league-points figure where 24 said "not measured"; figures against a striker roughly halve; his first-choice goalkeeper moves from not recommended to recommended, through `ratingAbilityOffset`.
+- **The owner's word (3 December 2026):** `ratingAbilityOffset` at 90, by its rule (offered: hold at 70); install and push.
+- **Installed** on 3 December 2026. The bundle carries the new profile. The running app's window was not looked at by this tool.
 
 ## What changed during the build
 
-(Written in Task 8.)
+- **`ratingAbilityOffset` was fitted again, 70 to 90.** Its own test holds it within 10 of the captured squads' fit, which moved from a = 54.4, b = 0.805 (R² 0.85) to a = 61.0, b = 0.686 (R² 0.72) when the role score's share fell. The plan had not foreseen it; the owner chose 90 when shown.
+- **Tasks 2 and 3 landed as one commit,** and the app's pinned sample figures were brought up once, in Task 6. Every one of them moved again with each engine task, so the app's suite was red between the rating commit and Task 6's; the engine's was green at every commit.
+- **The floor is read only for a player whom injury, a loan or a ban has not already ruled out.** Reading it first made a squad wholly out on loan, whose test players carry no Injury Proneness, an error.
+- **The tests of the floor use a cover at 4 throughout and a control selector with no floor.** At 69% the first choice's cut rating is already below a cover at 8, so the floor would have changed nothing.
+- **The app's samples were re-tuned,** which the plan had not foreseen: nobody in the captured squads is below 70% condition. The captured squads stay as captured; the Rest samples make the U21 15 points more tired, one of them prone to injury; the contracts sample has a new renew-anyway player, a first choice made 34 so he is still not recommended, and a new stalled young player; the young players sample raises one potential; the scouting sample's starter is natural at central attacking midfield.
+- **Pictures added:** `rest-levels-tall-*`, `rest-levels-small-tall-*`, and after the review `match-floor-*` and `match-floor-small-*` from a new sample with a first choice prone to injury and tired.
+- **Two tests were loosened to follow a figure:** the captured plan's strength check exempts the first fixture (above), and a player rejected for one match may start the next at any slot (rested, he now starts it at another).
+- **The gain test for the wide attacking midfielders' Stamina** asserts between 1.9 and 2.17 times, not more than twice: 1.5 over 0.69 is 2.17 times the weight before the position's weights are divided by their larger sum.
+- **Not added:** the plan's test that the other profiles keep their shares, which the suite already holds.
+
+**Find and report (the design's section 12), as found before anything changed:**
+
+- **Numbers in rating points.** `ratingAbilityOffset` (above); `omissionReasonMinimumLoss`, 1.0 rating point, below which an adjustment is not named as the reason a player was left out (the scale moved by under 2%, so it does as it did); `savingCostCeiling`, 1,000, far from binding; `emptyRoleScore`, whose effect shrinks with the share. Depth's "next best, 6.7 lower" and the tiers' advantage are rating points with no fixed line.
+- **Shares of a rating** (`depthCoverShare`, `retrainingMinimumShare`, `markedlyLowerShare`, Removal's weakest share, the candidate and contract margins, the match-day multipliers) follow by themselves. `scoutingWeakShare` (0.95) was set from the spread of first choices on the captured squad: it marks no slot weak there now, where it marked one.
+- **One player under two roles.** Nothing rates a player under a role the tactic does not use. Through the blended rating: who stands in which of two slots at one position; individual training advice, where each attribute's worth is the rating with it one higher less the rating as it is, so the position's weights now drive which role and focus are advised (on the owner's squad, 24 of 56); the retraining table's columns; and the best-slot picks in Removal, Development, Scouting, Contracts and the renewal worth.
+- **Ratings in the app's saved state:** none. Saved choices that came from ratings are individual training marks (compared with fresh advice, above), planned and confirmed elevens (ids only) and retraining choices.
+
+## After the review
+
+One fresh reviewer read the whole range, read-only. No critical finding; all five points of the Review Focus held.
+
+- **Acted on:** the comparison for the owner gained Contracts' lists, Player Removal's actions, Depth and Scouting's needs on his squad, and the offset was put to him as a choice; a sample and two pictures show the longest new sentence on Match Selection ("Left out: projected condition 67% is below the 75% floor for Injury Proneness 15 or over", two lines at the smallest window); four wrong statements this work wrote were corrected (a doc comment above the wrong type, a stale example, a script's note, run times recorded from a busy Mac).
+- **Left:** the two in the next section.
 
 ## Limits and small faults left
 
-(Written in Task 8. The spec's section 13 lists the limits known before the build.)
+- **A striker can start at centre-back.** With a position rating costing what the lab measured (2 December 2026) and the rating now nearly all position score, a quick, tall striker rated 1 at centre-back out-rates a full back played out of position. The lab's swaps support a small cost; the owner saw the case on his own squad before the install.
+- **Individual training advice follows the position's weights,** not the tactic's role, since it is worked out from the rating. Whether that is what the owner wants from that tab is his to say.
+- **The injured first choice with no Injury Proneness** would be an error in the saving rule, which clears the injury before it asks. An import always carries the attribute.
+- **Not seen:** the selector's own left-out line for a condition as imported with the injury-prone clause (every sample's next match is a day after its import); Scouting's league-points lines in a picture; anything in the running app's window.
+- **The figures for league points are for 38 matches** and are not scaled to the league's length.
+- **`EngineParameters` is exactly 1,024 bytes.** The next parameter fails the size test unless one is folded into another.
+- **The suites ran slowly on the day** (the engine's in about three minutes, the app's script in about two, the unoptimized run in half an hour) while other work was using the Mac. `CLAUDE.md` keeps the earlier figures; they should be timed again on a quiet machine.
+- **The lab's finding for Study 40 still gives the app's emphasis wrongly,** and its finding for Study 39 still puts the injury-prone step in `restLimitRules`. They are the lab's to correct.
+- The design's section 13 lists the limits known before the build.
 
 ---
 
