@@ -422,6 +422,36 @@ import LineupEngine
         #expect(RefreshReport.stopped(RefreshText.notRunning).notFetchedHeading == nil)
     }
 
+    /// The notes come before "Not fetched", so the league found is not read as a failure.
+    @Test func theNoteKeepsTheNotesApartFromWhatWasNotFetched() {
+        let report = RefreshReport(heading: "Refreshed", fetched: ["U21s: 18 players", "League table: 24 teams"],
+                                   notFetched: ["No U18s.", "No opponent."], notes: ["Found the league."],
+                                   warnings: ["Out of contract."], needsPermission: false)
+        #expect(report.noteLines == [
+            RefreshNoteLine(kind: .fetched, text: "U21s: 18 players"),
+            RefreshNoteLine(kind: .fetched, text: "League table: 24 teams"),
+            RefreshNoteLine(kind: .note, text: "Found the league."),
+            RefreshNoteLine(kind: .notFetchedHeading, text: RefreshText.notFetchedHeading),
+            RefreshNoteLine(kind: .notFetched, text: "No U18s."),
+            RefreshNoteLine(kind: .notFetched, text: "No opponent."),
+            RefreshNoteLine(kind: .warning, text: "Out of contract."),
+        ])
+        // A stopped run: its one sentence, with no "Not fetched" above it.
+        #expect(RefreshReport.stopped(RefreshText.notRunning).noteLines
+                == [RefreshNoteLine(kind: .notFetched, text: RefreshText.notRunning)])
+    }
+
+    /// Ruling N: the window on the sample data refreshes from the sample's scripted FMRTE, never the real one.
+    @Test func theSampleWindowRefreshesFromTheScriptedFMRTE() async throws {
+        let model = try SampleData.interactiveModel(repositoryRoot: Captures.repositoryRoot)
+        await model.refreshFromFMRTE(editing: { nil })
+        let report = try #require(model.lastRefresh)
+        #expect(report.notFetched.isEmpty)
+        #expect(report.fetched.count == 5)
+        #expect(report.fetched.contains("U18s: 2 players"))
+        #expect(report.fetched.last?.hasPrefix("Opponent A: their squad read for ") == true)
+    }
+
     /// The three states the pictures draw (Ruling F: built with no await, on the sample's scripted FMRTE).
     @Test func sampleStatesBuild() throws {
         let root = Captures.repositoryRoot

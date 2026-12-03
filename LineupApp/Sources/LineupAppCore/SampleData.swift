@@ -117,9 +117,13 @@ public enum SampleData {
     /// The sample model for a window the owner clicks in: as `model`, but on the Mac's monotonic clock, so a second
     /// click within the training actions' interval is ignored as in the real app. The pictures and the tests keep the
     /// scripted clock, which moves a second at each reading. It holds the sample candidates, so the Scouting screen has
-    /// players to show before anything is pasted.
+    /// players to show before anything is pasted. Its FMRTE is the sample's scripted one, with FMRTE's settings file the
+    /// sample's one file for every grid, so Refresh from FMRTE can be tried in the window without the real FMRTE or the
+    /// real clipboard (design, section 6.7).
     @MainActor public static func interactiveModel(repositoryRoot: URL) throws -> AppModel {
-        let model = try build(repositoryRoot: repositoryRoot, usesRealClock: true).model
+        let model = try build(repositoryRoot: repositoryRoot, usesRealClock: true,
+                              config: .data(try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)),
+                              fmrte: try ScriptedFMRTE.sample(repositoryRoot: repositoryRoot)).model
         model.hold(try sampleCandidates(repositoryRoot: repositoryRoot))
         return model
     }
@@ -183,7 +187,7 @@ public enum SampleData {
         let request = model.refreshRequest(club: club, next: model.nextFixtureToCome, editing: nil)
         let fetch = RefreshFetcher.fetch(request, from: fmrte) { _ in }
         let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)
-        model.finishRefresh(model.report(of: fetch, request: request, config: config, editing: nil))
+        model.finishRefresh(model.refreshReport(of: fetch, request: request, config: config, editing: nil))
         return model
     }
 
@@ -1705,8 +1709,10 @@ public enum SampleData {
     @MainActor private static var built: [URL: Built] = [:]
 
     /// A model on a new temporary directory holding a copy of the sample's files, with the clipboard and FMRTE's
-    /// settings file as the sample's last import left them.
-    @MainActor private static func build(repositoryRoot: URL, usesRealClock: Bool = false) throws
+    /// settings file as the sample's last import left them, unless `config` is given; `fmrte` is the FMRTE the
+    /// environment passes on, `NoFMRTE` when nil.
+    @MainActor private static func build(repositoryRoot: URL, usesRealClock: Bool = false,
+                                         config: ScriptedInput.Config? = nil, fmrte: ScriptedFMRTE? = nil) throws
         -> (model: AppModel, input: ScriptedInput) {
         let sample = try built[repositoryRoot] ?? buildOnce(repositoryRoot: repositoryRoot)
         built[repositoryRoot] = sample
@@ -1716,8 +1722,8 @@ public enum SampleData {
         } catch {
             throw SampleDataError(description: "The sample data could not be copied to \(directory.path): \(error.localizedDescription)")
         }
-        let input = ScriptedInput(today: date, clipboard: sample.clipboard, config: sample.config,
-                                  usesRealClock: usesRealClock)
+        let input = ScriptedInput(today: date, clipboard: sample.clipboard, config: config ?? sample.config,
+                                  usesRealClock: usesRealClock, fmrte: fmrte)
         return (AppModel(store: Store(directory: directory), environment: input.environment), input)
     }
 

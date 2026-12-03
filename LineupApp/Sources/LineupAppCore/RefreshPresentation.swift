@@ -50,11 +50,32 @@ public struct RefreshReport: Equatable, Sendable {
         fetched.isEmpty || notFetched.isEmpty ? nil : RefreshText.notFetchedHeading
     }
 
+    /// The note's lines under its heading, in the order shown: the parts that came in, the notes (the league found,
+    /// the clipboard), then "Not fetched" and the parts that did not, so a note is never read as a failure, then the
+    /// squads' warnings.
+    public var noteLines: [RefreshNoteLine] {
+        fetched.map { RefreshNoteLine(kind: .fetched, text: $0) }
+            + notes.map { RefreshNoteLine(kind: .note, text: $0) }
+            + (notFetchedHeading.map { [RefreshNoteLine(kind: .notFetchedHeading, text: $0)] } ?? [])
+            + notFetched.map { RefreshNoteLine(kind: .notFetched, text: $0) }
+            + warnings.map { RefreshNoteLine(kind: .warning, text: $0) }
+    }
+
     /// A run stopped before any part, with the one sentence that says why.
     static func stopped(_ sentence: String, needsPermission: Bool = false) -> RefreshReport {
         RefreshReport(heading: RefreshText.notRefreshedHeading, fetched: [], notFetched: [sentence], notes: [],
                       warnings: [], needsPermission: needsPermission)
     }
+}
+
+/// One line of a refresh's note, with what it is, which says how it is drawn.
+public struct RefreshNoteLine: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case fetched, note, notFetchedHeading, notFetched, warning
+    }
+
+    public let kind: Kind
+    public let text: String
 }
 
 /// The note beside the Squad screen's cards: what the latest paste or refresh did. A paste clears the refresh's report

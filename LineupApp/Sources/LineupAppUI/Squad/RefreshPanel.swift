@@ -39,18 +39,8 @@ struct RefreshNote: View {
             Text(report.heading)
                 .font(Theme.Typeface.display(Theme.TypeSize.noteHeading))
                 .fixedSize(horizontal: false, vertical: true)
-            lines(report.fetched)
-            if let heading = report.notFetchedHeading {
-                Text(heading)
-                    .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
-                    .padding(.top, Theme.Spacing.xs)
-            }
-            lines(report.notFetched)
-            lines(report.notes)
-            ForEach(report.warnings, id: \.self) { warning in
-                Text(warning)
-                    .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
-                    .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(report.noteLines.enumerated()), id: \.offset) { _, line in
+                noteLine(line)
             }
             HStack(spacing: Theme.Spacing.s) {
                 if report.needsPermission {
@@ -65,9 +55,19 @@ struct RefreshNote: View {
         }
     }
 
-    private func lines(_ lines: [String]) -> some View {
-        ForEach(lines, id: \.self) { line in
-            Text(line)
+    /// A line drawn as what it is: "Not fetched" and the warnings in bold, the heading set a little apart.
+    @ViewBuilder private func noteLine(_ line: RefreshNoteLine) -> some View {
+        switch line.kind {
+        case .fetched, .note, .notFetched:
+            Text(line.text)
+                .fixedSize(horizontal: false, vertical: true)
+        case .notFetchedHeading:
+            Text(line.text)
+                .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
+                .padding(.top, Theme.Spacing.xs)
+        case .warning:
+            Text(line.text)
+                .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

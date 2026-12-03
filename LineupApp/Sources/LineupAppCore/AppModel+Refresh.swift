@@ -40,7 +40,7 @@ extension AppModel {
             }
         }.value
         // `editing` asked again: a fixture opened during the run is not written to under the owner.
-        finishRefresh(report(of: fetch, request: request, config: config, editing: editing()))
+        finishRefresh(refreshReport(of: fetch, request: request, config: config, editing: editing()))
     }
 
     /// What a run fetches for `club`: the league's tab as set, and `next`'s opponent unless the editor has it open.
@@ -57,7 +57,7 @@ extension AppModel {
     }
 
     /// The report on a fetch: the stop's one sentence, or the copies applied.
-    func report(of fetch: RefreshFetch, request: RefreshRequest, config: Data, editing: FixtureID?) -> RefreshReport {
+    func refreshReport(of fetch: RefreshFetch, request: RefreshRequest, config: Data, editing: FixtureID?) -> RefreshReport {
         switch fetch {
         case .stopped(let readiness):
             // `stop(for:)` is nil only for `.ready`, which never stops a run.
