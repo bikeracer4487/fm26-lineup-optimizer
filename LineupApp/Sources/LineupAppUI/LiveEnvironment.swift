@@ -3,8 +3,8 @@ import Foundation
 import LineupAppCore
 import LineupEngine
 
-/// The world outside the app's files, as the running app sees it: the Mac's clock, the clipboard (read only)
-/// and FMRTE's settings file.
+/// The world outside the app's files, as the running app sees it: the Mac's clock, the clipboard (read only, except
+/// that the refresh copies to it and puts it back), FMRTE's settings file and FMRTE's window, which the refresh drives.
 public enum LiveEnvironment {
     /// Where the app keeps its files: `~/Library/Application Support/FM27 Lineup Optimizer/`.
     public static var storeDirectory: URL {
@@ -29,11 +29,12 @@ public enum LiveEnvironment {
                 let file = path.map { URL(fileURLWithPath: NSString(string: $0).expandingTildeInPath) } ?? fmrteConfigFile
                 // A missing file throws Cocoa's file-not-found error, which the model turns into a sentence naming the path.
                 return try Data(contentsOf: file)
-            })
+            },
+            fmrte: LiveFMRTE())
     }
 
     /// Today in the Mac's own calendar and time zone.
-    static func today() -> Day {
+    public static func today() -> Day {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: Date())
         guard let year = parts.year, let month = parts.month, let day = parts.day,
               let today = Day(year: year, month: month, day: day) else {
