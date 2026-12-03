@@ -91,6 +91,21 @@ public enum RefreshText {
         return "FMRTE shows no \(row) squad; \(the(part, opponent: nil)) \(verb) not fetched."
     }
 
+    /// The opponent's tab lists no squad to copy.
+    public static func noOpponentSquad(_ opponent: String) -> String {
+        "FMRTE shows no \(opponent) squad; their squad was not fetched."
+    }
+
+    /// The part's tab has no such section in its side rail ("Squads" on a club's tab, "Information" on a league's).
+    public static func noSection(_ section: String, tab: String, part: RefreshPart, opponent: String?) -> String {
+        "FMRTE's \(tab) tab shows no \(section) section; \(notFetched(part, opponent: opponent))."
+    }
+
+    /// FMRTE's refresh button did not take the press.
+    public static func refreshNotPressed(_ part: RefreshPart, opponent: String?) -> String {
+        "FMRTE's refresh button could not be pressed; \(notFetched(part, opponent: opponent))."
+    }
+
     public static func noOpponentTab(_ opponent: String, on day: Day) -> String {
         "No FMRTE tab for \(opponent) is open, so their squad was not fetched for the match on \(DayText.short(day))."
     }
@@ -140,6 +155,17 @@ public enum RefreshText {
         case .u18: "the U18s"
         case .leagueTable: "the league table"
         case .opponent: opponent ?? "the opponent"
+        }
+    }
+
+    /// "the U21s were not fetched", "Wycombe's squad was not fetched".
+    private static func notFetched(_ part: RefreshPart, opponent: String?) -> String {
+        switch part {
+        case .firstTeam: "the first team was not fetched"
+        case .u21: "the U21s were not fetched"
+        case .u18: "the U18s were not fetched"
+        case .leagueTable: "the league table was not fetched"
+        case .opponent: "\(opponent.map { "\($0)'s" } ?? "the opponent's") squad was not fetched"
         }
     }
 

@@ -193,10 +193,6 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
 }
 
 extension ScriptedFMRTE {
-    /// The sample's FMRTE, built from the engine's captures: a club tab for the sample's club with its first team, U21
-    /// and U18 squads, a "Sky Bet League One" competition tab with the league capture, and two tabs of the club the
-    /// sample's first fixture is against, each with that club's squad: the first-team capture under its name, each man's name suffixed so he is not the owner's (the U18
-    /// is the U21 capture cut to its last two players, as there is no U18 capture).
     /// FMRTE's one settings file for the sample: the capture holding the first team's and the league table's layouts.
     /// The squads' and the opponent's copies share the first team's columns.
     static func sampleConfig(repositoryRoot: URL) throws -> Data {
@@ -208,7 +204,17 @@ extension ScriptedFMRTE {
         return data
     }
 
+    /// The sample's FMRTE, built from the engine's captures: a club tab for the sample's club with its first team, U21
+    /// and U18 squads, a "Sky Bet League One" competition tab with the league capture, and two tabs of the club the
+    /// sample's first fixture is against, each with that club's squad: the first-team capture under its name, each
+    /// man's name suffixed so he is not the owner's (the U18 is the U21 capture cut to its last two players, as there
+    /// is no U18 capture).
     static func sample(repositoryRoot: URL) throws -> ScriptedFMRTE {
+        ScriptedFMRTE(tabs: try sampleTabs(repositoryRoot: repositoryRoot), selected: 0)
+    }
+
+    /// The sample's tabs in the strip's order (the club, the league, the opponent twice), for a test that changes them.
+    static func sampleTabs(repositoryRoot: URL) throws -> [Tab] {
         func capture(_ name: String) throws -> String {
             let url = repositoryRoot.appendingPathComponent("LineupEngine/Tests/LineupEngineTests/Fixtures/captures")
                 .appendingPathComponent(name)
@@ -243,6 +249,6 @@ extension ScriptedFMRTE {
         }.joined(separator: "\r\n")
         let opponentTab = Tab(name: opponent, sections: clubSections, section: "Information",
                               squads: [(opponent, theirs)], standings: nil)
-        return ScriptedFMRTE(tabs: [clubTab, league, opponentTab, opponentTab], selected: 0)
+        return [clubTab, league, opponentTab, opponentTab]
     }
 }
