@@ -9,7 +9,7 @@ The FM27 lineup optimizer is a native Mac app for Football Manager 27: SwiftUI, 
 This file holds the commands and the rules. How each part works, and why, is in three notes, moved there word for word from this file on 30 November 2026. Read the section for the area you are changing before you change it, and keep it up to date when you change a rule:
 
 - `docs/notes/engine.md`: what the engine has built, its test counts, the command line's options, and "How the engine works": Import, Identity, Rating profiles (the goalkeeper's rating among them), the port check, Selection (the picker's current rating among them), Planning, Advisors (Elevens, Depth, Training, retraining by choice, individual training, Rest, Player Removal, young players' reach, importance, opponent's strength, game plans, Mentoring), League table, Scouting, Jadedness trend, a stall, Offers, league points, Contracts and the wage range (who is worth renewing among them).
-- `docs/notes/app.md`: the app's package, each screen (the advisor screens, Scouting, Fixtures, Match Selection and Settings in one section; then retraining by choice, individual training, Mentoring, Rest, League, Earlier matches, Offers, the top row and the "More" menu, Contracts), the tests' run times, which pictures were checked for each change, and the scroll check.
+- `docs/notes/app.md`: the app's package, each screen (the advisor screens, Scouting, Fixtures, Match Selection and Settings in one section; then retraining by choice, individual training, Mentoring, Rest, League, Earlier matches, Offers, the top row's areas and tabs, Contracts), the tests' run times, which pictures were checked for each change, and the scroll check.
 - `docs/notes/history.md`: every plan and change in the order built, with what the owner asked, what it showed on the real squad, and the calls that are the owner's to change. Changes built with no plan are recorded only there.
 
 Each area in the notes is one line, some over 20,000 characters, under its own heading or opening with its name in bold. List them with `grep -noE '^ *- \*\*[^*]+\*\*|^#.*' docs/notes/engine.md` and read only the lines you need.
@@ -57,6 +57,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - Individual training advice: which focus and which two roles to set for each player, on the Training screen's third tab (designed and built on 2 December 2026 while the owner was away, on the best guess the research supports; he checked the three open points of the lists in the game that evening, and "None" as a focus, the Set and Show all buttons, and the date and attribute readings kept with each Set the list of hidden players with Change focus, named roles for outfield players and positions in place of slots were added then with no plan, the design's sections 12 to 14): `plans/2026-12-02-fm27-individual-training-advice.md`, `specs/2026-12-02-fm27-individual-training-advice-design.md`
 - Retraining by choice: the Retraining tab's table of every player's rating if natural, its top five and the planner's widened lines (designed and built on 2 December 2026 from the owner's words, no plan): `specs/2026-12-02-fm27-retraining-by-choice-design.md`
 - The condition floor from measured injuries, the role score's share, four emphasis cells and league points (designed, built and installed on 3 December 2026, Tasks 1 to 8, from the lab's Studies 39 and 40 and the app's own scoring of Study 40; the owner made the four decisions and saw the comparison on the captured squad and his own, and the review's points, before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-injury-floor-role-share-and-emphasis.md`, `specs/2026-12-03-fm27-injury-floor-role-share-and-emphasis-design.md`
+- Four areas in the top row, and Settings checked against the lab (designed and built on 3 December 2026, Tasks 1 to 7; the owner chose four areas over a sidebar and a Today board, saw the header's pictures before the other screens were moved under it, and chose what to do with three Settings controls; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-four-areas-and-settings-wording.md`, `specs/2026-12-03-fm27-four-areas-and-settings-wording-design.md`
 
 ## The engine: `LineupEngine/`
 
@@ -66,7 +67,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,166 tests and takes about a minute and a half.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,170 tests and takes about a minute and a half.
 
 Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most):
 
@@ -138,7 +139,7 @@ Build and test it with:
     tools/test_app.sh                           # from the repository root: every test, in about 50 seconds
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,275 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,284 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 

@@ -1,6 +1,6 @@
 # Four Areas in the Top Row, and Settings Wording: Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the eight pills and the "More" menu with four areas whose screens are tabs, and make three Settings controls say what the evidence now supports.
 
@@ -104,7 +104,7 @@ extension Screen {
 
 `Screen.isInMenu`, `rowScreens`, `menuScreens`, the three `more…` members, `pillTitle` and `AppModel.pillTitle`/`pillAccessibilityLabel` stay until Task 2 removes them with the views that use them.
 
-- [ ] **Step 1: Write the failing tests** in `AreaTests.swift` (`@MainActor` where `Navigation` is used):
+- [x] **Step 1: Write the failing tests** in `AreaTests.swift` (`@MainActor` where `Navigation` is used):
 
 ```swift
 @Test func theAreasHoldTheirTabsInOrder() {
@@ -197,17 +197,17 @@ extension Screen {
 }
 ```
 
-- [ ] **Step 2: Run them and see them fail.** `tools/test_app.sh --filter AreaTests`. Expected: does not compile (`Area` not found).
+- [x] **Step 2: Run them and see them fail.** `tools/test_app.sh --filter AreaTests`. Expected: does not compile (`Area` not found).
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - `Area.swift`: the two enums and the four `AppModel` functions.
   - `Navigation`: `tab`, `area`, `show(_:)` twice, and two private stores, the tab each area last showed and the eleven last looked at (`.first` or `.second`). Both are recorded whenever `screen`, `elevensView` or `trainingView` changes, by any route, and seeded from the starting screen in `init`. Use `didSet` on the three properties; if the Observation macro refuses observers there, make the three computed over private stored ones.
   - `Screen.destinationTitle`; `MatchPresentation.goTo` uses it.
   - The two sentences: `MatchPresentation.swift:559` becomes "No squad yet. Import your first team on Players, under Squad, to get a lineup." and `AdvicePresentation.swift:13` the same ending "to get advice."
 
-- [ ] **Step 4: Run the tests.** `tools/test_app.sh --filter AreaTests`, then `tools/test_app.sh`; correct the tests that pinned the old two sentences and "Go to Squad". Expected: all pass, no warnings.
+- [x] **Step 4: Run the tests.** `tools/test_app.sh --filter AreaTests`, then `tools/test_app.sh`; correct the tests that pinned the old two sentences and "Go to Squad". Expected: all pass, no warnings.
 
-- [ ] **Step 5: Commit** (`Area.swift`, `Navigation.swift`, `Screen.swift`, the two presentation files, the tests). Message: why the areas exist and that the views follow in the next commit.
+- [x] **Step 5: Commit** (`Area.swift`, `Navigation.swift`, `Screen.swift`, the two presentation files, the tests). Message: why the areas exist and that the views follow in the next commit.
 
 ---
 
@@ -223,19 +223,19 @@ extension Screen {
 - Consumes: everything Task 1 produces.
 - Produces: `AreaTabsRow(model: AppModel, navigation: Navigation)`, a view; `Theme.AreaTab` (the row's measures); `AdviceGate` no longer draws a screen's title (its `showsHeading` parameter goes, and its `header` is drawn alone).
 
-- [ ] **Step 1: Remove the menu from Core and its tests.** Delete `Screen.isInMenu`, `rowScreens`, `menuScreens`, `moreTitle`, `moreAccessibilityLabel`, `morePillTitle(current:)`, `pillTitle`, and `AppModel.pillTitle(_:count:)` and `pillAccessibilityLabel(_:count:)`. In `ScreenTests` delete the tests of those and keep the tests of `title`; in `ContractsPresentationTests` replace the four pill assertions and the one on `model.contractsCount` with the same checks on `AppModel.title(AreaTab.contracts, count:)`.
+- [x] **Step 1: Remove the menu from Core and its tests.** Delete `Screen.isInMenu`, `rowScreens`, `menuScreens`, `moreTitle`, `moreAccessibilityLabel`, `morePillTitle(current:)`, `pillTitle`, and `AppModel.pillTitle(_:count:)` and `pillAccessibilityLabel(_:count:)`. In `ScreenTests` delete the tests of those and keep the tests of `title`; in `ContractsPresentationTests` replace the four pill assertions and the one on `model.contractsCount` with the same checks on `AppModel.title(AreaTab.contracts, count:)`.
 
-- [ ] **Step 2: Draw row 1.** `TopRow` lists `Area.allCases` as `ScreenPill`s (title and accessibility label from `AppModel.title(_:count:)` and `accessibilityLabel(_:count:)`, current when `navigation.area == area`, action `navigation.show(area)`), then a `ScreenPill` reading `Screen.settings.title`, current on Settings. Keep the `ViewThatFits` fallback as it is. Delete `MorePill`; `PillLabel` keeps `showsChevron` only if something still uses it.
+- [x] **Step 2: Draw row 1.** `TopRow` lists `Area.allCases` as `ScreenPill`s (title and accessibility label from `AppModel.title(_:count:)` and `accessibilityLabel(_:count:)`, current when `navigation.area == area`, action `navigation.show(area)`), then a `ScreenPill` reading `Screen.settings.title`, current on Settings. Keep the `ViewThatFits` fallback as it is. Delete `MorePill`; `PillLabel` keeps `showsChevron` only if something still uses it.
 
-- [ ] **Step 3: Draw row 2.** `AreaTabsRow` shows `navigation.area?.tabs` as buttons in the display face at `Theme.TypeSize.title`, the chosen in `Theme.Colour.ink` with a marker-blue underline, the others in `Theme.Colour.mutedInk`; each says to assistive technology whether it is chosen, as `BoardTabs` does, and the Contracts tab carries the count. With no area (Settings) it is `BoardHeading(Screen.settings.title, size: Theme.TypeSize.title)`. It must not look like `BoardTabs`: larger, in the display face. It wraps (`FlowLayout`) when the window is too narrow for one line. Its measures go in a new `Theme.AreaTab`. `RootView` places it between `NoticeNotes` and `ScreenView`.
+- [x] **Step 3: Draw row 2.** `AreaTabsRow` shows `navigation.area?.tabs` as buttons in the display face at `Theme.TypeSize.title`, the chosen in `Theme.Colour.ink` with a marker-blue underline, the others in `Theme.Colour.mutedInk`; each says to assistive technology whether it is chosen, as `BoardTabs` does, and the Contracts tab carries the count. With no area (Settings) it is `BoardHeading(Screen.settings.title, size: Theme.TypeSize.title)`. It must not look like `BoardTabs`: larger, in the display face. It wraps (`FlowLayout`) when the window is too narrow for one line. Its measures go in a new `Theme.AreaTab`. `RootView` places it between `NoticeNotes` and `ScreenView`.
 
-- [ ] **Step 4: Take the large title off Match Selection, Rest and Settings.** Match Selection's not-ready title (`MatchSelectionScreen.swift:55`) goes. `AdviceGate` loses `showsHeading` and both `BoardHeading(screen.title, …)`; its callers that passed `showsHeading: false` drop the argument; the Rest screen then starts with its content. `SettingsScreen.swift:16` goes. The other screens still draw their own titles until Task 4, so each shows its name twice for now.
+- [x] **Step 4: Take the large title off Match Selection, Rest and Settings.** Match Selection's not-ready title (`MatchSelectionScreen.swift:55`) goes. `AdviceGate` loses `showsHeading` and both `BoardHeading(screen.title, …)`; its callers that passed `showsHeading: false` drop the argument; the Rest screen then starts with its content. `SettingsScreen.swift:16` goes. The other screens still draw their own titles until Task 4, so each shows its name twice for now.
 
-- [ ] **Step 5: Build and test.** `cd LineupApp && swift build`, then `tools/test_app.sh`. Expected: builds with no warnings; all pass.
+- [x] **Step 5: Build and test.** `cd LineupApp && swift build`, then `tools/test_app.sh`. Expected: builds with no warnings; all pass.
 
-- [ ] **Step 6: Draw the pictures** with the command in `CLAUDE.md` and look at `match-light.png`, `match-narrow-light.png`, `match-empty-light.png`, `rest-light.png`, `rest-small-light.png` and `settings-light.png` in `LineupApp/.build/pictures/`. Check: row 1 is one line at the default window; the tabs row cannot be mistaken for "Team sheet / Starts"; nothing is clipped at the smallest window.
+- [x] **Step 6: Draw the pictures** with the command in `CLAUDE.md` and look at `match-light.png`, `match-narrow-light.png`, `match-empty-light.png`, `rest-light.png`, `rest-small-light.png` and `settings-light.png` in `LineupApp/.build/pictures/`. Check: row 1 is one line at the default window; the tabs row cannot be mistaken for "Team sheet / Starts"; nothing is clipped at the smallest window.
 
-- [ ] **Step 7: Commit.**
+- [x] **Step 7: Commit.**
 
 ---
 
@@ -243,9 +243,9 @@ extension Screen {
 
 This is a stop. Nothing after it is built until the owner has answered.
 
-- [ ] **Step 1: Show the owner** `match-light.png`, `rest-light.png`, `settings-light.png` and `match-narrow-light.png` (open them on the Mac, and send them with SendUserFile). Say whether row 1 fits one line at the default window.
-- [ ] **Step 2: Ask in a selectable question,** recommended option first: the header as drawn; or, if row 1 did not fit one line, which gives (a taller header, a smaller date note, the tabs sharing row 1 with the pills); or changes he names to the tabs' look.
-- [ ] **Step 3: Make what he asks for,** draw the pictures again, show them, and commit. Record his answer in the spec under a new heading "What the owner said of the header".
+- [x] **Step 1: Show the owner** `match-light.png`, `rest-light.png`, `settings-light.png` and `match-narrow-light.png` (open them on the Mac, and send them with SendUserFile). Say whether row 1 fits one line at the default window.
+- [x] **Step 2: Ask in a selectable question,** recommended option first: the header as drawn; or, if row 1 did not fit one line, which gives (a taller header, a smaller date note, the tabs sharing row 1 with the pills); or changes he names to the tabs' look.
+- [x] **Step 3: Make what he asks for,** draw the pictures again, show them, and commit. Record his answer in the spec under a new heading "What the owner said of the header".
 
 ---
 
@@ -260,7 +260,7 @@ This is a stop. Nothing after it is built until the owner has answered.
 - Consumes: Tasks 1 and 2.
 - Produces: `ElevensView.elevens: [ElevensView]`, `[.first, .second]`, the choices of the Elevens tab's own switch.
 
-- [ ] **Step 1: Write the failing test.**
+- [x] **Step 1: Write the failing test.**
 
 ```swift
 @Test func theElevensSwitchOffersTheTwoElevens() {
@@ -269,22 +269,22 @@ This is a stop. Nothing after it is built until the owner has answered.
 }
 ```
 
-- [ ] **Step 2: Run it and see it fail,** then add `ElevensView.elevens`.
+- [x] **Step 2: Run it and see it fail,** then add `ElevensView.elevens`.
 
-- [ ] **Step 3: Change the screens.**
+- [x] **Step 3: Change the screens.**
   - Training: the title and its `BoardTabs` go; the row keeps Mentoring's squad menu and is not drawn on the other two tabs.
   - Elevens: the switch offers `ElevensView.elevens` and is drawn only on the Elevens tab; on Depth the row is the tactic menu alone.
   - Squad, Tactics, Fixtures, League, Offers: the title goes; what shared its row stays, at the leading edge. A row left empty is not drawn.
   - Scouting, Player Removal, Contracts: already under `AdviceGate`, done by Task 2; check each first row reads well without the title.
   - No screen's content, sentences or controls change otherwise.
 
-- [ ] **Step 4: Build and test.** `cd LineupApp && swift build`; `tools/test_app.sh`. Expected: clean; all pass.
+- [x] **Step 4: Build and test.** `cd LineupApp && swift build`; `tools/test_app.sh`. Expected: clean; all pass.
 
-- [ ] **Step 5: Pictures.** Draw them all. Look at the main and the smallest-window picture of every screen (`squad`, `squad-narrow`, `tactics`, `tactics-small`, `fixtures`, `fixtures-small`, `league`, `league-small`, `match`, `match-narrow`, `elevens`, `elevens-small`, `elevens-depth`, `elevens-depth-small`, `rest`, `rest-small`, `training`, `training-small`, `training-mentoring`, `training-mentoring-small`, `training-individual`, `training-individual-small`, `removal`, `removal-small`, `contracts`, `contracts-small`, `scouting-needs`, `scouting-needs-small`, `scouting-candidates`, `scouting-candidates-small`, `offers`, `offers-small`, `settings`, `settings-narrow`, each `-light.png`). Check on each: one name for the place, in row 2; the screen's own switch looks unlike row 2; at the smallest window the Transfers tabs with the count are whole (Review Focus 5).
+- [x] **Step 5: Pictures.** Draw them all. Look at the main and the smallest-window picture of every screen (`squad`, `squad-narrow`, `tactics`, `tactics-small`, `fixtures`, `fixtures-small`, `league`, `league-small`, `match`, `match-narrow`, `elevens`, `elevens-small`, `elevens-depth`, `elevens-depth-small`, `rest`, `rest-small`, `training`, `training-small`, `training-mentoring`, `training-mentoring-small`, `training-individual`, `training-individual-small`, `removal`, `removal-small`, `contracts`, `contracts-small`, `scouting-needs`, `scouting-needs-small`, `scouting-candidates`, `scouting-candidates-small`, `offers`, `offers-small`, `settings`, `settings-narrow`, each `-light.png`). Check on each: one name for the place, in row 2; the screen's own switch looks unlike row 2; at the smallest window the Transfers tabs with the count are whole (Review Focus 5).
 
-- [ ] **Step 6: Scroll check.** Run the command in `CLAUDE.md`. Expected: exit 0.
+- [x] **Step 6: Scroll check.** Run the command in `CLAUDE.md`. Expected: exit 0.
 
-- [ ] **Step 7: Commit.**
+- [x] **Step 7: Commit.**
 
 ---
 
@@ -307,7 +307,7 @@ extension AdvisorText {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.** Each pins the whole sentence, then shows a figure in it is the engine's.
+- [x] **Step 1: Write the failing tests.** Each pins the whole sentence, then shows a figure in it is the engine's.
 
 ```swift
 @Test func theIntensityNamesAreTheGamesWords() {
@@ -344,13 +344,13 @@ extension AdvisorText {
 }
 ```
 
-- [ ] **Step 2: Run them and see them fail.** `cd LineupEngine && swift test --filter AdvisorTextSettingsTests`. Expected: does not compile.
+- [x] **Step 2: Run them and see them fail.** `cd LineupEngine && swift test --filter AdvisorTextSettingsTests`. Expected: does not compile.
 
-- [ ] **Step 3: Implement.** Every figure but the four injury counts is printed from `EngineParameters.fm27` (the percentages from the recovery factors and the two bonuses, 15 and 75% from the rule, 3 from the run). The injury counts are a measurement, written as `conditionFloor`'s source writes them (8.7, 13.0, 23, 52 per 1,000).
+- [x] **Step 3: Implement.** Every figure but the four injury counts is printed from `EngineParameters.fm27` (the percentages from the recovery factors and the two bonuses, 15 and 75% from the rule, 3 from the run). The injury counts are a measurement, written as `conditionFloor`'s source writes them (8.7, 13.0, 23, 52 per 1,000).
 
-- [ ] **Step 4: Run them, then the engine's suite.** `swift test --filter AdvisorTextSettingsTests`; `swift test`. Expected: all pass, no warnings.
+- [x] **Step 4: Run them, then the engine's suite.** `swift test --filter AdvisorTextSettingsTests`; `swift test`. Expected: all pass, no warnings.
 
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ---
 
@@ -364,7 +364,7 @@ extension AdvisorText {
 - Consumes: Task 5's four members.
 - Produces: `AppSettings.stabilityText(_ value: Double) -> String`; `TrainingIntensity.displayName` returns `AdvisorText.trainingIntensityName(self)`; `AppSettings.conditionFloorExplanation` is deleted.
 
-- [ ] **Step 1: Write the failing tests** in `SettingsPresentationTests`; delete `theConditionFloorSaysWhatItDoes`, which Task 5's test replaces.
+- [x] **Step 1: Write the failing tests** in `SettingsPresentationTests`; delete `theConditionFloorSaysWhatItDoes`, which Task 5's test replaces.
 
 ```swift
 @Test func stabilityReadsOffOrItsShare() {                        // Review Focus 4
@@ -387,18 +387,18 @@ extension AdvisorText {
 }
 ```
 
-- [ ] **Step 2: Run them and see them fail.** `tools/test_app.sh --filter SettingsPresentationTests`.
+- [x] **Step 2: Run them and see them fail.** `tools/test_app.sh --filter SettingsPresentationTests`.
 
-- [ ] **Step 3: Implement in Core,** then in `SettingsScreen`:
+- [x] **Step 3: Implement in Core,** then in `SettingsScreen`:
   - Training intensity's explanation is `AdvisorText.trainingIntensityHelp`.
   - Lineup stability: `step: 0.05`, `low: "Off"`, `high: "Full"`, `readout: AppSettings.stabilityText`, explanation `AdvisorText.lineupStabilityHelp`. The setting is not rounded when read; only a move of the slider changes it.
   - Condition floor's explanation is `AdvisorText.conditionFloorHelp`.
 
-- [ ] **Step 4: Build and test.** `cd LineupApp && swift build`; `tools/test_app.sh`. Expected: clean; all pass.
+- [x] **Step 4: Build and test.** `cd LineupApp && swift build`; `tools/test_app.sh`. Expected: clean; all pass.
 
-- [ ] **Step 5: Pictures.** Draw them; look at `settings-light.png`, `settings-narrow-light.png` and `settings-tall-light.png`: the three intensity choices fit their row, each explanation wraps inside the reading width, and stability has its figure.
+- [x] **Step 5: Pictures.** Draw them; look at `settings-light.png`, `settings-narrow-light.png` and `settings-tall-light.png`: the three intensity choices fit their row, each explanation wraps inside the reading width, and stability has its figure.
 
-- [ ] **Step 6: Commit.**
+- [x] **Step 6: Commit.**
 
 ---
 
@@ -407,10 +407,32 @@ extension AdvisorText {
 **Files:**
 - Modify: `docs/notes/proposed-changes-from-research.md`, `docs/notes/app.md`, `docs/notes/history.md`, `CLAUDE.md`, this plan (its closing sections)
 
-- [ ] **Step 1: Add the proposal** after P21 in `docs/notes/proposed-changes-from-research.md`, as **P22. Condition recovery measured from the imports**: what the spec's section 7.2 says, that the lab cannot measure it (it plays matches only), that each `FitnessReading` holds the day, the condition and the matches since, that the rate depends on condition so whether the readings can fit it is not checked, and that Training intensity could then go. Not built, not decided.
-- [ ] **Step 2: `docs/notes/app.md`.** Rewrite "The top row and the More menu" as "The top row: areas and tabs" (the table of the spec's section 5, how the tab is worked out, what an area remembers, the count); correct each screen's section where it describes a title row; add the Settings wording to its section; add "Pictures checked" for this change, naming those of Tasks 2, 4 and 6 and what was not checked in the running app.
-- [ ] **Step 3: `docs/notes/history.md`.** One entry: what the owner asked, the three directions and his choice, what he said at Task 3, the Settings check's table and his three choices, the calls that are his to change (the spec's section 5 list and 7.1's band call).
-- [ ] **Step 4: `CLAUDE.md`.** Add the design and plan to the list in the order built; change 'the top row and the "More" menu' in the pointer to `docs/notes/app.md`; correct the two test counts from the runs below.
-- [ ] **Step 5: The full runs.** `cd LineupEngine && swift test`; `tools/test_app.sh`; `cd LineupApp && swift test` in the background (eight to twelve minutes); the scroll check. Expected: all pass, exit 0, no warnings.
-- [ ] **Step 6: Close this plan** with two sections, "Decisions that changed during the build" and "Limits and small faults left", as the earlier plans do.
-- [ ] **Step 7: Commit.** Then ask the owner, in a selectable question, whether to install (`tools/build_app.sh`, which replaces the real app) and whether to push; before a push look at every unpushed commit, then move `main` forward as `CLAUDE.md` says.
+- [x] **Step 1: Add the proposal** after P21 in `docs/notes/proposed-changes-from-research.md`, as **P22. Condition recovery measured from the imports**: what the spec's section 7.2 says, that the lab cannot measure it (it plays matches only), that each `FitnessReading` holds the day, the condition and the matches since, that the rate depends on condition so whether the readings can fit it is not checked, and that Training intensity could then go. Not built, not decided.
+- [x] **Step 2: `docs/notes/app.md`.** Rewrite "The top row and the More menu" as "The top row: areas and tabs" (the table of the spec's section 5, how the tab is worked out, what an area remembers, the count); correct each screen's section where it describes a title row; add the Settings wording to its section; add "Pictures checked" for this change, naming those of Tasks 2, 4 and 6 and what was not checked in the running app.
+- [x] **Step 3: `docs/notes/history.md`.** One entry: what the owner asked, the three directions and his choice, what he said at Task 3, the Settings check's table and his three choices, the calls that are his to change (the spec's section 5 list and 7.1's band call).
+- [x] **Step 4: `CLAUDE.md`.** Add the design and plan to the list in the order built; change 'the top row and the "More" menu' in the pointer to `docs/notes/app.md`; correct the two test counts from the runs below.
+- [x] **Step 5: The full runs.** `cd LineupEngine && swift test`; `tools/test_app.sh`; `cd LineupApp && swift test` in the background (eight to twelve minutes); the scroll check. Expected: all pass, exit 0, no warnings.
+- [x] **Step 6: Close this plan** with two sections, "Decisions that changed during the build" and "Limits and small faults left", as the earlier plans do.
+- [x] **Step 7: Commit.** Then ask the owner, in a selectable question, whether to install (`tools/build_app.sh`, which replaces the real app) and whether to push; before a push look at every unpushed commit, then move `main` forward as `CLAUDE.md` says.
+
+---
+
+## Decisions that changed during the build
+
+- **The proposal is P25, not P22.** P22 to P24 were taken by the reading of Studies 41 to 43.
+- **`AdviceGate` lost its `screen` parameter** (Task 4). It wrote the title and nothing else with it; nine call sites changed.
+- **Mentoring's squad menu sits at the start of its row.** It was at the far end of the title's row; alone on a row, a control at the far end read as stranded in the picture.
+- **The tabs row needed no change after the owner's look** (Task 3): he chose it as drawn, at 28 points.
+- **One more test changed than the plan named:** `FixtureWordsTests.eachImportanceAndIntensityHasItsName` pinned "Low", "Medium", "High".
+- **Tests added beyond the plan's:** that a Training tab chosen on the screen is remembered by its area, that the sample's count is on the Transfers pill, and that the floor's sentence gives the counts its parameter's source gives.
+- **The README's list of screens was rewritten** by area; the plan did not name the README.
+
+## Limits and small faults left
+
+- **At the smallest window (760 points) Transfers' four tabs take two lines,** "Offers" on the second. The owner saw it and kept the size.
+- **Which condition bands to read for Training intensity is a guess** (Good and Excellent), and the setting's figures are still carried over from FM26. P25 would replace them with a rate measured from the imports.
+- **What an area remembers is lost when the app closes,** and the app always opens on Players.
+- **`Screen.title` for the Squad screen is still "Squad"** while its tab reads "Players"; `Screen.destinationTitle` is what a button uses. Nothing else shows `Screen.squad.title` to the owner.
+- **Not checked in the running app:** the pills and tabs under the pointer and the keyboard, VoiceOver's reading of the labels, and the stability slider snapping to its steps when dragged. The pictures checked are listed in `docs/notes/app.md`.
+- **The long explanations above some screens' content are as they were.**
+

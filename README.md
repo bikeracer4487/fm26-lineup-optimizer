@@ -27,24 +27,34 @@ A SwiftUI app for one save on one Mac. It was built for its author's own use and
 
 ## Screens
 
-Eight on the top row:
+The top row has four areas, each with its screens as tabs, and Settings.
 
-- **Squad:** paste the first team, the under-21s and the under-18s, and see who was read and any warnings.
+Match day:
+
+- **Match Selection:** the planned eleven for each fixture, with reasons. You can choose a player for a slot or rule one out, and confirm the lineup you played.
 - **Fixtures:** the matches to plan, each with its opponent, date, importance, competition and venue, and the matches already played.
 - **League:** the league table, pasted from FMRTE, and what the club is playing for.
-- **Match Selection:** the planned eleven for each fixture, with reasons. You can choose a player for a slot or rule one out, and confirm the lineup you played.
-- **Training:** who is worth retraining to which position, and mentoring groups.
+- **Rest:** who needs a rest, and how each player's jadedness is moving.
+
+Squad:
+
+- **Players:** paste the first team, the under-21s and the under-18s, and see who was read and any warnings.
+- **Tactics:** your formations, with each slot's role in and out of possession.
+- **Elevens:** the first and second elevens for a tactic.
+- **Depth:** the cover at each slot.
+
+Training:
+
+- **Retraining:** who is worth retraining to which position.
+- **Mentoring:** mentoring groups.
+- **Individual:** which focus and roles to set for each player.
+
+Transfers:
+
+- **Scouting:** players pasted from FMRTE's search grid, judged against what the squad needs.
 - **Player Removal:** who to move on, and why.
 - **Contracts:** who is worth renewing, and a wage range for each.
-- **Scouting:** players pasted from FMRTE's search grid, judged against what the squad needs.
-
-Five more under "More":
-
-- **Tactics:** your formations, with each slot's role in and out of possession.
-- **Elevens:** the first and second elevens for a tactic, and the depth at each slot.
-- **Rest:** who needs a rest, and how each player's jadedness is moving.
 - **Offers:** offers received for your players, with advice on each.
-- **Settings.**
 
 ## Requirements
 
