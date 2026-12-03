@@ -22,6 +22,14 @@ import Testing
         #expect(Set(try c.role(named: "No-Nonsense Goalkeeper", phase: .inPossession, at: .goalkeeper).key) == Set(plain.key))
     }
 
+    @Test func theDeepLyingPlaymakersAttributesAreAsTheTrainingScreenMarksThem() throws {
+        // The owner's screenshot of 3 December 2026, the role set with no focus: seven key, nine preferable, no Agility.
+        let playmaker = try RoleCatalog.fm27().role(named: "Deep-Lying Playmaker", phase: .inPossession, at: .defensiveMidfielder)
+        #expect(playmaker.key == [.firstTouch, .passing, .technique, .composure, .decisions, .teamwork, .vision])
+        #expect(playmaker.preferable == [.marking, .tackling, .anticipation, .concentration, .offTheBall, .positioning,
+                                         .workRate, .balance, .stamina])
+    }
+
     @Test func rolesAtAPositionAreSortedByName() throws {
         let c = try RoleCatalog.fm27()
         let names = c.roles(phase: .outOfPossession, at: .defenderCentral).map(\.name)

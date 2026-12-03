@@ -56,9 +56,13 @@ import Testing
         let wingBack = try roles.role(named: "Wing-Back", phase: .inPossession, at: .wingBackLeft)
         #expect(catalog.marked(for: wingBack) == wingBack.key + wingBack.preferable)
 
+        // The catalogue was brought into line with the screen on 3 December 2026, so no outfield role differs.
         let playmaker = try roles.role(named: "Deep-Lying Playmaker", phase: .inPossession, at: .defensiveMidfielder)
-        #expect(playmaker.preferable.contains(.agility))
-        #expect(catalog.marked(for: playmaker) == (playmaker.key + playmaker.preferable).filter { $0 != .agility })
+        #expect(catalog.marked(for: playmaker) == playmaker.key + playmaker.preferable)
+        #expect(!catalog.marked(for: playmaker).contains(.agility))
+
+        let keeper = try roles.role(named: "Ball-Playing Goalkeeper", phase: .inPossession, at: .goalkeeper)
+        #expect(catalog.marked(for: keeper) != keeper.key + keeper.preferable)
     }
 
     @Test func theThreeGoalkeeperRolesAreMarkedAlikeInPossession() throws {

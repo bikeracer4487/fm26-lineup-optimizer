@@ -7,7 +7,7 @@ Written for the owner's plan to have the Training screen suggest an individual t
 - **Each player has four individual settings:** a focus (one at a time), an intensity, an In Possession role and an Out of Possession role.
 - **The training screen marks three sets of attributes on the player's panel:** the In Possession role's key attributes in green, its preferable attributes in blue, and the focus's attributes in orange.
 - **All 28 focus lists are now read from the game.** Of the 19 lists known before, 16 were right; Defensive Positioning, Final Third and Passing differ from the older lists.
-- **37 of the 40 In Possession roles match the roles file.** The three that differ are Deep-Lying Playmaker (no Agility) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper though the tactics screen gives Ball-Playing Goalkeeper Kicking in place of Concentration.
+- **37 of the 40 In Possession roles matched the roles file as it was.** The three that differed are Deep-Lying Playmaker (no Agility in the game; a screenshot of 3 December 2026 confirmed it and the file now agrees) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper though the tactics screen gives Ball-Playing Goalkeeper Kicking in place of Concentration.
 - **The Out of Possession role changes nothing on the panel.** Whatever is chosen, the marked attributes stay those of the In Possession role and the focus.
 - **"Playing position" trains the role the tactic gives the player** (the owner's confirmation). For a right back whose tactic role is Full-Back it marked exactly Full-Back's attributes.
 - **A focus moves growth, it does not add to it** (a forum tester's 409 player-seasons). With no focus, growth drifts to Decisions, Positioning, Marking and Off The Ball, which the app's rating gives little or nothing.
@@ -105,7 +105,7 @@ The roles offered at each position, as the owner read them:\[9\]
 
 - **A role with the same name at two positions has the same attributes** (the owner checked, for example, Wing-Back at D and at WB).
 - **The lists agree with `docs/Research/fm27_roles.json` for 37 of the 40 roles,** key and preferable alike. That file was transcribed by three community tools, so the owner's reading is a fourth and independent check.
-- **Deep-Lying Playmaker has no Agility** among its preferable attributes in the game. The file lists it; one of the file's three sources already left it out.
+- **Deep-Lying Playmaker has no Agility** among its preferable attributes in the game. The file listed it; one of the file's three sources already left it out. Confirmed by a screenshot and taken out of the file on 3 December 2026 (below).
 - **Ball-Playing Goalkeeper and No-Nonsense Goalkeeper are shown exactly as Goalkeeper** on the training screen: key Aerial Reach, Command Of Area, Communication, Handling, Reflexes, Concentration, Positioning, Agility; preferable Kicking, One On Ones, Throwing, Anticipation, Decisions. The file gives Ball-Playing Goalkeeper Kicking as key and Eccentricity, Passing and Composure as preferable, and gives No-Nonsense Goalkeeper no Kicking or Throwing. Either the file is wrong or the training screen does not tell a goalkeeper's roles apart; the role's panel on the tactics screen would settle it.
 - **Inside Wing-Back at D (R) and D (L):** the file offers it there; the owner's list for that position did not have it. Unsettled.
 - **Wide Forward's preferable attributes were not read out.** Its key attributes match the file.
@@ -141,6 +141,16 @@ The screenshots also show:
 - **"Playing position" cannot be relied on for an outfield player** (the owner's account): the game may not count him at the position meant, so the role it trains is not sure. The app names a role for every outfield player and keeps "Playing position" for goalkeepers.
 - **The game tells the manager when a focus has stopped paying.** The owner's screenshot of 2 December 2026: under "End Individual Training", a member of staff writes of a 16-year-old centre back, "I would recommend ending [his] individual resistance training as I believe it's unlikely to lead to any further improvement in his strength and jumping", with a button "Stop Individual Training". So the advice comes from the staff, names the focus and its attributes, and can come for a player as young as 16: a focus can run out long before a player stops growing.
 - **The tactics screen gives each role a "Role Ability"** in stars for the player, a short description, traits such as "Careful" and "Holds Position", and player instructions.
+
+### Deep-Lying Playmaker, checked again (3 December 2026)
+
+The owner sent a screenshot of the training screen for an outfield player with the In Possession role set to Deep-Lying Playmaker and the focus on None, so nothing is marked in orange.
+
+- **Key (green), seven:** First Touch, Passing, Technique, Composure, Decisions, Teamwork, Vision.
+- **Preferable (blue), nine:** Marking, Tackling, Anticipation, Concentration, Off The Ball, Positioning, Work Rate, Balance, Stamina.
+- **Agility is not marked.** Two of the roles file's three sources listed it as preferable and one (FM27Manager) left it out; the game agrees with the one. It was taken out of `fm27_roles.json` the same day.
+- **The Out of Possession role was Covering Centre-Back and marked nothing,** as before.
+- **Not seen:** the role's panel on the tactics screen, which in the goalkeepers' case listed key attributes only.
 
 ## 4. What a focus does, measured
 

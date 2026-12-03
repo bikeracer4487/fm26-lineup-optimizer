@@ -150,12 +150,6 @@
  ],
  "trainingScreenRoles": [
   {
-   "name": "Deep-Lying Playmaker",
-   "phase": "ip",
-   "key": ["First Touch", "Passing", "Technique", "Composure", "Decisions", "Teamwork", "Vision"],
-   "preferable": ["Marking", "Tackling", "Anticipation", "Concentration", "Off The Ball", "Positioning", "Work Rate", "Balance", "Stamina"]
-  },
-  {
    "name": "Ball-Playing Goalkeeper",
    "phase": "ip",
    "key": ["Aerial Reach", "Command Of Area", "Communication", "Handling", "Reflexes", "Concentration", "Positioning", "Agility"],

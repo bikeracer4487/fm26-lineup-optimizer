@@ -7,7 +7,7 @@
       "https://github.com/StrawzyCode/FM27Manager (engine.js ROLE_DATA, commit of 12 Nov 2026)",
       "https://github.com/Dixnnn/FM27-System-and-Tactic-Designer (data/roles.json, commit of 10 Nov 2026; credits FM-Player-Analyzer)"
     ],
-    "agreement": "79 roles (40 IP, 39 OOP) identical in all three sources; one attribute difference (IP Deep-Lying Playmaker, Agility).",
+    "agreement": "79 roles (40 IP, 39 OOP) identical in all three sources; one attribute difference (IP Deep-Lying Playmaker, Agility), settled against the game on 3 December 2026: see the role's note.",
     "attribute_tiers": "key = attributes FM27 highlights as key for the role; preferable = second tier (FM calls these 'preferable'; some tools say 'preferred' or 'important').",
     "duties": "None. FM27, like FM26, has one IP role and one OOP role per player and no duties.",
     "position_codes": [
@@ -778,13 +778,12 @@
         "Off The Ball",
         "Positioning",
         "Work Rate",
-        "Agility",
         "Balance",
         "Stamina"
       ],
       "id": "IP:Deep-Lying Playmaker",
       "notes": [
-        "Sources disagree on Agility: listed as preferable in FM-Player-Analyzer and FM27-System-and-Tactic-Designer, absent in FM27Manager."
+        "Sources disagreed on Agility: listed as preferable in FM-Player-Analyzer and FM27-System-and-Tactic-Designer, absent in FM27Manager. The owner's screenshot of the game's training screen (3 December 2026) marks these nine as preferable and not Agility; it was removed here."
       ]
     },
     {
