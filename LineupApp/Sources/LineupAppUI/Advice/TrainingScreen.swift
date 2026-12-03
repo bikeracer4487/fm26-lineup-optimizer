@@ -32,7 +32,10 @@ public struct TrainingScreen: View {
     public var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                headingRow
+                switch navigation.trainingView {
+                case .retraining, .individual: EmptyView()
+                case .mentoring: squadMenu
+                }
                 switch navigation.trainingView {
                 case .retraining: RetrainingTab(model: model)
                 case .mentoring: MentoringTab(model: model, navigation: navigation)
@@ -44,22 +47,7 @@ public struct TrainingScreen: View {
         }
     }
 
-    /// "Training", the tabs, and on Mentoring the squad menu, pushed to the end of the row or under the rest when narrow.
-    private var headingRow: some View {
-        WrappingRow(alignment: .center, spacing: Theme.Spacing.m) {
-            BoardHeading(Screen.training.title, size: Theme.TypeSize.title)
-                .padding(.trailing, Theme.Spacing.m)
-            BoardTabs(choices: TrainingView.allCases.map { ($0, $0.title) }, selection: $navigation.trainingView)
-        } trailing: {
-            switch navigation.trainingView {
-            case .retraining, .individual: EmptyView()
-            case .mentoring: squadMenu
-            }
-        }
-        // The menu ends where the tab's parts end.
-        .frame(maxWidth: Theme.Training.columnMaximumWidth, alignment: .leading)
-    }
-
+    /// The squad the Mentoring tab shows. The screen's three tabs are the Training area's, above (`AreaTabsRow`).
     private var squadMenu: some View {
         let imported = model.importedSquads
         return Picker(MentoringPresentation.squadMenuLabel, selection: Binding(
@@ -83,7 +71,7 @@ private struct RetrainingTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Training.partGap) {
-            AdviceGate(screen: .training, state: model.adviceState, importLine: model.adviceImportLine) { _ in
+            AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) { _ in
                 Text(TrainingPresentation.explanation)
                     .font(Theme.Typeface.text(Theme.TypeSize.body))
                     .foregroundStyle(Theme.Colour.mutedInk)

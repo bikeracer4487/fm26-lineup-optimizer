@@ -61,10 +61,7 @@ public struct OffersScreen: View {
         ScrollView(.vertical) {
             // A plain stack, so its length is exact: a lazy stack estimates it (see `ScrollCheck`).
             VStack(alignment: .leading, spacing: Theme.Offers.partGap) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    BoardHeading(Screen.offers.title, size: Theme.TypeSize.title)
-                    MutedLines(lines: [sheet.intro])
-                }
+                MutedLines(lines: [sheet.intro])
                 if let nobody = sheet.nobodyMarked {
                     EmptyState(nobody, action: MatchPresentation.goTo(.removal)) { showScreen(.removal) }
                 } else {

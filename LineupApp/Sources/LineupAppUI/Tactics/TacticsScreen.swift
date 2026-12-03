@@ -51,7 +51,6 @@ public struct TacticsScreen: View {
     private var page: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             if model.tactics.isEmpty {
-                BoardHeading(Screen.tactics.title, size: Theme.TypeSize.title)
                 EmptyState("No tactics yet. Start from a 4-2-3-1 and change it to yours.",
                            action: "New tactic", perform: addTactic)
                 Spacer(minLength: 0)
@@ -70,8 +69,6 @@ public struct TacticsScreen: View {
     /// them. A menu rather than a column, so the two pitches have the window's width.
     private var list: some View {
         WrappingRow(alignment: .center) {
-            BoardHeading(Screen.tactics.title, size: Theme.TypeSize.title)
-                .padding(.trailing, Theme.Spacing.m)
             Picker("Tactic", selection: Binding(get: { shown?.id }, set: { chosen = $0 })) {
                 ForEach(model.tactics) { stored in
                     Text(model.menuTitle(of: stored.id))

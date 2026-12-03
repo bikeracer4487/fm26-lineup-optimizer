@@ -32,13 +32,12 @@ public struct FixturesScreen: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            HStack(alignment: .center, spacing: Theme.Spacing.l) {
-                BoardHeading(Screen.fixtures.title, size: Theme.TypeSize.title)
-                if !model.fixtures.isEmpty && navigation.fixtureEditing == nil {
-                    Button("Add fixture", action: add)
-                        .buttonStyle(.primary)
-                }
-                if !model.fixtures.isEmpty {
+            if !model.fixtures.isEmpty {
+                HStack(alignment: .center, spacing: Theme.Spacing.l) {
+                    if navigation.fixtureEditing == nil {
+                        Button("Add fixture", action: add)
+                            .buttonStyle(.primary)
+                    }
                     Spacer(minLength: 0)
                     situationMenu
                 }

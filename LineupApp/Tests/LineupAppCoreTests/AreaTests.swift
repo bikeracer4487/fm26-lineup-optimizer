@@ -102,6 +102,13 @@ import Testing
         #expect(AppModel.accessibilityLabel(Area.squad, count: 3) == "Squad")
     }
 
+    /// Depth is a tab of its own, so the Elevens tab's switch is between the two elevens only.
+    @Test func theElevensSwitchOffersTheTwoElevens() {
+        #expect(ElevensView.elevens == [.first, .second])
+        #expect(ElevensView.elevens.map(\.title) == ["First XI", "Second XI"])
+        #expect(ElevensView.elevens.allSatisfy { AreaTab.shown(screen: .elevens, elevensView: $0, trainingView: .retraining) == .elevens })
+    }
+
     @Test func aButtonToTheSquadScreenNamesItsTab() {
         #expect(Screen.squad.destinationTitle == "Players")
         #expect(Screen.allCases.filter { $0.destinationTitle != $0.title } == [.squad])

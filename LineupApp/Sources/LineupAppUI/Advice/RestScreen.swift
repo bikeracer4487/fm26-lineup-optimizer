@@ -14,7 +14,7 @@ public struct RestScreen: View {
     }
 
     public var body: some View {
-        AdviceGate(screen: .rest, state: model.adviceState, importLine: model.adviceImportLine) { report in
+        AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) { report in
             RestList(rows: model.restRows(report), header: model.restTrendHeader(report),
                      gameMessages: model.restGameMessages) { measuringAgain = true }
         }

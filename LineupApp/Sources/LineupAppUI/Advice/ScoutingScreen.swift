@@ -35,7 +35,7 @@ public struct ScoutingScreen: View {
 
     public var body: some View {
         ScrollView(.vertical) {
-            AdviceGate(screen: .scouting, state: model.adviceState, importLine: model.adviceImportLine) {
+            AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) {
                 controls
             } content: { _ in
                 Group {

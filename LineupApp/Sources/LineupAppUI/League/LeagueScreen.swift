@@ -18,11 +18,8 @@ public struct LeagueScreen: View {
         let content = model.leagueScreen
         return ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                HStack(alignment: .center, spacing: Theme.Spacing.l) {
-                    BoardHeading(Screen.league.title, size: Theme.TypeSize.title)
-                    Button(AppModel.pasteTableTitle) { model.pasteLeagueTable() }
-                        .buttonStyle(.primary)
-                }
+                Button(AppModel.pasteTableTitle) { model.pasteLeagueTable() }
+                    .buttonStyle(.primary)
                 format(content)
                 if let line = content.pastedLine {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.l) {

@@ -20,9 +20,13 @@ public enum ElevensState: Equatable, Sendable {
     case ready(ElevensReport, DepthReport)
 }
 
-/// The Elevens screen's three views of one tactic.
+/// The Elevens screen's three views of one tactic. Depth is a tab of its own under the Squad area; the two elevens
+/// share the Elevens tab, which switches between them.
 public enum ElevensView: CaseIterable, Hashable, Sendable {
     case first, second, depth
+
+    /// The choices of the Elevens tab's own switch.
+    public static let elevens: [ElevensView] = [.first, .second]
 
     public var title: String {
         switch self {

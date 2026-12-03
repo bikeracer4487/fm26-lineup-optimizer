@@ -12,7 +12,7 @@ struct IndividualTrainingTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Training.partGap) {
-            AdviceGate(screen: .training, state: model.adviceState, importLine: model.adviceImportLine) { _ in
+            AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) { _ in
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     ForEach(Array(IndividualTrainingPresentation.explanation.enumerated()), id: \.offset) { line in
                         Text(line.element)

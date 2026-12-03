@@ -33,13 +33,13 @@ public struct ContractsScreen: View {
         // Worked out on every read, so read once a pass and handed down.
         switch model.contractsSheet {
         case .notReady(let state):
-            AdviceGate(screen: .contracts, state: state, importLine: model.adviceImportLine) { _ in EmptyView() }
+            AdviceGate(state: state, importLine: model.adviceImportLine) { _ in EmptyView() }
         case .failed(let problems):
-            AdviceGate(screen: .contracts, state: model.adviceState, importLine: model.adviceImportLine) { _ in
+            AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) { _ in
                 ContractsFailed(problems: problems)
             }
         case .ready(let sheet):
-            AdviceGate(screen: .contracts, state: model.adviceState, importLine: model.adviceImportLine) { _ in
+            AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) { _ in
                 ContractsBody(sheet: sheet, model: model, navigation: navigation)
             }
         }

@@ -7,16 +7,14 @@ import SwiftUI
 /// ready, the screen's own controls come first, and one muted line under them says which day's import the advice rests
 /// on. The screen's name is the tab's, above (`AreaTabsRow`); nothing here writes it.
 struct AdviceGate<Header: View, Content: View>: View {
-    let screen: Screen
     let state: AdviceState
     /// The model's line naming the import day; nil while the advice is not ready.
     let importLine: String?
     @ViewBuilder let header: () -> Header
     @ViewBuilder let content: (AdvisorsReport) -> Content
 
-    init(screen: Screen, state: AdviceState, importLine: String?,
+    init(state: AdviceState, importLine: String?,
          @ViewBuilder header: @escaping () -> Header, @ViewBuilder content: @escaping (AdvisorsReport) -> Content) {
-        self.screen = screen
         self.state = state
         self.importLine = importLine
         self.header = header
@@ -44,9 +42,9 @@ struct AdviceGate<Header: View, Content: View>: View {
 }
 
 extension AdviceGate where Header == EmptyView {
-    init(screen: Screen, state: AdviceState, importLine: String?,
+    init(state: AdviceState, importLine: String?,
          @ViewBuilder content: @escaping (AdvisorsReport) -> Content) {
-        self.init(screen: screen, state: state, importLine: importLine,
+        self.init(state: state, importLine: importLine,
                   header: { EmptyView() }, content: content)
     }
 }

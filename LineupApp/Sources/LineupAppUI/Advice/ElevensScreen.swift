@@ -38,7 +38,7 @@ public struct ElevensScreen: View {
     }
 
     private var page: some View {
-        AdviceGate(screen: .elevens, state: model.adviceState, importLine: model.adviceImportLine) {
+        AdviceGate(state: model.adviceState, importLine: model.adviceImportLine) {
             controls
         } content: { _ in
             if let unsaved = model.elevensUnsavedLine(navigation.elevensTacticID) {
@@ -50,7 +50,8 @@ public struct ElevensScreen: View {
         }
     }
 
-    /// The tactic menu, the primary marked as the Tactics screen marks it, and the three views as tabs. A line under
+    /// The tactic menu, the primary marked as the Tactics screen marks it, and on the Elevens tab the switch between
+    /// the two elevens; Depth is a tab of its own, above. A line under
     /// them says when the tactic shown has unsaved changes, since the elevens are for its saved version.
     private var controls: some View {
         HStack(alignment: .center, spacing: Theme.Spacing.l) {
@@ -64,7 +65,9 @@ public struct ElevensScreen: View {
             }
             .font(Theme.Typeface.text())
             .fixedSize()
-            BoardTabs(choices: ElevensView.allCases.map { ($0, $0.title) }, selection: $navigation.elevensView)
+            if navigation.tab == .elevens {
+                BoardTabs(choices: ElevensView.elevens.map { ($0, $0.title) }, selection: $navigation.elevensView)
+            }
         }
     }
 }

@@ -20,7 +20,6 @@ public struct SquadScreen: View {
         if model.players.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 ImportPanel(model: model)
-                BoardHeading(Screen.squad.title, size: Theme.TypeSize.title)
                 EmptyState("No squad yet. Copy your first team in FMRTE, then import it here.")
                 Spacer(minLength: 0)
             }
@@ -95,11 +94,9 @@ public struct SquadScreen: View {
         }
     }
 
-    /// The title, the squads to show, and the search.
+    /// The squads to show, and the search.
     private var titleRow: some View {
         WrappingRow(alignment: .center, spacing: Theme.Spacing.m) {
-            BoardHeading(Screen.squad.title, size: Theme.TypeSize.title)
-                .padding(.trailing, Theme.Spacing.m)
             BoardTabs(choices: [(Squad?.none, "All squads")] + Squad.allCases.map { (Squad?.some($0), $0.displayName) },
                       selection: $navigation.squadShown)
         } trailing: {
