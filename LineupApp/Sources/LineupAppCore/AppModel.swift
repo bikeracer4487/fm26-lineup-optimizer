@@ -49,6 +49,8 @@ public struct AppEnvironment: Sendable {
     public var clipboard: @Sendable () -> String?
     /// The contents of FMRTE's settings file at the path, or at its usual place when the path is nil.
     public var fmrteConfig: @Sendable (_ path: String?) throws -> Data
+    /// FMRTE's window, which the refresh drives; `NoFMRTE` until the live one is given.
+    public var fmrte: any FMRTEWindow
     /// Seconds on a clock that only moves forward, whatever the Mac's date and time are set to, for timing one action
     /// against the one before.
     public var now: @Sendable () -> TimeInterval
@@ -57,9 +59,10 @@ public struct AppEnvironment: Sendable {
         today: @escaping @Sendable () -> Day,
         clipboard: @escaping @Sendable () -> String?,
         fmrteConfig: @escaping @Sendable (_ path: String?) throws -> Data,
+        fmrte: any FMRTEWindow = NoFMRTE(),
         now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
-        self.today = today; self.clipboard = clipboard; self.fmrteConfig = fmrteConfig; self.now = now
+        self.today = today; self.clipboard = clipboard; self.fmrteConfig = fmrteConfig; self.fmrte = fmrte; self.now = now
     }
 }
 
@@ -74,6 +77,13 @@ public struct AppEnvironment: Sendable {
     public internal(set) var settings: AppSettings
     public internal(set) var notices: [Notice]
     public internal(set) var lastImport: ImportOutcome?
+    /// The part a Refresh from FMRTE is fetching; nil when no run is going. Set before the run's first wait, so the
+    /// buttons it disables are disabled at once.
+    public internal(set) var refreshProgress: RefreshProgress? = nil
+    /// What the last refresh brought in and what it did not; nil until one has run, and after a paste or "Dismiss".
+    public internal(set) var lastRefresh: RefreshReport? = nil
+    /// Counts the refreshes started, so a run's progress is shown only while that run is going.
+    @ObservationIgnored var refreshRun = 0
     /// The plan for the saved fixtures, worked out again by every action that changes what it depends on.
     public internal(set) var planState: PlanState
     /// Whether Fixtures and Match Selection show the matches from before the days the advice reads (`isEarlier`) as

@@ -20,6 +20,7 @@ public struct LeagueScreen: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 Button(AppModel.pasteTableTitle) { model.pasteLeagueTable() }
                     .buttonStyle(.primary)
+                    .disabled(model.isRefreshing)
                 format(content)
                 if let line = content.pastedLine {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.l) {

@@ -10,3 +10,6 @@ build/
 # Claude Code settings for this Mac only
 .claude/settings.local.json
 tools/lab_scoring/.build/
+
+# The certificate the build script signs with (it names the owner)
+tools/signing-identity

@@ -15,12 +15,31 @@
 //                                              changed (a lazy stack estimating its length, which is how the
 //                                              app came to freeze while scrolling), and 3 when a position did
 //                                              not settle in 20 seconds.
+//   LineupApp --fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>]
+//                                              runs Refresh from FMRTE against the real FMRTE, which must be
+//                                              open with the game loaded and its window on screen, and needs
+//                                              the Accessibility permission for the terminal it runs from. It
+//                                              prints, for each part, how many rows it copied or why it copied
+//                                              none, whether the clipboard was put back, which tab and section
+//                                              FMRTE showed before and after, and how long it took.
+//                                              Without --league-tab it searches the open tabs for the league;
+//                                              without --opponent it fetches no opponent. It reads FMRTE's
+//                                              settings file, to tell the league's table from a cup's in the
+//                                              search, imports nothing, opens no window, reads none of the
+//                                              app's files and prints no row. It exits 0 when it ran and 1
+//                                              when it was stopped or FMRTE's settings file could not be read.
 //   LineupApp --pictures <directory>           draws every screen, light and dark, to PNG files in
 //                                              <directory>, then exits (0 on success, 1 on a problem).
 //                                              Without --sample-data it draws an empty model; with it,
 //                                              the sample model, and the Squad screen empty, after a
 //                                              failed import and after a good one as well ("squad-empty-…",
-//                                              "squad-failed-…", "squad-imported-…"), and the Tactics screen
+//                                              "squad-failed-…", "squad-imported-…"); while a Refresh from
+//                                              FMRTE fetches the U21s ("squad-refreshing-…"), after one in
+//                                              which the U18s and the opponent were not fetched
+//                                              ("squad-refreshed-…", and in the narrow window
+//                                              "squad-refreshed-narrow-…"), and after one stopped for want of
+//                                              the Accessibility permission ("squad-no-permission-…"),
+//                                              each run on a scripted FMRTE; and the Tactics screen
 //                                              empty and with a tactic that has a problem ("tactics-empty-…",
 //                                              "tactics-problem-…"). The Tactics editor is drawn with a slot
 //                                              selected, and "tactics-…" with an unsaved change. The Fixtures
@@ -309,6 +328,7 @@ func fail(_ message: String) -> Never {
 /// Which state of the sample data to start from.
 enum SampleState {
     case plain, failedImport, afterImport, tacticProblem, unsavedTacticChange, pastFixtures
+    case duringRefresh, afterRefreshWithFailures, withoutAccessibility
     case afterConfirmingFirst, midSeason, earlierSeason, summer, bans, bansNotForTheFirst, choices, missedFixture, missedEleven, missedElevenWhileStopped, twoMatchesOnOneDay
     case jadedPlayers, nobodyNeedingRest, beforeRetraining, retrainingUnderWay, retrainingBehind, nothingToRetrain, loanee
     case individualTrainingSet
@@ -329,6 +349,9 @@ enum SampleState {
         case .plain: return try SampleData.model(repositoryRoot: url)
         case .failedImport: return try SampleData.modelWithFailedImport(repositoryRoot: url)
         case .afterImport: return try SampleData.modelAfterImport(repositoryRoot: url)
+        case .duringRefresh: return try SampleData.modelDuringRefresh(repositoryRoot: url)
+        case .afterRefreshWithFailures: return try SampleData.modelAfterRefreshWithFailures(repositoryRoot: url)
+        case .withoutAccessibility: return try SampleData.modelWithoutAccessibility(repositoryRoot: url)
         case .tacticProblem: return try SampleData.modelWithTacticProblem(repositoryRoot: url)
         case .unsavedTacticChange: return try SampleData.modelWithUnsavedTacticChange(repositoryRoot: url)
         case .pastFixtures: return try SampleData.modelWithPastFixtures(repositoryRoot: url)
@@ -1012,6 +1035,15 @@ let narrowWindow = CGSize(width: 800, height: 700)
                                      variant: "failed", screens: [.squad])
             try ScreenPictures.write(model: sampleModel(root, .afterImport), to: directory, size: size,
                                      variant: "imported", screens: [.squad])
+            // Refresh from FMRTE: under way, after a run with two parts not fetched, and stopped for want of the
+            // Accessibility permission.
+            for (variant, state) in [("refreshing", SampleState.duringRefresh), ("refreshed", .afterRefreshWithFailures),
+                                     ("no-permission", .withoutAccessibility)] {
+                try ScreenPictures.write(model: sampleModel(root, state), to: directory, size: size, variant: variant,
+                                         screens: [.squad])
+            }
+            try ScreenPictures.write(model: sampleModel(root, .afterRefreshWithFailures), to: directory,
+                                     size: narrowWindow, variant: "refreshed-narrow", screens: [.squad])
             try drawFixtures(root, to: directory, size: size)
             try drawMatchSelection(root, to: directory, size: size)
             try drawElevens(root, to: directory, size: size)
@@ -1112,11 +1144,79 @@ func loadTypefaces() -> String? {
     BoardText.fontNotice(missing: Theme.Typeface.missingFaces.map(\.rawValue))
 }
 
+/// Runs a refresh against the real FMRTE and prints counts and sentences only, never a row: see the usage at the top.
+/// Returns the process's exit status.
+func runFMRTEDryRun(_ dryRun: FMRTEDryRun) -> Int32 {
+    let opponent: OpponentTarget = dryRun.opponent.map {
+        .fetch(fixture: FixtureID("dry-run"), club: $0, date: LiveEnvironment.today())
+    } ?? .skip(reason: "No --opponent was given, so no opponent was fetched.")
+    let config: Data
+    do {
+        config = try Data(contentsOf: LiveEnvironment.fmrteConfigFile)
+    } catch {
+        print("Stopped: FMRTE's settings file \(LiveEnvironment.fmrteConfigFileForDisplay) could not be read.")
+        return 1
+    }
+    let request = RefreshRequest(club: dryRun.club, leagueTab: dryRun.leagueTab, opponent: opponent,
+                                 leagueTeams: RefreshRequest.leagueTeams(config: config, club: dryRun.club,
+                                                                         parameters: .fm27))
+    let start = ContinuousClock.now
+    @Sendable func seconds() -> String {
+        let elapsed = (ContinuousClock.now - start).components
+        return String(format: "%.1f s", Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+    }
+    let fmrte = LiveFMRTE()
+    /// The tab and section FMRTE shows, by name, to see that the run put them back.
+    func showing() -> String {
+        let tabs = fmrte.tabs()
+        guard let index = fmrte.selectedTab(), tabs.indices.contains(index) else { return "no tab" }
+        let ordinal = tabs[..<index].filter { $0 == tabs[index] }.count + 1
+        return "the tab \"\(tabs[index])\" (\(ordinal == 1 ? "first" : "number \(ordinal)") of that name), "
+            + "on \(fmrte.selectedSection().map { "the section \"\($0)\"" } ?? "no section")"
+    }
+    let before = showing()
+    // The fetcher blocks, which is why the app never runs it on the main actor; here there is no window to keep
+    // responsive, so it runs on the main thread.
+    let fetch = RefreshFetcher.fetch(request, from: fmrte) { part in
+        print("\(seconds()): fetching \(part.name(opponent: dryRun.opponent))")
+    }
+    let took = seconds()
+    print("FMRTE showed \(before) before the run, and \(showing()) after it.")
+    switch fetch {
+    case .stopped(let readiness):
+        print("Stopped: \(RefreshText.stop(for: readiness) ?? "\(readiness)")")
+        print("Took \(took).")
+        return 1
+    case .fetched(let copies):
+        for part in RefreshPart.allCases {
+            let name = part.name(opponent: dryRun.opponent)
+            if let text = copies.texts[part] {
+                let rows = text.split(whereSeparator: \.isNewline)
+                let fields = Set(rows.map { $0.split(separator: "\t", omittingEmptySubsequences: false).count }).sorted()
+                print("\(name): \(rows.count) rows, of \(fields.map(String.init).joined(separator: " or ")) fields")
+            } else if let sentence = copies.failures[part] {
+                print("\(name): \(sentence)")
+            } else {
+                print("\(name): not tried, the first team's line says why")
+            }
+        }
+        if let tab = copies.foundLeagueTab { print("League found on the tab \"\(tab)\".") }
+        print(copies.clipboardLeftAlone
+              ? "Clipboard: left with a copy made during the run, not put back."
+              : "Clipboard: put back as it was.")
+        print("Took \(took).")
+        return 0
+    }
+}
+
 let options: LaunchOptions
 do {
     options = try LaunchOptions.parse(Array(CommandLine.arguments.dropFirst()))
 } catch {
     fail(error.description)
+}
+if let dryRun = options.fmrteDryRun {
+    exit(runFMRTEDryRun(dryRun))
 }
 
 let typefaceNotice = loadTypefaces()

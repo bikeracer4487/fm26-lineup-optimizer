@@ -11,9 +11,9 @@
 #
 # The bundle holds the executable, an Info.plist, the app's icon, and every SwiftPM resource bundle found
 # beside the executable (the engine's role catalogue and rating tables, and the app's two
-# typefaces, among them), copied into Contents/Resources. It is signed ad hoc, for this Mac
-# only. The signed app then draws its empty screens into a temporary directory, which proves
-# it can load the engine's resources and its typefaces from inside the bundle (a picture run
+# typefaces, among them), copied into Contents/Resources. It is signed with the owner's certificate when
+# LINEUP_SIGNING_IDENTITY or tools/signing-identity names one, else ad hoc. The signed app
+# then draws its empty screens into a temporary directory, which proves it can load the engine's resources and its typefaces from inside the bundle (a picture run
 # stops if a typeface is missing); the script fails if it cannot.
 #
 # Open copies are closed once the build has compiled and before either bundle is touched, so a
@@ -122,11 +122,26 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || {
-    echo "Ad hoc signing failed:" >&2
-    codesign --force --deep --sign - "$APP"
-    exit 1
-}
+# Sign with the owner's certificate when one is named, so macOS's Accessibility permission (keyed
+# to the signature) survives a reinstall; an ad hoc signature changes with every build.
+IDENTITY="${LINEUP_SIGNING_IDENTITY:-}"
+if [ -z "$IDENTITY" ] && [ -f "$ROOT/tools/signing-identity" ]; then
+    IDENTITY="$(head -n 1 "$ROOT/tools/signing-identity")"
+fi
+if [ -n "$IDENTITY" ]; then
+    codesign --force --deep --sign "$IDENTITY" "$APP" >/dev/null 2>&1 || {
+        echo "Signing with \"$IDENTITY\" failed:" >&2
+        codesign --force --deep --sign "$IDENTITY" "$APP"
+        exit 1
+    }
+else
+    echo "No signing identity set (LINEUP_SIGNING_IDENTITY or tools/signing-identity), so the app is signed ad hoc: macOS will ask for the Accessibility permission again after this install." >&2
+    codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || {
+        echo "Ad hoc signing failed:" >&2
+        codesign --force --deep --sign - "$APP"
+        exit 1
+    }
+fi
 
 CHECK="$(mktemp -d)"
 trap 'rm -rf "$CHECK"' EXIT

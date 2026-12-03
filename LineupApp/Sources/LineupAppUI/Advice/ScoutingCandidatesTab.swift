@@ -63,6 +63,7 @@ struct ScoutingCandidatesTab: View {
                 }
                     .buttonStyle(.main)
                     .fixedSize()
+                    .disabled(model.isRefreshing)
                 Button(ScoutingPresentation.clearButton) {
                     model.clearCandidates()
                     navigation.closeScoutingLines()

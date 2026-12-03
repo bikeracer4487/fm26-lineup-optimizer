@@ -17,17 +17,24 @@ extension AppModel {
     }
 
     /// Imports the rows on the clipboard as `squad`. On success the book takes them and `lastImport` summarises
-    /// them; on any failure nothing changes and `lastImport` says why.
+    /// them; on any failure nothing changes and `lastImport` says why. Its note takes the place of the last refresh's.
+    /// Nothing happens while a refresh is going: its copies are applied together at its end.
     public func importSquad(_ squad: Squad) {
+        guard !isRefreshing else { return }
         lastImport = attemptImport(squad)
+        lastRefresh = nil
     }
 
     private func attemptImport(_ target: Squad) -> ImportOutcome {
-        let text: String, config: Data
         switch readClipboardAndConfig() {
-        case .success(let read): (text, config) = read
-        case .failure(let failure): return .failed(target, reason: failure.reason)
+        case .success(let read): importSquad(text: read.text, config: read.config, as: target, replanning: true)
+        case .failure(let failure): .failed(target, reason: failure.reason)
         }
+    }
+
+    /// Everything an import does once the rows and FMRTE's layouts are in hand. A caller that imports several squads
+    /// passes `replanning: false` and plans once after the last.
+    func importSquad(text: String, config: Data, as target: Squad, replanning: Bool) -> ImportOutcome {
         let result: ImportResult
         do {
             result = try Importer.importPlayers(clipboard: text, fmrteConfig: config, squad: target)
@@ -54,7 +61,7 @@ extension AppModel {
         recordIndividualReadings(after: target, on: date)
         dropSpentIndividualTrainingMarks()
         dropSpentContractEntries(imported: target)
-        replan()
+        if replanning { replan() }
 
         let onLoan = (state.book.current[target] ?? []).filter { player in
             switch state.book.loanStatus(of: player, override: settings.clubOverride) {

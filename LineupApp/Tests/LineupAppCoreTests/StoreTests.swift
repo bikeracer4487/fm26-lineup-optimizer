@@ -108,6 +108,21 @@ import LineupEngine
         #expect(position("\"u18\"") < position("\"u21\""))
     }
 
+    @Test func settingsWithoutLeagueTabLoad() throws {
+        try withStore { store, dir in
+            try store.save(settings, to: .settings)
+            let text = try String(contentsOf: dir.appendingPathComponent("settings.json"), encoding: .utf8)
+            #expect(!text.contains("fmrteLeagueTab"))
+            let loaded = store.load(.settings, as: AppSettings.self, otherwise: AppSettings(currentDate: day))
+            #expect(loaded.notice == nil)
+            #expect(loaded.value.fmrteLeagueTab == nil)
+            var withTab = settings
+            withTab.fmrteLeagueTab = "Sky Bet League One"
+            try store.save(withTab, to: .settings)
+            #expect(store.load(.settings, as: AppSettings.self, otherwise: AppSettings(currentDate: day)).value == withTab)
+        }
+    }
+
     @Test func aHistoryFileWithoutTheNewFieldLoadsWithNothingAwaited() throws {
         try withStore { store, dir in
             let saved = #"""

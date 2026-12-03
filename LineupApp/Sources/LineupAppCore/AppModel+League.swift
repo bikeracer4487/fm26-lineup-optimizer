@@ -6,7 +6,9 @@ extension AppModel {
 
     /// Reads the league table off the clipboard and keeps it with today in the game. On a refusal the table held stays,
     /// and `leaguePasteProblem` says why. A paste does not plan: it clears the kept suggestions and nothing else.
+    /// Nothing happens while a refresh is going.
     public func pasteLeagueTable() {
+        guard !isRefreshing else { return }
         let text: String, config: Data
         switch readClipboardAndConfig() {
         case .success(let read): (text, config) = read
@@ -14,13 +16,21 @@ extension AppModel {
             leaguePasteProblem = failure.reason
             return
         }
+        readLeagueTable(text: text, config: config)
+    }
+
+    /// Takes the league table from the rows and layouts in hand: nil when it was kept, else the sentence it also puts
+    /// in `leaguePasteProblem`.
+    @discardableResult
+    func readLeagueTable(text: String, config: Data) -> String? {
         let table: LeagueTable
         do {
             table = try LeagueTableImporter.read(clipboard: text, fmrteConfig: config, ownClub: ownClub,
                                                  parameters: planParameters)
         } catch {
-            leaguePasteProblem = ErrorDescriptions.describe(error)
-            return
+            let sentence = ErrorDescriptions.describe(error)
+            leaguePasteProblem = sentence
+            return sentence
         }
         let hadReading = leagueIsRead
         league.table = table
@@ -28,6 +38,7 @@ extension AppModel {
         leaguePasteProblem = nil
         save(.league)
         leagueChanged(hadReading: hadReading)
+        return nil
     }
 
     /// Takes the table off; the format and the choice by hand stay.

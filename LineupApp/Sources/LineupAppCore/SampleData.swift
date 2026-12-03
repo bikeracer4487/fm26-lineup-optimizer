@@ -23,11 +23,15 @@ final class ScriptedInput: Sendable {
     let today: Day
     /// Whether the clock is the Mac's monotonic clock rather than `uptime`.
     let usesRealClock: Bool
+    /// The scripted FMRTE the environment passes on; nil gives `NoFMRTE`.
+    let fmrte: ScriptedFMRTE?
     private let state: Mutex<State>
 
-    init(today: Day, clipboard: String? = nil, config: Config = .data(Data()), usesRealClock: Bool = false) {
+    init(today: Day, clipboard: String? = nil, config: Config = .data(Data()), usesRealClock: Bool = false,
+         fmrte: ScriptedFMRTE? = nil) {
         self.today = today
         self.usesRealClock = usesRealClock
+        self.fmrte = fmrte
         self.state = Mutex(State(clipboard: clipboard, config: config))
     }
 
@@ -72,6 +76,7 @@ final class ScriptedInput: Sendable {
                 case .failure(let error): throw error
                 }
             },
+            fmrte: fmrte ?? NoFMRTE(),
             now: {
                 if self.usesRealClock { return ProcessInfo.processInfo.systemUptime }
                 return self.state.withLock { state in
@@ -112,9 +117,13 @@ public enum SampleData {
     /// The sample model for a window the owner clicks in: as `model`, but on the Mac's monotonic clock, so a second
     /// click within the training actions' interval is ignored as in the real app. The pictures and the tests keep the
     /// scripted clock, which moves a second at each reading. It holds the sample candidates, so the Scouting screen has
-    /// players to show before anything is pasted.
+    /// players to show before anything is pasted. Its FMRTE is the sample's scripted one, with FMRTE's settings file the
+    /// sample's one file for every grid, so Refresh from FMRTE can be tried in the window without the real FMRTE or the
+    /// real clipboard (design, section 6.7).
     @MainActor public static func interactiveModel(repositoryRoot: URL) throws -> AppModel {
-        let model = try build(repositoryRoot: repositoryRoot, usesRealClock: true).model
+        let model = try build(repositoryRoot: repositoryRoot, usesRealClock: true,
+                              config: .data(try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)),
+                              fmrte: try ScriptedFMRTE.sample(repositoryRoot: repositoryRoot)).model
         model.hold(try sampleCandidates(repositoryRoot: repositoryRoot))
         return model
     }
@@ -138,6 +147,47 @@ public enum SampleData {
         if case .failed(_, let reason)? = model.lastImport {
             throw SampleDataError(description: "The sample first-team-with-id.tsv could not be imported: \(reason)")
         }
+        return model
+    }
+
+    /// The sample model while a Refresh from FMRTE is fetching the U21s: the button disabled and the progress line shown.
+    @MainActor public static func modelDuringRefresh(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        model.refreshProgress = RefreshProgress(part: .u21, opponent: model.nextFixtureToCome?.opponent)
+        return model
+    }
+
+    /// The sample model after a Refresh from FMRTE on the sample's FMRTE with no U18 squad on the club's tab and the
+    /// next opponent's tabs closed: the first team, the U21s and the league table came in, the U18s and the opponent did
+    /// not, and the league was found by searching.
+    @MainActor public static func modelAfterRefreshWithFailures(repositoryRoot: URL) throws -> AppModel {
+        var tabs = try ScriptedFMRTE.sampleTabs(repositoryRoot: repositoryRoot)
+        for index in tabs.indices where tabs[index].name == clubName {
+            tabs[index].squads.removeAll { $0.title == "\(clubName) U18" }
+        }
+        // Every club's tab but the owner's is the opponent's.
+        tabs.removeAll { $0.name != clubName && $0.standings == nil }
+        return try modelAfterRefresh(from: ScriptedFMRTE(tabs: tabs, selected: 0), repositoryRoot: repositoryRoot)
+    }
+
+    /// The sample model after a Refresh from FMRTE stopped for want of the Accessibility permission.
+    @MainActor public static func modelWithoutAccessibility(repositoryRoot: URL) throws -> AppModel {
+        let fmrte = ScriptedFMRTE(tabs: try ScriptedFMRTE.sampleTabs(repositoryRoot: repositoryRoot), selected: 0,
+                                  readiness: .noPermission)
+        return try modelAfterRefresh(from: fmrte, repositoryRoot: repositoryRoot)
+    }
+
+    /// The sample model after a run on `fmrte`, fetched and applied as `refreshFromFMRTE` does but with no await, so the
+    /// pictures can draw it (no fixture open in the editor, FMRTE's settings file the sample's).
+    @MainActor private static func modelAfterRefresh(from fmrte: ScriptedFMRTE, repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        guard let club = model.ownClub else {
+            throw SampleDataError(description: "The sample's club is not known, so no refresh can be run.")
+        }
+        let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)
+        let request = model.refreshRequest(club: club, next: model.nextFixtureToCome, editing: nil, config: config)
+        let fetch = RefreshFetcher.fetch(request, from: fmrte) { _ in }
+        model.finishRefresh(model.refreshReport(of: fetch, request: request, config: config, editing: nil))
         return model
     }
 
@@ -1717,8 +1767,10 @@ public enum SampleData {
     @MainActor private static var built: [URL: Built] = [:]
 
     /// A model on a new temporary directory holding a copy of the sample's files, with the clipboard and FMRTE's
-    /// settings file as the sample's last import left them.
-    @MainActor private static func build(repositoryRoot: URL, usesRealClock: Bool = false) throws
+    /// settings file as the sample's last import left them, unless `config` is given; `fmrte` is the FMRTE the
+    /// environment passes on, `NoFMRTE` when nil.
+    @MainActor private static func build(repositoryRoot: URL, usesRealClock: Bool = false,
+                                         config: ScriptedInput.Config? = nil, fmrte: ScriptedFMRTE? = nil) throws
         -> (model: AppModel, input: ScriptedInput) {
         let sample = try built[repositoryRoot] ?? buildOnce(repositoryRoot: repositoryRoot)
         built[repositoryRoot] = sample
@@ -1728,8 +1780,8 @@ public enum SampleData {
         } catch {
             throw SampleDataError(description: "The sample data could not be copied to \(directory.path): \(error.localizedDescription)")
         }
-        let input = ScriptedInput(today: date, clipboard: sample.clipboard, config: sample.config,
-                                  usesRealClock: usesRealClock)
+        let input = ScriptedInput(today: date, clipboard: sample.clipboard, config: config ?? sample.config,
+                                  usesRealClock: usesRealClock, fmrte: fmrte)
         return (AppModel(store: Store(directory: directory), environment: input.environment), input)
     }
 

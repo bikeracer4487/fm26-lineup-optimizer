@@ -65,10 +65,11 @@ enum Captures {
     let input: ScriptedInput
     let model: AppModel
 
-    init(today: Day = TestModel.today) throws {
+    /// `fmrte`: the scripted FMRTE the environment passes on; nil gives `NoFMRTE`.
+    init(today: Day = TestModel.today, fmrte: ScriptedFMRTE? = nil) throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("app-model-tests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        input = ScriptedInput(today: today)
+        input = ScriptedInput(today: today, fmrte: fmrte)
         model = AppModel(store: Store(directory: directory), environment: input.environment)
     }
 

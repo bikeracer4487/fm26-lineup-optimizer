@@ -58,8 +58,10 @@ extension AppModel {
     /// kept and `scoutingPasteProblem` says why, in the engine's sentence: the clipboard or FMRTE's settings file
     /// cannot be read, the importer refuses the rows, or every pasted player is already the owner's. The importer's
     /// warnings are not kept: no identity is kept, and a player out of contract is shown as a free agent by his row.
-    /// Saves nothing and does not plan.
+    /// Saves nothing and does not plan. Nothing happens while a Refresh from FMRTE is going, since the clipboard holds
+    /// FMRTE's rows then.
     public func pasteCandidates() {
+        guard !isRefreshing else { return }
         let text: String, config: Data
         switch readClipboardAndConfig() {
         case .success(let read): (text, config) = read

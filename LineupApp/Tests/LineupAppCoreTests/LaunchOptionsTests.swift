@@ -38,7 +38,8 @@ import LineupEngine
     @Test func anUnknownArgumentIsRefused() {
         #expect(throws: LaunchOptionsError(description:
             "The argument \"--colour\" is not known. "
-            + "The options are --pictures <directory>, --sample-data <repository root> and --scroll-check.")) {
+            + "The options are --pictures <directory>, --sample-data <repository root>, --scroll-check and "
+            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>].")) {
             try LaunchOptions.parse(["--colour", "blue"])
         }
     }
@@ -51,7 +52,8 @@ import LineupEngine
         #expect(try LaunchOptions.parse(["--sample-data", ".."]).scrollCheck == false)
         // A word after it is not its value.
         #expect(throws: LaunchOptionsError(description: "The argument \"squad\" is not known. "
-            + "The options are --pictures <directory>, --sample-data <repository root> and --scroll-check.")) {
+            + "The options are --pictures <directory>, --sample-data <repository root>, --scroll-check and "
+            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>].")) {
             try LaunchOptions.parse(["--sample-data", "..", "--scroll-check", "squad"])
         }
     }
@@ -66,6 +68,37 @@ import LineupEngine
         }
         #expect(throws: LaunchOptionsError(description: "--scroll-check was given twice.")) {
             try LaunchOptions.parse(["--sample-data", "..", "--scroll-check", "--scroll-check"])
+        }
+    }
+
+    @Test func dryRunTakesItsNames() throws {
+        let options = try LaunchOptions.parse(["--fmrte-dry-run", "--club", "Oxford City", "--opponent", "Wycombe"])
+        #expect(options.fmrteDryRun == FMRTEDryRun(club: "Oxford City", leagueTab: nil, opponent: "Wycombe"))
+        #expect(options.picturesDirectory == nil && options.sampleDataRoot == nil && !options.scrollCheck)
+        // The league's tab, and in any order.
+        #expect(try LaunchOptions.parse(["--league-tab", "Sky Bet League One", "--club", "Oxford City", "--fmrte-dry-run"])
+            .fmrteDryRun == FMRTEDryRun(club: "Oxford City", leagueTab: "Sky Bet League One", opponent: nil))
+        // Without it there is no dry run.
+        #expect(try LaunchOptions.parse([]).fmrteDryRun == nil)
+    }
+
+    @Test func dryRunNeedsAClub() {
+        #expect(throws: LaunchOptionsError(description: "--fmrte-dry-run needs --club <name>")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--opponent", "Wycombe"])
+        }
+        // Its names go only with it, and it goes with nothing else.
+        #expect(throws: LaunchOptionsError(description: "--club, --league-tab and --opponent go only with --fmrte-dry-run.")) {
+            try LaunchOptions.parse(["--club", "Oxford City"])
+        }
+        #expect(throws: LaunchOptionsError(description: "--fmrte-dry-run cannot be given with --pictures, --sample-data "
+            + "or --scroll-check.")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--club", "Oxford City", "--sample-data", ".."])
+        }
+        #expect(throws: LaunchOptionsError(description: "--club needs a name, for example --club \"Oxford City\"")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--club"])
+        }
+        #expect(throws: LaunchOptionsError(description: "--opponent was given twice.")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--club", "A", "--opponent", "B", "--opponent", "C"])
         }
     }
 }

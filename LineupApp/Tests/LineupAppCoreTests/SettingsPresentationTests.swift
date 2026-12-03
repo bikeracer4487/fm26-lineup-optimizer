@@ -136,6 +136,15 @@ import LineupEngine
         #expect(AppSettings.horizonText(5) == "5 fixtures")
     }
 
+    @Test func leagueTabBlankIsNil() {
+        var settings = AppSettings(currentDate: today)
+        #expect(settings.fmrteLeagueTab == nil && settings.fmrteLeagueTabText == "")
+        settings.fmrteLeagueTabText = "Sky Bet League One"
+        #expect(settings.fmrteLeagueTab == "Sky Bet League One")
+        settings.fmrteLeagueTabText = "  "
+        #expect(settings.fmrteLeagueTab == nil)
+    }
+
     @Test func anEmptyClubNameOrPathMeansTheUsualOne() {
         var settings = AppSettings(currentDate: today)
         #expect(settings.clubNameText == "" && settings.fmrteConfigPathText == "")

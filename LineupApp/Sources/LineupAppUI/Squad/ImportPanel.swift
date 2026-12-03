@@ -2,24 +2,28 @@ import LineupAppCore
 import LineupEngine
 import SwiftUI
 
-/// The three imports as cards on the board, each with its magnet, when it was last imported and its button; what the
-/// last import did on a pink note beside them, which can be dismissed; and how to import, under them.
+/// "Refresh from FMRTE" with what it fetches; the three imports as cards on the board, each with its magnet, when it
+/// was last imported and its button; what the last import or refresh did on a pink note beside them, which can be
+/// dismissed; and how to import, under them. The Import buttons wait while a refresh is going.
 struct ImportPanel: View {
     let model: AppModel
+    let navigation: Navigation
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            RefreshPanel(model: model, navigation: navigation)
+                .padding(.bottom, Theme.Spacing.s)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: Theme.Spacing.m + Theme.Spacing.xxs) {
                     cardRow
-                    if model.lastImport != nil {
+                    if model.squadNote != nil {
                         outcome
                             .frame(width: Theme.Sticky.summaryWidth, alignment: .leading)
                     }
                 }
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                     cardRow
-                    if model.lastImport != nil {
+                    if model.squadNote != nil {
                         outcome
                             .frame(maxWidth: Theme.Sticky.noticeMaximumWidth, alignment: .leading)
                     }
@@ -52,6 +56,7 @@ struct ImportPanel: View {
                 Button("Import") { model.importSquad(squad) }
                     .buttonStyle(.primary)
                     .accessibilityLabel(squad.importButtonTitle)
+                    .disabled(model.isRefreshing)
             }
             .padding(Theme.Card.padding)
             // A small ideal width, so the cards stay beside the import's note on a narrow board, their words wrapping.
@@ -67,10 +72,12 @@ struct ImportPanel: View {
     }
 
     @ViewBuilder private var outcome: some View {
-        switch model.lastImport {
+        switch model.squadNote {
         case nil:
             EmptyView()
-        case .imported(let summary):
+        case .refreshed(let report):
+            RefreshNote(model: model, report: report)
+        case .imported(.imported(let summary)):
             let report = model.report(of: summary)
             WarningNote(tilt: Theme.Sticky.warningTilt) {
                 Text(report.heading)
@@ -88,7 +95,7 @@ struct ImportPanel: View {
                 Button("Dismiss") { model.dismissImport() }
                     .buttonStyle(.onNote)
             }
-        case .failed(let squad, let reason):
+        case .imported(.failed(let squad, let reason)):
             WarningNote(tilt: Theme.Sticky.warningTilt) {
                 Text(ImportReport.notImportedLine(squad))
                     .font(Theme.Typeface.display(Theme.TypeSize.noteHeading))
