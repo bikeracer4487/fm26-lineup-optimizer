@@ -365,3 +365,50 @@ Layout (spec 6.6): the button (`.buttonStyle(.primary)`) with the fetches line b
 - **The next fixture is worked out from the fixtures,** the earliest from today with no confirmed record, not from the plan, so a plan stopped by a missing tactic does not stop the opponent part. It is the fixture Match Selection opens on whenever the plan is ready.
 - **The run will take about 40 seconds, not 20** (spec 3): five refresh presses, each followed by the tested 6-second wait. Task 6's dry run measures it; if the owner finds it too slow, a shorter wait is a later change that needs its own test against the real window.
 - **A dry run against the real FMRTE** (`--fmrte-dry-run`) is added, so the live code can be checked on the owner's save without changing the app's files.
+
+---
+
+## What changed during the build (2 December 2026)
+
+Built task by task, each task by a fresh worker and reviewed before the next; the rulings below were made on the way, in the order they were made.
+
+- **Ruling A. The fetcher wrote the sentences Task 3 had not listed** (the league not found, a copy that never arrived, a section or a squad missing, the refresh button not pressed, the club's tab closed part-way through), in the shape of the spec's section 6.2.
+- **Ruling B. A part's name is worked out, not stored** (`RefreshPart.name(opponent:)`), since the opponent's part is named after the club and a case of an enum cannot hold it.
+- **Ruling C. The scripted FMRTE's U18 squad is the U21 capture cut to its last two players.** The engine has no U18 capture, and importing the whole U21 capture as the U18s would have moved every U21 player.
+- **Ruling D. Applying the copies is its own function** (`applyRefresh`), called after the fetch, so the tests can apply copies to a fixture that changed while FMRTE was copied.
+- **Ruling E. Progress is shown only while the run that sent it is still going,** so a late update cannot show a part being fetched over the finished report.
+- **Ruling F. The sample states run the scripted fetch and apply its copies with no waiting,** since the sample functions are not asynchronous; the state during a run sets the progress directly. Amended: they show the report through the same step the real run ends with.
+- **Ruling G. Task 1 did not run `tools/build_app.sh`,** since it installs over the app in `/Applications`, which may hold another session's build; it checked the signing on a scratch copy of a bundle. The real build and install are Task 8's.
+- **Rulings H and I. The scripted FMRTE's opponent squad is the first-team capture with the club renamed and every player's name changed,** so it reads with the same settings file as the squads and is not taken for the owner's own players (the renamed capture alone was refused as "your own players", and the capture keyed by id needs another settings file). One settings file, the capture of the first team and the league, reads all five sample copies for the sample, the tests and the pictures.
+- **Ruling J. The scripted FMRTE records every tab it selects, puts the clipboard back only if it was kept,** and the league-not-found sentence names the club and says to open the league in FMRTE or name its tab in Settings.
+- **Rulings K and L. The fixture open in the editor is asked for twice,** at the press and again when the copies are applied, through a closure that reads the editor's live state. Ruling K's first answer, disabling the editor's buttons during a run, was dropped for it, so no button is disabled for this and the rule is in Core with a test.
+- **Ruling M. The progress line also asks the owner to stay out of Football Manager** ("Don't click in FMRTE, copy anything or switch to Football Manager until it's done."), and the window's sentence names Football Manager in front on its own desktop as a cause. The dry run lost FMRTE's window twice when the game came to the front on its own full-screen desktop.
+- **Ruling N. The sample window refreshes from the scripted FMRTE,** so the button can be tried with `--sample-data` without FMRTE (the spec's section 6.7); the pictures and the scroll check keep no FMRTE.
+- **Ruling O. This task's worker wrote the notes and ran the full tests only.** The install, the owner's checks and finishing the branch are left to the end, after the review of the whole branch and a rebase onto the current `fm27-native`, so the installed app does not roll back the other session's committed work.
+- **Beyond the rulings:**
+  - **A squad whose club tab closes after the first team was copied fails with its own sentence** ("The FMRTE tab for Oxford City was closed during the refresh, so the U21s were not fetched."), where the first draft said that none of the three squads was fetched.
+  - **A fixture given another opponent during the run is left alone** with its own sentence, beside one confirmed or deleted.
+  - **A run that fetched nothing is headed "Not refreshed",** as a stopped one is.
+  - **The live FMRTE waits for the tab's content to change and for the grid to show the new squad** before copying, with time limits, so the league search does not read the last tab's side rail and the U21s are not copied from the first team's grid. It does not write the clipboard back when nothing was copied.
+  - **The opponent's progress line reads "Fetching Wycombe's squad from FMRTE".**
+  - **The notes in the report sit after what came in, apart from "Not fetched",** so the line saying where the league was found does not read as a failure. Core gives the lines in order with their kinds (`RefreshReport.noteLines`).
+
+## Limits and small faults left
+
+- **A run takes about 33 seconds, not the design's 20:** five parts of about 6.6 seconds each, almost all of it the 6 seconds left after each refresh press. A shorter wait needs its own test against the real window.
+- **A run with the league's tab named in Settings was not timed;** the dry runs all found it by searching. It should take about the same.
+- **The install and the owner's four checks** (the spec's section 9) are still to come.
+- **The signing identity is read from the file's first line untrimmed;** a stray space fails the signing loudly.
+- **The test of the opponent's paste from text checks only a squad that reads.**
+- **The scripted FMRTE keeps two near-duplicate records of the clipboard being kept,** and closing the tab showing leaves its selected squad row as it was.
+- **A part that never reaches FMRTE reports no progress,** so the count in the progress line can skip a number.
+- **A club's tab with no Squads section gives the same sentence three times,** once for each squad, where a missing tab gives one line.
+- **The league search selects every tab in turn and refreshes each competition it tries;** it could skip the club's and the opponent's tabs. On the owner's save it found the league in 6.6 seconds. A tab closing during the search can make it miss the next tab. A tab named in Settings is copied without checking that the club is in its table.
+- **A refused league copy also shows on the League screen,** as a refused paste does.
+- **Not caught during a run:** the date moving past the next fixture, or the owner saving an edit to it (a deleted, confirmed or renamed fixture is caught).
+- **Not pinned by a test:** that the progress is cleared after a stop for the club, the settings file or the permission, and that a run counts as going before its first wait.
+- **Progress updates are not certain to arrive in order,** and one could replace a later one.
+- **The live FMRTE:** the 2-second limit on each Accessibility call is set on the app's element only; a copy is read as soon as the clipboard's count moves, so a copy written in two steps could be read empty; a copy that arrives after the 3-second limit makes the clipboard's restore take it for the owner's; any titled radio button in a tab's content is taken for a section; two small limits (the first 400 texts compared to see a tab change, and 200 steps up from the focus to find the grid) are not named.
+- **The paste's note stays beside the cards during a run** until the report replaces it, and in the narrow window a report with long warnings runs past the bottom and scrolls.
+- **"Not found yet",** the Settings field's prompt, is the builder's wording.
+- **Not checked in a picture:** the League screen's and the fixture editor's paste buttons disabled during a run, and the look in a running window (the buttons enabling again, hover). The light and dark pictures are byte-identical on every screen, as before this change.
