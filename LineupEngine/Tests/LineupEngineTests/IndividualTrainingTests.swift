@@ -8,13 +8,13 @@ import Testing
     let training = try! TrainingCatalog.fm27()
     let profile = try! RatingProfile.standard()
 
-    func report(_ players: [Player], accepted: [Retraining] = [], ownClub: String? = "Oxford City",
-                parameters: EngineParameters = .fm27) throws -> IndividualTrainingReport {
+    func report(_ players: [Player], accepted: [Retraining] = [], movedOnFrom: [PlayerID: Set<String>] = [:],
+                ownClub: String? = "Oxford City", parameters: EngineParameters = .fm27) throws -> IndividualTrainingReport {
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
                                          profile: profile, parameters: parameters)
         return try IndividualTraining.report(tactic: tactic, players: players, ownClub: ownClub, elevens: elevens,
-                                             accepted: accepted, catalog: catalog, training: training, profile: profile,
-                                             parameters: parameters)
+                                             accepted: accepted, movedOnFrom: movedOnFrom, catalog: catalog,
+                                             training: training, profile: profile, parameters: parameters)
     }
 
     func squad(_ edit: (inout Player) -> Void = { _ in }, without removed: Set<String> = []) throws -> [Player] {
@@ -239,7 +239,9 @@ import Testing
         // No focus is worth more to him than none, and the tactic's own roles win a tie.
         #expect(his.focus.name == "None" && his.focus.attributes.isEmpty)
         #expect(his.focus.name == TrainingCatalog.noFocus)
-        #expect(his.ipRoleIsTheTactics && his.ipRole.name == "Ball-Playing Centre-Back")
+        // An outfield player's role is always named, never left to "Playing position".
+        #expect(!his.ipRoleIsTheTactics && his.ipRole.name == "Ball-Playing Centre-Back")
+        #expect(his.setting.ipRole == "Ball-Playing Centre-Back")
         #expect(his.oopRoleIsTheTactics && his.oopRole.name == "Centre-Back")
         #expect(his.worthMost.isEmpty)
     }
@@ -255,6 +257,32 @@ import Testing
             if p.name == name { for attribute in Attribute.allCases { p.attributes[attribute] = 20 } }
         }
         #expect(try advice(try report(done), name).focus.name == TrainingCatalog.noFocus)
+    }
+
+    @Test func aFocusTheOwnerHasMovedOnFromGivesWayToTheNextBest() throws {
+        let players = try squad()
+        let name = named(.AM_L, "first"), id = PlannerFixture.id(.AM_L, "first")
+        let first = try advice(try report(players), name)
+        #expect(first.focus.name == "Quickness")
+        // The game says Quickness is making no difference to him: the next most valuable focus is advised.
+        let second = try advice(try report(players, movedOnFrom: [id: ["Quickness"]]), name)
+        #expect(second.focus.name != "Quickness" && second.focus.name != TrainingCatalog.noFocus)
+        #expect(second.focus.worth > 0 && second.focus.worth <= first.focus.worth)
+        // It is the best of what is left.
+        let winger = try #require(players.first { $0.name == name })
+        let (worth, mean) = try worths(winger, at: .AM_L)
+        let rest = training.focuses(forGoalkeeper: false).filter { $0.name != "Quickness" }
+            .map { $0.attributes.sorted { $0.rawValue < $1.rawValue }.reduce(0.0) { $0 + worth[$1]! - mean } }
+        #expect(abs(second.focus.worth - (try #require(rest.max()))) < 1e-9)
+        // His roles are as they were, and nobody else's focus moves.
+        #expect(second.ipRole == first.ipRole && second.oopRole == first.oopRole)
+        let others = try report(players, movedOnFrom: [id: ["Quickness"]]).advice.filter { $0.name != name }
+        #expect(others == (try report(players).advice.filter { $0.name != name }))
+        // With every focus worth having moved on from, none is advised.
+        let all = Set(training.focuses.map(\.name))
+        #expect(try advice(try report(players, movedOnFrom: [id: all]), name).focus.name == TrainingCatalog.noFocus)
+        // A name that is no focus changes nothing.
+        #expect(try advice(try report(players, movedOnFrom: [id: ["Speed"]]), name).focus == first.focus)
     }
 
     @Test func theSettingIsWhatIsChosenInTheGamesThreeMenus() throws {
@@ -288,7 +316,10 @@ import Testing
             let assignment = try assignment(a.slot)
             #expect(catalog.roles(phase: .inPossession, at: assignment.ipPosition).contains { $0.name == a.ipRole.name })
             #expect(catalog.roles(phase: .outOfPossession, at: assignment.oopPosition).contains { $0.name == a.oopRole.name })
-            #expect(a.ipRoleIsTheTactics == (a.ipRole.name == assignment.ipRole.name))
+            // Only a goalkeeper is set to "Playing position": he plays one position, so the game cannot take him for
+            // another. An outfield player's role is named even when it is the tactic's own.
+            #expect(a.ipRoleIsTheTactics == (a.slot == .GK && a.ipRole.name == assignment.ipRole.name))
+            #expect((a.setting.ipRole == nil) == (a.slot == .GK))
             #expect(a.oopRoleIsTheTactics == (a.oopRole.name == assignment.oopRole.name))
         }
         // The training screen marks the three goalkeeper roles alike, so the tactic's own is kept.

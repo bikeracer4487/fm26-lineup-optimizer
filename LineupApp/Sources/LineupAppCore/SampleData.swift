@@ -1115,7 +1115,8 @@ public enum SampleData {
     }
 
     /// The sample with the individual training of its first three players set in the game as advised, so they are
-    /// hidden on the Individual tab, and its fourth set with another focus, so his row says what has changed.
+    /// hidden on the Individual tab, and its fourth set with another focus that he has since moved on from, so his row
+    /// says what has changed and he is listed under the focuses moved on from.
     @MainActor public static func modelWithIndividualTrainingSet(repositoryRoot: URL) throws -> AppModel {
         let model = try model(repositoryRoot: repositoryRoot)
         guard case .ready(let report) = model.individualTraining, report.advice.count > 4 else {
@@ -1123,12 +1124,15 @@ public enum SampleData {
         }
         model.changeTraining(replanning: false) { state in
             for advice in report.advice.prefix(3) {
-                state.individualSet[advice.player] = IndividualTrainingMark(setting: advice.setting, squad: advice.squad)
+                state.individualSet[advice.player] = IndividualTrainingMark(
+                    setting: advice.setting, squad: advice.squad, setOn: model.settings.currentDate, name: advice.name)
             }
             let changed = report.advice[3]
             var was = changed.setting
             was.focus = "Endurance"
             state.individualSet[changed.player] = IndividualTrainingMark(setting: was, squad: changed.squad)
+            // The game said Endurance was making no difference to him, and the owner said so.
+            state.individualFocusesMovedOn[changed.player] = [SpentFocus(focus: "Endurance", on: model.settings.currentDate)]
         }
         return model
     }

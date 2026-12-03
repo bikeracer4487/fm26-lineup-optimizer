@@ -62,6 +62,7 @@ public struct RootView: View {
         navigation.trainingView = trainingStart.view
         navigation.mentoringSquad = trainingStart.squad
         navigation.mentoringEditing = trainingStart.editing
+        navigation.individualHiddenListed = trainingStart.hiddenListed
         navigation.scoutingView = scoutingStart.view
         navigation.scoutingOrder = scoutingStart.order
         if scoutingStart.allOpen {

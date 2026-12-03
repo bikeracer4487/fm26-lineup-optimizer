@@ -24,7 +24,7 @@ Written for the owner's plan to have the Training screen suggest an individual t
 
 What the owner's two screenshots show (a goalkeeper and a centre back; the players are not named here):\[9\]
 
-- **Three colours on the attribute panel.** Green marks the In Possession role's key attributes, blue its preferable attributes, orange the focus's attributes. What colour an attribute takes when it is in both a role and the focus was not seen.
+- **Three colours on the attribute panel.** Green marks the In Possession role's key attributes, blue its preferable attributes, orange the focus's attributes. An attribute in both the role and the focus is orange (seen later the same day).
 - **The Out of Possession role marks nothing.** The centre back was set to "D (R) - Playing position" and the Out of Possession role Wide Midfielder. Every marked attribute was Full-Back's; Aggression and Off The Ball, which only the Out of Possession role has, were unmarked. The owner saw the same for every Out of Possession role he tried.
 - **"Playing position" uses the role set on the tactics screen** (the owner confirmed it later the same day). For "D (R)" the green and blue attributes were exactly Full-Back's key and preferable lists.
 - **A goalkeeper's panel** has Goalkeeping (13 attributes), Mental (14), Physical (8) and a short Technical group (Free Kick Taking, Penalty Taking, Technique), and an "Outfield Rating" out of 10. Corners and Long Throws are not on it, so Corner Taking marks only Technique for a goalkeeper.
@@ -136,7 +136,10 @@ The owner opened the game and settled all three, with four screenshots.\[9\]
 The screenshots also show:
 
 - **"None" is a choice of focus** for an outfield player. The owner's note: a player need not have a focus if none particularly helps him.
-- **The In Possession role menu is not limited to the player's positions:** a centre back was set to Wide Forward, an attacking midfield role, and the panel marked Wide Forward's attributes.
+- **The In Possession role menu goes by position, and an outfield player can train at any outfield position,** whatever his rating there (the owner's account): a centre back was set to Wide Forward, which is offered only under AM (R) and AM (L), and the panel marked Wide Forward's attributes. A goalkeeper can train only in goal, and no outfield player can train there.
+- **Training knows positions, not the slots of a tactic:** there is one D (C), one M (C) and one ST (C), though the tactics screen tells two centre backs apart and can give them different roles.
+- **"Playing position" cannot be relied on for an outfield player** (the owner's account): the game may not count him at the position meant, so the role it trains is not sure. The app names a role for every outfield player and keeps "Playing position" for goalkeepers.
+- **The game tells the manager when a focus has stopped paying** (the owner's account): a line to the effect that the player feels his focus is making no difference.
 - **The tactics screen gives each role a "Role Ability"** in stars for the player, a short description, traits such as "Careful" and "Holds Position", and player instructions.
 
 ## 4. What a focus does, measured
@@ -170,6 +173,10 @@ The owner asked how long to keep a focus that shows no rise before changing it. 
 - **Professionalism matters:** a second-hand account of an older test (FM24's time) has a player with Professionalism 20 growing about twice as much in a season as one with 10.\[13\]
 - **Advice on when to change is by level, not by time.** Sports Interactive's FM26 guest article says to check training plans "every few months".\[5\] The FM27 tester changes focus when the attributes reach a level (Quickness until Pace and Acceleration are 15 or more).\[3\] An FM20 guide changes "when a focus area improves to the level we are satisfied with".\[14\]
 - **Not found:** how often the game updates attributes; what period the arrows beside an attribute or the "Progress Report" cover; whether physical attributes stop rising at 24 or 25 (opinion says so; one older test, seen only as a search summary, has Quickness still raising Pace at 24).
+
+**The arrows on the training screen** (two more screenshots from the owner, 2 December 2026; the players are not named here). Beside some attributes the screen draws an arrow: green and steep, yellow and shallow, or orange and pointing down. A 16-year-old on Double Intensity had an arrow at 28 of his 36 attributes (three green, nineteen yellow, six orange and falling), with "Improved Considerably" under Progress Report; a 25-year-old had two, both yellow, and "No change". The arrows were on marked and unmarked attributes alike, and a key attribute of the trained role was among those falling, so in these two cases they follow the player's age more than his settings. What period an arrow covers is not known. Neither FMRTE nor the game's own editor shows anything finer than the 1 to 20 number (the owner looked), so the app cannot read the finer scale or the arrows.
+
+The same screenshots settle the colour of an attribute that is in both the role and the focus: it takes the focus's orange.
 
 Several older fm-arena test threads no longer open, and their figures above this line are not used. The app now keeps what is needed to measure this on the owner's own save: the game's date when a player is set, and his attributes at each import after it (`docs/notes/app.md`, "Individual training").
 

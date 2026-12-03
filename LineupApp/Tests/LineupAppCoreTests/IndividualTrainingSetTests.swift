@@ -25,7 +25,8 @@ import LineupEngine
     }
 
     private func list(_ model: AppModel) throws -> IndividualTrainingList {
-        IndividualTrainingPresentation.list(try report(model), set: model.training.individualSet)
+        IndividualTrainingPresentation.list(try report(model), set: model.training.individualSet,
+                                            movedOn: model.training.individualFocusesMovedOn)
     }
 
     private func later(_ t: TestModel) { t.input.uptime += AppModel.trainingActionInterval * 2 }
@@ -241,6 +242,110 @@ import LineupEngine
         #expect(shown.groups.flatMap(\.rows).first { $0.id == first.player }?.changed == nil)
     }
 
+    // MARK: The hidden players, and moving on from a focus
+
+    @Test func theHiddenPlayersCanBeListedWithWhatWasSetAndWhen() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let winger = try #require(try report(model).advice.first { $0.slot == .AM_L })
+        model.markIndividualTrainingSet(winger.player)
+        let hidden = try list(model).hidden
+        #expect(hidden.count == 1)
+        let row = try #require(hidden.first)
+        #expect(row.id == winger.player && row.name == winger.name && row.positionText == "AM L")
+        #expect(row.settingsText == "\(winger.focus.name) · \(AdvisorText.ipRole(winger)) · \(winger.oopRole.name)")
+        #expect(row.setOnText == "Set \(DayText.short(model.settings.currentDate))")
+        #expect(row.canChangeFocus)
+        #expect(row.spokenText == "\(winger.name), AM L, \(row.settingsText), \(try #require(row.setOnText))")
+    }
+
+    @Test func changingAHiddenPlayersFocusBringsHimBackWithTheNextBest() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let winger = try #require(try report(model).advice.first { $0.slot == .AM_L })
+        #expect(winger.focus.name == "Quickness")
+        model.markIndividualTrainingSet(winger.player)
+        later(t)
+        // The game says his focus is making no difference.
+        model.changeIndividualFocus(winger.player)
+        #expect(model.training.individualFocusesMovedOn[winger.player]
+            == [SpentFocus(focus: "Quickness", on: model.settings.currentDate)])
+        let now = try list(model)
+        #expect(now.hiddenCount == 0)
+        let row = try #require(now.groups.flatMap(\.rows).first { $0.id == winger.player })
+        #expect(row.focus != "Quickness")
+        #expect(row.changed == "Changed since you set him: Focus (was Quickness).")
+        #expect(now.movedOn == [IndividualTrainingMovedOnRow(id: winger.player, name: winger.name, text: "Moved on from Quickness")])
+        // Set with the next focus, he is hidden again; and that one can be moved on from too.
+        later(t)
+        model.markIndividualTrainingSet(winger.player)
+        #expect(try list(model).hiddenCount == 1)
+        later(t)
+        model.changeIndividualFocus(winger.player)
+        #expect(model.training.individualFocusesMovedOn[winger.player]?.map(\.focus) == ["Quickness", row.focus])
+        // A second press before he is set again adds nothing: what the game holds has not changed.
+        later(t)
+        model.changeIndividualFocus(winger.player)
+        #expect(model.training.individualFocusesMovedOn[winger.player]?.count == 2)
+    }
+
+    @Test func aFocusCannotBeChangedForAPlayerWhoIsNotSet() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let first = try #require(try report(model).advice.first)
+        model.changeIndividualFocus(first.player)
+        #expect(model.training.individualFocusesMovedOn.isEmpty)
+    }
+
+    @Test func offeringAgainForgetsTheFocusesMovedOnFrom() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let winger = try #require(try report(model).advice.first { $0.slot == .AM_L })
+        model.markIndividualTrainingSet(winger.player)
+        later(t)
+        model.changeIndividualFocus(winger.player)
+        later(t)
+        model.offerFocusesAgain(winger.player)
+        #expect(model.training.individualFocusesMovedOn.isEmpty)
+        // The advice is Quickness again, which is what the game still holds for him.
+        let now = try list(model)
+        #expect(now.hiddenCount == 1 && now.movedOn.isEmpty)
+    }
+
+    @Test func aHiddenPlayerCanBeMarkedNotSet() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let advice = try report(model).advice
+        model.markIndividualTrainingSet(advice[0].player)
+        later(t)
+        model.markIndividualTrainingSet(advice[1].player)
+        later(t)
+        model.unsetIndividualTraining(advice[0].player)
+        #expect(Set(model.training.individualSet.keys) == [advice[1].player])
+        #expect(model.training.individualPast.map(\.player) == [advice[0].player])
+        let now = try list(model)
+        #expect(now.hiddenCount == 1)
+        #expect(now.groups.flatMap(\.rows).first { $0.id == advice[0].player }?.changed == nil)
+    }
+
+    @Test func theFocusesMovedOnFromAreSavedAndForgottenWhenThePlayerLeaves() throws {
+        let t = try TestModel()
+        let model = try squad(t)
+        let winger = try #require(try report(model).advice.first { $0.slot == .AM_L })
+        model.markIndividualTrainingSet(winger.player)
+        later(t)
+        model.changeIndividualFocus(winger.player)
+        model.changeTraining(replanning: false) {
+            $0.individualFocusesMovedOn[PlayerID(key: "gone")] = [SpentFocus(focus: "Quickness", on: TestModel.today)]
+        }
+        #expect(t.reopened().training.individualFocusesMovedOn == model.training.individualFocusesMovedOn)
+        try t.importFirstTeam()
+        #expect(Set(model.training.individualFocusesMovedOn.keys) == [winger.player])
+        // A file from before reads as none.
+        let old = Data(#"{"accepted": [], "rejected": [], "observations": [], "names": {}}"#.utf8)
+        #expect(try JSONDecoder().decode(TrainingState.self, from: old).individualFocusesMovedOn.isEmpty)
+    }
+
     // MARK: What is measured from the day a player is set
 
     @Test func settingAPlayerKeepsTheGamesDateHisNameAndHisAttributes() throws {
@@ -401,5 +506,9 @@ import LineupEngine
     @Test func theButtonsWordsArePlain() {
         #expect(IndividualTrainingPresentation.setTitle == "Set")
         #expect(IndividualTrainingPresentation.showAllTitle == "Show all")
+        #expect(IndividualTrainingPresentation.changeFocusTitle == "Change focus")
+        #expect(IndividualTrainingPresentation.notSetTitle == "Not set")
+        #expect(IndividualTrainingPresentation.listHiddenTitle(open: false) == "List hidden")
+        #expect(IndividualTrainingPresentation.listHiddenTitle(open: true) == "Close list")
     }
 }

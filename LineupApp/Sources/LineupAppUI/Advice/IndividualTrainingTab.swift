@@ -8,6 +8,7 @@ import SwiftUI
 /// missing, as on the other tabs.
 struct IndividualTrainingTab: View {
     let model: AppModel
+    @Bindable var navigation: Navigation
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Training.partGap) {
@@ -35,23 +36,42 @@ struct IndividualTrainingTab: View {
                 }
                 .frame(maxWidth: Theme.Layout.readingWidth, alignment: .leading)
             case .ready(let report):
-                let list = IndividualTrainingPresentation.list(report, set: model.training.individualSet)
+                let list = IndividualTrainingPresentation.list(report, set: model.training.individualSet,
+                                                               movedOn: model.training.individualFocusesMovedOn)
                 if report.advice.isEmpty {
                     Text(IndividualTrainingPresentation.nobody)
                         .font(Theme.Typeface.text(Theme.TypeSize.body))
                         .foregroundStyle(Theme.Colour.mutedInk)
                 }
                 if let hidden = list.hiddenText {
-                    // How many are hidden as set, and the way back to everyone.
-                    WrappingRow(alignment: .center, spacing: Theme.Spacing.l, pushesTrailing: false) {
-                        Text(hidden)
-                            .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .semibold))
-                            .foregroundStyle(Theme.Colour.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } trailing: {
-                        Button(IndividualTrainingPresentation.showAllTitle) { model.showAllIndividualTraining() }
+                    // How many are hidden as set, the list of them, and the way back to everyone.
+                    VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                        WrappingRow(alignment: .center, spacing: Theme.Spacing.l, pushesTrailing: false) {
+                            Text(hidden)
+                                .font(Theme.Typeface.text(Theme.TypeSize.body, weight: .semibold))
+                                .foregroundStyle(Theme.Colour.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } trailing: {
+                            HStack(spacing: Theme.Spacing.m) {
+                                Button(IndividualTrainingPresentation.listHiddenTitle(open: navigation.individualHiddenListed)) {
+                                    navigation.individualHiddenListed.toggle()
+                                }
+                                Button(IndividualTrainingPresentation.showAllTitle) { model.showAllIndividualTraining() }
+                            }
                             .buttonStyle(.secondary)
                             .fixedSize()
+                        }
+                        if navigation.individualHiddenListed {
+                            VStack(alignment: .leading, spacing: 0) {
+                                FaintRule()
+                                ForEach(list.hidden) { row in
+                                    IndividualTrainingHiddenRowView(
+                                        row: row, changeFocus: { model.changeIndividualFocus(row.id) },
+                                        notSet: { model.unsetIndividualTraining(row.id) })
+                                    FaintRule()
+                                }
+                            }
+                        }
                     }
                     .frame(maxWidth: Theme.Training.individualMaximumWidth, alignment: .leading)
                 }
@@ -59,12 +79,102 @@ struct IndividualTrainingTab: View {
                     IndividualTrainingGroupView(group: group) { model.markIndividualTrainingSet($0) }
                         .frame(maxWidth: Theme.Training.individualMaximumWidth, alignment: .leading)
                 }
+                if !list.movedOn.isEmpty {
+                    // As the Retraining tab lists what was turned down: who has moved on from which focuses, and the
+                    // way to have them advised again.
+                    VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                        BoardHeading(IndividualTrainingPresentation.movedOnHeading, size: Theme.TypeSize.boardTitle)
+                        VStack(alignment: .leading, spacing: 0) {
+                            FaintRule()
+                            ForEach(list.movedOn) { row in
+                                WrappingRow(alignment: .center, spacing: Theme.Spacing.xl) {
+                                    HStack(alignment: .firstTextBaseline, spacing: Theme.Training.individualColumnGap) {
+                                        IndividualTrainingName(name: row.name)
+                                            .frame(width: Theme.Training.individualNameWidth, alignment: .leading)
+                                        Text(row.text)
+                                            .font(Theme.Typeface.text(Theme.TypeSize.body))
+                                            .foregroundStyle(Theme.Colour.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                } trailing: {
+                                    Button(IndividualTrainingPresentation.offerAgainTitle) { model.offerFocusesAgain(row.id) }
+                                        .buttonStyle(.secondary)
+                                        .fixedSize()
+                                        .accessibilityLabel("\(IndividualTrainingPresentation.offerAgainTitle), \(row.name)")
+                                }
+                                .padding(.vertical, Theme.Spacing.s)
+                                FaintRule()
+                            }
+                        }
+                    }
+                    .frame(maxWidth: Theme.Training.individualMaximumWidth, alignment: .leading)
+                }
                 if let line = IndividualTrainingPresentation.withoutSlot(report.withoutSlot) {
                     CautionLine(line)
                         .frame(maxWidth: Theme.Training.individualMaximumWidth, alignment: .leading)
                 }
             }
         }
+    }
+}
+
+/// A player's name as the tab's lists write it.
+private struct IndividualTrainingName: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(Theme.Typeface.display(Theme.TypeSize.noteHeading, weight: .bold))
+            .foregroundStyle(Theme.Colour.ink)
+            .lineLimit(Theme.Training.nameLines)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// One hidden player: his name and slot, what is set and since when, and the two buttons, at the end of the row or
+/// under the rest when narrow.
+private struct IndividualTrainingHiddenRowView: View {
+    let row: IndividualTrainingHiddenRow
+    let changeFocus: () -> Void
+    let notSet: () -> Void
+
+    var body: some View {
+        WrappingRow(alignment: .center, spacing: Theme.Spacing.l) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Training.individualColumnGap) {
+                IndividualTrainingName(name: row.name)
+                    .frame(width: Theme.Training.individualNameWidth, alignment: .leading)
+                ScoutingSlotLabel(slotText: row.positionText, line: row.line)
+                    .frame(width: Theme.Training.individualSlotWidth, alignment: .leading)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(row.settingsText)
+                        .font(Theme.Typeface.text(Theme.TypeSize.body))
+                        .foregroundStyle(Theme.Colour.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let setOn = row.setOnText {
+                        Text(setOn)
+                            .font(Theme.Typeface.text(Theme.TypeSize.small))
+                            .foregroundStyle(Theme.Colour.mutedInk)
+                    }
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.spokenText)
+        } trailing: {
+            HStack(spacing: Theme.Spacing.m) {
+                if row.canChangeFocus {
+                    Button(IndividualTrainingPresentation.changeFocusTitle, action: changeFocus)
+                        .help(IndividualTrainingPresentation.changeFocusHelp)
+                        .accessibilityLabel("\(IndividualTrainingPresentation.changeFocusTitle), \(row.name)")
+                        .accessibilityHint(IndividualTrainingPresentation.changeFocusHelp)
+                }
+                Button(IndividualTrainingPresentation.notSetTitle, action: notSet)
+                    .accessibilityLabel("\(IndividualTrainingPresentation.notSetTitle), \(row.name)")
+            }
+            .buttonStyle(.secondary)
+            .fixedSize()
+        }
+        .padding(.vertical, Theme.Spacing.s)
     }
 }
 
@@ -176,11 +286,7 @@ private struct IndividualTrainingRowView: View {
 
     private var identity: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            Text(row.name)
-                .font(Theme.Typeface.display(Theme.TypeSize.noteHeading, weight: .bold))
-                .foregroundStyle(Theme.Colour.ink)
-                .lineLimit(Theme.Training.nameLines)
-                .fixedSize(horizontal: false, vertical: true)
+            IndividualTrainingName(name: row.name)
             Text(row.ageText)
                 .font(Theme.Typeface.text(Theme.TypeSize.small))
                 .foregroundStyle(Theme.Colour.mutedInk)
@@ -188,7 +294,7 @@ private struct IndividualTrainingRowView: View {
     }
 
     private var token: some View {
-        ScoutingSlotLabel(slotText: row.slotText, line: row.line)
+        ScoutingSlotLabel(slotText: row.positionText, line: row.line)
     }
 
     private func setting(_ text: String) -> some View {

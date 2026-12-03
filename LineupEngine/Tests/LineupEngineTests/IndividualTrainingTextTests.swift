@@ -6,8 +6,9 @@ import Testing
     func advice(slot: SlotID = .D_CL, basis: TrainingSlotBasis = .firstEleven, ipRole: String = "Wide Centre-Back",
                 ipIsTheTactics: Bool = false, oopRole: String = "Covering Centre-Back",
                 worthMost: [Attribute] = [.jumpingReach, .anticipation, .acceleration, .pace],
-                ipPosition: Position = .defenderLeft, ipRolePosition: Position? = nil) -> IndividualTrainingAdvice {
-        IndividualTrainingAdvice(
+                ipPosition: Position? = nil, ipRolePosition: Position? = nil) -> IndividualTrainingAdvice {
+        let ipPosition = ipPosition ?? slot.position
+        return IndividualTrainingAdvice(
             player: PlayerID(key: "a"), name: "A Player", age: 22, squad: .firstTeam, slot: slot, basis: basis,
             ipPosition: ipPosition, ipRolePosition: ipRolePosition ?? ipPosition,
             focus: TrainingOption(name: "Quickness", attributes: [.acceleration, .pace], worth: 1.5),
@@ -29,7 +30,7 @@ import Testing
 
     @Test func worthMostListsTheAttributesInOrder() {
         #expect(AdvisorText.worthMost(advice())
-            == "Worth most to him at left centre-back: Jumping Reach, Anticipation, Acceleration and Pace")
+            == "Worth most to him at centre-back: Jumping Reach, Anticipation, Acceleration and Pace")
         #expect(AdvisorText.worthMost(advice(slot: .ST_C, worthMost: [.pace, .finishing]))
             == "Worth most to him at striker: Pace and Finishing")
         #expect(AdvisorText.worthMost(advice(slot: .GK, worthMost: [.agility])) == "Worth most to him at goalkeeper: Agility")
@@ -59,18 +60,28 @@ import Testing
 
     @Test func theExplanationSaysWhatTheAdviceRestsOnAndWhatItCannotSee() {
         let lines = AdvisorText.individualTrainingLines
-        #expect(lines.count == 5)
+        #expect(lines.count == 6)
+        #expect(lines[5] == "When the game says a focus is making no difference to a player, list the hidden players and "
+            + "press Change focus: the next best focus is advised, which may be none.")
         #expect(lines[0].contains("worth most to his rating"))
         #expect(lines.contains { $0.contains("not measured") })
         #expect(lines.contains { $0.contains("Out of Possession") && $0.contains("FM26") })
-        #expect(lines.last == "This app cannot read what is set in the game. Press Set when a player's training is as "
+        #expect(lines[2] == "An outfield player is always given a named role: the game may not count him at the position "
+            + "you mean, so \"Playing position\" could train another role. A goalkeeper plays one position, and is set to it.")
+        #expect(lines[4] == "This app cannot read what is set in the game. Press Set when a player's training is as "
             + "advised: he is then hidden until the advice for him changes, he moves to another squad, or an import finds "
             + "him out on loan, after which he is listed when he is back.")
     }
 
+    @Test func theFocusesMovedOnFromAreListed() {
+        #expect(AdvisorText.movedOnFrom(["Quickness"]) == "Moved on from Quickness")
+        #expect(AdvisorText.movedOnFrom(["Quickness", "Resistance", "Endurance"]) == "Moved on from Quickness, Resistance and Endurance")
+        #expect(AdvisorText.movedOnFrom([]) == nil)
+    }
+
     @Test func whatChangedSinceThePlayerWasSetIsNamed() {
-        let now = advice()   // Quickness, Wide Centre-Back under left back, Covering Centre-Back
-        let same = TrainingSetting(focus: "Quickness", ipRolePosition: .defenderLeft, ipRole: "Wide Centre-Back",
+        let now = advice()   // Quickness, Wide Centre-Back under centre-back, Covering Centre-Back
+        let same = TrainingSetting(focus: "Quickness", ipRolePosition: .defenderCentral, ipRole: "Wide Centre-Back",
                                    oopRole: "Covering Centre-Back")
         #expect(now.setting == same)
         #expect(AdvisorText.changedSinceSet(now, was: same) == nil)

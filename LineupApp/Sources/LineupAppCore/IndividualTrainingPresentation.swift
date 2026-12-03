@@ -8,10 +8,11 @@ public struct IndividualTrainingRow: Identifiable, Equatable, Sendable {
     public let name: String
     /// "Age 22".
     public let ageText: String
-    public let slot: SlotID
-    /// The slot's short name, "D L".
-    public let slotText: String
-    public var line: PitchLine { PitchLine(slot) }
+    /// The position his In Possession role is chosen under in the game.
+    public let position: Position
+    /// The position's short name, "D C": training has no left or right centre-back.
+    public let positionText: String
+    public var line: PitchLine { PitchLine(position) }
     public let focus: String
     /// The engine's words: the role's name, or "Playing position (Wing-Back)".
     public let ipRole: String
@@ -26,7 +27,7 @@ public struct IndividualTrainingRow: Identifiable, Equatable, Sendable {
     /// The row as said to assistive technology.
     public var spokenText: String {
         let parts: [String?] = [
-            name, ageText, slotText,
+            name, ageText, positionText,
             "\(IndividualTrainingPresentation.focusLabel) \(focus)",
             "\(IndividualTrainingPresentation.ipLabel) \(ipRole)",
             "\(IndividualTrainingPresentation.oopLabel) \(oopRole)",
@@ -40,8 +41,8 @@ public struct IndividualTrainingRow: Identifiable, Equatable, Sendable {
         id = advice.player
         name = advice.name
         ageText = "Age \(advice.age)"
-        slot = advice.slot
-        slotText = advice.slot.displayName
+        position = advice.ipRolePosition
+        positionText = advice.ipRolePosition.displayName
         focus = advice.focus.name
         ipRole = AdvisorText.ipRole(advice)
         oopRole = AdvisorText.oopRole(advice)
@@ -59,21 +60,56 @@ public struct IndividualTrainingGroup: Identifiable, Equatable, Sendable {
     public let rows: [IndividualTrainingRow]
 }
 
-/// The Individual tab's rows: the players still to set, by squad, and how many are hidden as set.
+/// A player hidden as set, as the list of hidden players shows him: who, his slot, what is set and since when.
+public struct IndividualTrainingHiddenRow: Identifiable, Equatable, Sendable {
+    public let id: PlayerID
+    public let name: String
+    public let position: Position
+    /// The position's short name, "D C".
+    public let positionText: String
+    public var line: PitchLine { PitchLine(position) }
+    /// "Quickness · Wide Forward · Wide Outlet Winger": the focus and the two roles as set.
+    public let settingsText: String
+    /// "Set Fri 13 Nov", by the game's date; nil for a mark with no date yet.
+    public let setOnText: String?
+    /// Whether a focus is set that he can move on from: not when he is set to none.
+    public let canChangeFocus: Bool
+
+    public var spokenText: String {
+        ([name, positionText, settingsText] + [setOnText].compactMap { $0 }).joined(separator: ", ")
+    }
+}
+
+/// A player with focuses moved on from: his name and the engine's sentence listing them.
+public struct IndividualTrainingMovedOnRow: Identifiable, Equatable, Sendable {
+    public let id: PlayerID
+    public let name: String
+    public let text: String
+
+    public init(id: PlayerID, name: String, text: String) {
+        self.id = id; self.name = name; self.text = text
+    }
+}
+
+/// The Individual tab's rows: the players still to set, by squad, those hidden as set, and those with focuses moved
+/// on from.
 public struct IndividualTrainingList: Equatable, Sendable {
     /// One group for each squad with a player to show.
     public let groups: [IndividualTrainingGroup]
-    /// The players set in the game as the advice still has them.
-    public let hiddenCount: Int
+    /// The players set in the game as the advice still has them, in the engine's order.
+    public let hidden: [IndividualTrainingHiddenRow]
+    public var hiddenCount: Int { hidden.count }
     /// "3 of 23 players are hidden: set in the game as advised."; nil when nobody is hidden.
     public let hiddenText: String?
+    /// The players the advice lists who have focuses moved on from, in the engine's order.
+    public let movedOn: [IndividualTrainingMovedOnRow]
 }
 
 public enum IndividualTrainingPresentation {
     /// The engine's passage on what the advice is and what it rests on.
     public static var explanation: [String] { AdvisorText.individualTrainingLines }
     public static let playerLabel = "Player"
-    public static let slotLabel = "For"
+    public static let slotLabel = "At"
     public static let focusLabel = "Focus"
     public static let ipLabel = "In Possession role"
     public static let oopLabel = "Out of Possession role"
@@ -82,6 +118,14 @@ public enum IndividualTrainingPresentation {
 
     public static let setTitle = "Set"
     public static let showAllTitle = "Show all"
+    public static let changeFocusTitle = "Change focus"
+    /// What Change focus does, for assistive technology and the pointer's tip.
+    public static let changeFocusHelp = "The game says his focus is making no difference: advise the next best"
+    public static let notSetTitle = "Not set"
+    public static let offerAgainTitle = "Offer again"
+    public static let movedOnHeading = "Focuses moved on from"
+    /// The button that opens and closes the list of hidden players.
+    public static func listHiddenTitle(open: Bool) -> String { open ? "Close list" : "List hidden" }
     /// What the Set button does, for assistive technology and the pointer's tip.
     public static let setHelp = "His training is set in the game as shown here: hide him until it changes"
 
@@ -94,23 +138,34 @@ public enum IndividualTrainingPresentation {
     /// set in, and the advice for him is what he was set to. One the advice has changed for is shown with the engine's
     /// sentence on what changed; one set in another squad is shown as if never set, since nothing is known of what
     /// the game holds for him now.
-    public static func list(_ report: IndividualTrainingReport, set: [PlayerID: IndividualTrainingMark]) -> IndividualTrainingList {
+    public static func list(_ report: IndividualTrainingReport, set: [PlayerID: IndividualTrainingMark],
+                            movedOn: [PlayerID: [SpentFocus]] = [:]) -> IndividualTrainingList {
         var groups: [IndividualTrainingGroup] = []
-        var hidden = 0
+        var hidden: [IndividualTrainingHiddenRow] = []
+        var spent: [IndividualTrainingMovedOnRow] = []
         for squad in Squad.allCases {
             var rows: [IndividualTrainingRow] = []
             for advice in report.advice where advice.squad == squad {
                 let mark = set[advice.player].flatMap { $0.squad == advice.squad ? $0 : nil }
                 if let mark, mark.setting == advice.setting {
-                    hidden += 1
+                    hidden.append(IndividualTrainingHiddenRow(
+                        id: advice.player, name: advice.name, position: advice.ipRolePosition,
+                        positionText: advice.ipRolePosition.displayName,
+                        settingsText: [advice.focus.name, AdvisorText.ipRole(advice), AdvisorText.oopRole(advice)]
+                            .joined(separator: " · "),
+                        setOnText: mark.setOn.map { "Set \(DayText.short($0))" },
+                        canChangeFocus: mark.setting.focus != TrainingCatalog.noFocus))
                 } else {
                     rows.append(IndividualTrainingRow(advice, was: mark?.setting))
+                }
+                if let text = AdvisorText.movedOnFrom((movedOn[advice.player] ?? []).map(\.focus)) {
+                    spent.append(IndividualTrainingMovedOnRow(id: advice.player, name: advice.name, text: text))
                 }
             }
             if !rows.isEmpty { groups.append(IndividualTrainingGroup(squad: squad, heading: squad.displayName, rows: rows)) }
         }
-        return IndividualTrainingList(groups: groups, hiddenCount: hidden,
-                                      hiddenText: hiddenText(hidden, of: report.advice.count))
+        return IndividualTrainingList(groups: groups, hidden: hidden,
+                                      hiddenText: hiddenText(hidden.count, of: report.advice.count), movedOn: spent)
     }
 
     private static func hiddenText(_ hidden: Int, of all: Int) -> String? {

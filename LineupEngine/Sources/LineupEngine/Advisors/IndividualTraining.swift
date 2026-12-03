@@ -58,7 +58,8 @@ public struct IndividualTrainingAdvice: Equatable, Sendable {
     public let ipRolePosition: Position
     public let focus: TrainingOption
     public let ipRole: TrainingOption
-    /// The advised In Possession role is the one the tactic gives the slot, which the game's "Playing position" trains.
+    /// The advised In Possession role is set as the game's "Playing position", which trains the role the tactic gives:
+    /// only for a goalkeeper whose advised role is the tactic's own.
     public let ipRoleIsTheTactics: Bool
     public let oopRole: TrainingOption
     public let oopRoleIsTheTactics: Bool
@@ -108,9 +109,13 @@ public enum IndividualTraining {
     ///
     /// Throws what `Tactic.assignments` throws, `RatingError.missingAttribute` for a player with no value for a
     /// trainable attribute, and `RatingError` for other missing data.
+    ///
+    /// `movedOnFrom` holds, for a player, the focuses the owner has said to move on from (the game reports that a
+    /// focus is making no difference to him): they are not advised for him, so the next best is, or none.
     public static func report(tactic: Tactic, players: [Player], ownClub: String?, elevens: ElevensReport,
-                              accepted: [Retraining], catalog: RoleCatalog, training: TrainingCatalog,
-                              profile: RatingProfile, parameters: EngineParameters) throws -> IndividualTrainingReport {
+                              accepted: [Retraining], movedOnFrom: [PlayerID: Set<String>] = [:], catalog: RoleCatalog,
+                              training: TrainingCatalog, profile: RatingProfile,
+                              parameters: EngineParameters) throws -> IndividualTrainingReport {
         let assignments = try tactic.assignments(catalog: catalog)
         let engine = RatingEngine(profile: profile, parameters: parameters, configuration: .fm27)
         let slotOrder = Dictionary(uniqueKeysWithValues: assignments.enumerated().map { ($0.element.slot, $0.offset) })
@@ -131,7 +136,8 @@ public enum IndividualTraining {
             let menu = judged.basis == .retraining ? learning[player.id] ?? judged.assignment.ipPosition
                 : judged.assignment.ipPosition
             advice.append(try advise(player, at: judged.assignment, basis: judged.basis, ipRolePosition: menu,
-                                     catalog: catalog, training: training, engine: engine))
+                                     movedOnFrom: movedOnFrom[player.id] ?? [], catalog: catalog, training: training,
+                                     engine: engine))
         }
         advice.sort { a, b in
             let left = (squadOrder[a.squad] ?? 0, slotOrder[a.slot] ?? 0), right = (squadOrder[b.squad] ?? 0, slotOrder[b.slot] ?? 0)
@@ -173,12 +179,16 @@ public enum IndividualTraining {
     }
 
     private static func advise(_ player: Player, at assignment: SlotAssignment, basis: TrainingSlotBasis,
-                               ipRolePosition: Position, catalog: RoleCatalog, training: TrainingCatalog, engine: RatingEngine) throws
+                               ipRolePosition: Position, movedOnFrom: Set<String>, catalog: RoleCatalog, training: TrainingCatalog, engine: RatingEngine) throws
         -> IndividualTrainingAdvice {
         let focuses = training.focuses(forGoalkeeper: assignment.ipPosition == .goalkeeper)
         let ipRoles = catalog.roles(phase: .inPossession, at: ipRolePosition)
-        // The tactic's own role is "Playing position" only in the slot's own menu.
+        // The tactic's own role wins a tie in the slot's own menu.
         let tacticsIPRole = ipRolePosition == assignment.ipPosition ? assignment.ipRole.name : nil
+        // Only a goalkeeper is set to "Playing position": he plays one position. The game may count an outfield player
+        // at another position than the one meant, and "Playing position" would then train another role (the owner's
+        // word of 2 December 2026), so his role is always named.
+        let playingPosition = assignment.ipPosition == .goalkeeper ? tacticsIPRole : nil
         let oopRoles = catalog.roles(phase: .outOfPossession, at: assignment.oopPosition)
 
         var trainable = Set(focuses.flatMap(\.attributes))
@@ -215,7 +225,9 @@ public enum IndividualTraining {
 
         // No focus moves nothing, so it is worth 0: a focus is advised only when it is worth more than that.
         let none = TrainingOption(name: TrainingCatalog.noFocus, attributes: [], worth: 0)
-        let focus = pick(focuses.map { option($0.name, $0.attributes) }).flatMap { $0.worth > 0 ? $0 : nil } ?? none
+        // A focus he has moved on from still counts among his trainable attributes: only the choice leaves it out.
+        let offered = focuses.filter { !movedOnFrom.contains($0.name) }
+        let focus = pick(offered.map { option($0.name, $0.attributes) }).flatMap { $0.worth > 0 ? $0 : nil } ?? none
         // A tactic's slot has its own role in each phase's list.
         let ipRole = pick(ipRoles.map { option($0.name, training.marked(for: $0)) }, preferred: tacticsIPRole)
             ?? option(assignment.ipRole.name, training.marked(for: assignment.ipRole))
@@ -229,7 +241,7 @@ public enum IndividualTraining {
         return IndividualTrainingAdvice(
             player: player.id, name: player.name, age: player.age, squad: player.squad, slot: assignment.slot, basis: basis,
             ipPosition: assignment.ipPosition, ipRolePosition: ipRolePosition,
-            focus: focus, ipRole: ipRole, ipRoleIsTheTactics: ipRole.name == tacticsIPRole,
+            focus: focus, ipRole: ipRole, ipRoleIsTheTactics: ipRole.name == playingPosition,
             oopRole: oopRole, oopRoleIsTheTactics: oopRole.name == assignment.oopRole.name, worthMost: Array(worthMost))
     }
 }

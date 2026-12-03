@@ -141,7 +141,8 @@
 //                                              ("training-individual-accepted-…"), with three players set in
 //                                              the game and hidden and a fourth whose advice has changed since he was
 //                                              set ("training-individual-set-…", and "…-set-small-…" in the smallest
-//                                              window's width), and empty
+//                                              window's width), the same with the hidden players listed, tall
+//                                              ("training-individual-hidden-…"), and empty
 //                                              ("training-individual-empty-…").
 //                                              Its editors are drawn on their own: the first team's hierarchy
 //                                              as entered ("training-mentoring-hierarchy-editor-…"), the U21s'
@@ -667,6 +668,10 @@ let narrowWindow = CGSize(width: 800, height: 700)
         try ScreenPictures.write(model: model, to: directory, size: window, variant: variant, screens: [.training],
                                  trainingStart: individual)
     }
+    // The hidden players listed, each with what is set and its buttons, tall enough for the part under the squads.
+    try ScreenPictures.write(model: sampleModel(root, .individualTrainingSet), to: directory,
+                             size: CGSize(width: size.width, height: size.height * 3.5), variant: "individual-hidden",
+                             screens: [.training], trainingStart: TrainingStart(view: .individual, hiddenListed: true))
 }
 
 /// The Training screen's Mentoring tab: see the usage at the top.

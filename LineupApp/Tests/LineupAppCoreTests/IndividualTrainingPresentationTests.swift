@@ -72,7 +72,7 @@ import LineupEngine
         // The sample's first row is its goalkeeper.
         #expect(row.name == first.name)
         #expect(row.ageText == "Age \(first.age)")
-        #expect(row.slotText == "GK")
+        #expect(row.positionText == "GK")
         #expect(row.focus == "GK Shot Stopping")
         #expect(row.ipRole == AdvisorText.ipRole(first))
         #expect(row.ipRole.hasPrefix("Playing position ("))
@@ -89,9 +89,24 @@ import LineupEngine
         model.accept(RetrainingChoice(player: winger.player, position: .defenderLeft))
         let advice = try #require(report(model))
         let row = try #require(IndividualTrainingPresentation.groups(advice).flatMap(\.rows).first { $0.id == winger.player })
-        #expect(row.slotText == "D L")
+        #expect(row.positionText == "D L")
         #expect(row.judgedAt == "Judged at left back, the position he is learning.")
         #expect(row.spokenText.hasSuffix("Judged at left back, the position he is learning."))
+    }
+
+    @Test func aRowNamesThePositionNotTheSideOfTheTactic() throws {
+        // Training knows one centre-back, one central midfield and one striker, whichever slot the tactic has him in.
+        let advice = try #require(report(try sample()))
+        let back = try #require(advice.advice.first { $0.slot == .D_CR })
+        let row = try #require(IndividualTrainingPresentation.groups(advice).flatMap(\.rows).first { $0.id == back.player })
+        #expect(row.positionText == "D C" && row.position == .defenderCentral)
+        #expect(row.worthMost?.hasPrefix("Worth most to him at centre-back: ") == true)
+        #expect(Position.striker.displayName == "ST")
+        #expect(Position.midfielderCentral.displayName == "M C")
+        #expect(Position.defensiveMidfielder.displayName == "DM")
+        #expect(Position.attackingMidLeft.displayName == "AM L")
+        #expect(Position.goalkeeper.displayName == "GK")
+        #expect(IndividualTrainingPresentation.slotLabel == "At")
     }
 
     @Test func theTabsWordsAreTheEngines() {

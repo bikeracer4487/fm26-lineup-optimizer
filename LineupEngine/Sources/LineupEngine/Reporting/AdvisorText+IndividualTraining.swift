@@ -4,9 +4,10 @@ extension AdvisorText {
     public static let individualTrainingLines = [
         "For each player: the focus and the two roles whose attributes are worth most to his rating at the slot named, above what an average attribute is worth to him.",
         "A focus moves a player's growth toward its attributes and does not add to it (FM27, one tester's young players). That the attributes the game's training screen marks are the ones trained is not measured, and nor is how fast anything grows; age is not counted.",
-        "\"Playing position\" trains the role the tactic gives him.",
+        "An outfield player is always given a named role: the game may not count him at the position you mean, so \"Playing position\" could train another role. A goalkeeper plays one position, and is set to it.",
         "The game marks no attributes for an Out of Possession role. The advice takes it to train the role's attributes, as Sports Interactive's FM26 guidance has it, and keeps to the roles of his position.",
         "This app cannot read what is set in the game. Press Set when a player's training is as advised: he is then hidden until the advice for him changes, he moves to another squad, or an import finds him out on loan, after which he is listed when he is back.",
+        "When the game says a focus is making no difference to a player, list the hidden players and press Change focus: the next best focus is advised, which may be none.",
     ]
 
     /// The game's name for training the role the tactic gives the player.
@@ -20,17 +21,19 @@ extension AdvisorText {
     /// The advised Out of Possession role's name.
     public static func oopRole(_ advice: IndividualTrainingAdvice) -> String { advice.oopRole.name }
 
-    /// "Worth most to him at left centre-back: Jumping Reach, Anticipation, Acceleration and Pace"; nil when no
+    /// "Worth most to him at centre-back: Jumping Reach, Anticipation, Acceleration and Pace"; nil when no
     /// attribute is worth more to him than his average.
     public static func worthMost(_ advice: IndividualTrainingAdvice) -> String? {
         guard !advice.worthMost.isEmpty else { return nil }
-        return "Worth most to him at \(PositionText.plain(advice.slot)): \(nameList(advice.worthMost.map(\.rawValue)))"
+        return "Worth most to him at \(PositionText.plain(advice.ipPosition)): \(nameList(advice.worthMost.map(\.rawValue)))"
     }
 
     /// Why he is judged at his slot, when it is not his place in an eleven or his best own slot, and under which
     /// position his In Possession role is chosen when that is not the slot's own; nil otherwise.
     public static func judgedAt(_ advice: IndividualTrainingAdvice) -> String? {
-        let slot = PositionText.plain(advice.slot)
+        // The position, not the slot: training knows one centre-back, one central midfield and one striker, whichever
+        // side of the tactic the slot is on.
+        let slot = PositionText.plain(advice.ipPosition)
         switch advice.basis {
         case .retraining:
             guard advice.ipRolePosition != advice.ipPosition else { return "Judged at \(slot), the position he is learning." }
@@ -56,6 +59,12 @@ extension AdvisorText {
         }
         if was.oopRole != now.oopRole { parts.append("Out of Possession role (was \(was.oopRole))") }
         return parts.isEmpty ? nil : "Changed since you set him: \(nameList(parts))."
+    }
+
+    /// "Moved on from Quickness and Resistance": the focuses the owner has said to move on from for a player, in the
+    /// order given; nil for none.
+    public static func movedOnFrom(_ focuses: [String]) -> String? {
+        focuses.isEmpty ? nil : "Moved on from \(nameList(focuses))"
     }
 
     /// "No slot of the tactic to judge them at: A and B."; nil for nobody.

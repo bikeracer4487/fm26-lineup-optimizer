@@ -63,6 +63,8 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
     /// The Training screen's tab, the squad the Mentoring tab is asked to show (`MentoringPresentation.squadShown`
     /// decides the one shown), and what it has open for editing (nil: nothing).
     public var trainingView: TrainingView = .retraining
+    /// Whether the Individual tab lists the players hidden as set.
+    public var individualHiddenListed = false
     public var mentoringSquad: Squad = .firstTeam
     public var mentoringEditing: MentoringEditing?
     /// The Scouting screen's tab, its tactic (nil: the primary), the order of its candidates, the candidates' rows

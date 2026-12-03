@@ -131,3 +131,16 @@ The owner, the same evening: "you'll want to store the in-game date alongside th
 - **This design's calls:** readings are kept only when something has changed, to keep the file small; all of it lives in the training file with the retrainings.
 - **A limit from the review:** a player who goes out on loan and comes back between two imports of his own squad is never seen away, so he stays hidden unless the advice for him changes. The screen's sentence says an import must find him out on loan.
 - **Another:** importing one squad's paste as the other squad ends the settings of every player it moves or leaves out, and importing again correctly does not bring them back as set (they are kept as past).
+
+## 14. Changing a focus, named roles and positions (2 December 2026, evening)
+
+Four more things from the owner, built with no plan.
+
+- **The game says when a focus is spent; the app does not try to.** His words: "let me expand the 'hidden' players and click a button that indicates that I need to change/remove their individual training focus and you then recommend the NEXT most beneficial option, even if that's 'None', and we do away with the idea of you trying to determine if the training focus isn't helping."
+  - The line saying how many players are hidden has a button that lists them: each with his position, what is set, the game's date it was set, and two buttons.
+  - **Change focus** rules the focus he is set to out for him, with the game's date. The advice for him then takes the best of the focuses left, or none when none of them is worth more than nothing, and he is listed again to be set, with the line saying what changed.
+  - **Not set** takes back a Set pressed by mistake; the setting is kept as past.
+  - A part at the foot of the tab lists who has moved on from which focuses, with **Offer again**, which lets all of them be advised for him once more. This design's call: a focus stays ruled out until then, since nothing says how long a player stays tired of one.
+- **No "Playing position" for an outfield player.** His words: "the game can't be counted [on] to always consider them to be in the position you think they're in." Every outfield player's In Possession role is named. A goalkeeper, who plays one position, keeps "Playing position". A player set earlier to "Playing position" is listed again, with the line saying so.
+- **Positions, not slots.** Training has one D (C), one M (C) and one ST (C). The row's token and its sentences name the position the role is chosen under ("D C", "centre-back"), not the side of the tactic. The worths are still taken at the slot he is judged at, whose role may differ from the other side's.
+- **Any outfield player can train at any outfield position;** only a goalkeeper is held to his own, and no outfield player trains in goal. The app's rule for which position follows from the slot he is judged at or a retraining; choosing a position by hand is the Retraining tab's work (its own design).

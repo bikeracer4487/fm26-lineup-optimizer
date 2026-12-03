@@ -15,3 +15,14 @@ extension SlotID {
     /// is named the same way, left to right; no parentheses, so a name can sit inside them ("Wing-Back (left back)").
     public var longName: String { PositionText.plain(self) }
 }
+
+extension Position {
+    /// The position's short name on screen, as a slot's is written: "D C", "AM L", "GK", and "ST" for the striker.
+    /// Training knows positions, not the slots of a tactic: one centre-back, one central midfield, one striker.
+    public var displayName: String {
+        switch self {
+        case .striker: "ST"
+        default: rawValue.replacingOccurrences(of: "(", with: "").replacingOccurrences(of: ")", with: "")
+        }
+    }
+}

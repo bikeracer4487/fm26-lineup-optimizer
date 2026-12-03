@@ -8,9 +8,12 @@ public struct TrainingStart: Sendable {
     public var view: TrainingView
     public var squad: Squad
     public var editing: MentoringEditing?
+    /// Whether the Individual tab lists the players hidden as set.
+    public var hiddenListed: Bool
 
-    public init(view: TrainingView = .retraining, squad: Squad = .firstTeam, editing: MentoringEditing? = nil) {
-        self.view = view; self.squad = squad; self.editing = editing
+    public init(view: TrainingView = .retraining, squad: Squad = .firstTeam, editing: MentoringEditing? = nil,
+                hiddenListed: Bool = false) {
+        self.view = view; self.squad = squad; self.editing = editing; self.hiddenListed = hiddenListed
     }
 }
 
@@ -33,7 +36,7 @@ public struct TrainingScreen: View {
                 switch navigation.trainingView {
                 case .retraining: RetrainingTab(model: model)
                 case .mentoring: MentoringTab(model: model, navigation: navigation)
-                case .individual: IndividualTrainingTab(model: model)
+                case .individual: IndividualTrainingTab(model: model, navigation: navigation)
                 }
             }
             .padding(.bottom, Theme.Spacing.l)

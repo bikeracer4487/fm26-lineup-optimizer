@@ -252,6 +252,18 @@ public struct IndividualTrainingMark: Equatable, Codable, Sendable {
     }
 }
 
+/// A focus the owner has said to move on from for a player, with the game's date that day: the game reported that it
+/// was making no difference to him.
+public struct SpentFocus: Equatable, Codable, Sendable {
+    public var focus: String
+    public var on: Day
+
+    public init(focus: String, on: Day) {
+        self.focus = focus
+        self.on = on
+    }
+}
+
 /// An individual training setting that has ended: who had it, what it was, from when to when by the game's date, and
 /// his attributes over it. Kept so that what each setting did can be measured later.
 public struct PastIndividualTraining: Equatable, Codable, Sendable {
@@ -279,15 +291,20 @@ public struct TrainingState: Equatable, Codable, Sendable {
     public var individualSet: [PlayerID: IndividualTrainingMark]
     /// The settings that have ended, oldest first: replaced by another, dropped at an import, or cleared by Show all.
     public var individualPast: [PastIndividualTraining]
+    /// For a player, the focuses the owner has said to move on from, in the order he said so. They are not advised for
+    /// him again until he asks.
+    public var individualFocusesMovedOn: [PlayerID: [SpentFocus]]
 
     /// `accepted` is kept in `order`, as decoding keeps it, so a state equals its own round trip.
     public init(accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
                 observations: [RetrainingChoice: [FamiliarityObservation]] = [:], names: [PlayerID: String] = [:],
-                individualSet: [PlayerID: IndividualTrainingMark] = [:], individualPast: [PastIndividualTraining] = []) {
+                individualSet: [PlayerID: IndividualTrainingMark] = [:], individualPast: [PastIndividualTraining] = [],
+                individualFocusesMovedOn: [PlayerID: [SpentFocus]] = [:]) {
         self.accepted = accepted.sorted { Self.order(Self.choice($0), Self.choice($1)) }
         self.rejected = rejected; self.observations = observations; self.names = names
         self.individualSet = individualSet
         self.individualPast = individualPast
+        self.individualFocusesMovedOn = individualFocusesMovedOn
     }
 
     /// Takes a reading on `day` of each of `players` who is set, as `IndividualTrainingMark.record` does.
@@ -345,7 +362,7 @@ public struct TrainingState: Equatable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case accepted, rejected, observations, names, individualSet, individualPast
+        case accepted, rejected, observations, names, individualSet, individualPast, individualFocusesMovedOn
     }
 
     public init(from decoder: any Decoder) throws {
@@ -358,6 +375,7 @@ public struct TrainingState: Equatable, Codable, Sendable {
         // Absent from a file saved before the Individual tab had its buttons.
         individualSet = try c.decodeIfPresent([PlayerID: IndividualTrainingMark].self, forKey: .individualSet) ?? [:]
         individualPast = try c.decodeIfPresent([PastIndividualTraining].self, forKey: .individualPast) ?? []
+        individualFocusesMovedOn = try c.decodeIfPresent([PlayerID: [SpentFocus]].self, forKey: .individualFocusesMovedOn) ?? [:]
     }
 
     /// Every list is written in `order`, because neither a set nor a dictionary keyed by pairs has a fixed order.
@@ -371,5 +389,6 @@ public struct TrainingState: Equatable, Codable, Sendable {
         try c.encode(names, forKey: .names)
         try c.encode(individualSet, forKey: .individualSet)
         try c.encode(individualPast, forKey: .individualPast)
+        try c.encode(individualFocusesMovedOn, forKey: .individualFocusesMovedOn)
     }
 }
