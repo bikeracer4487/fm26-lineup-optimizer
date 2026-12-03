@@ -150,6 +150,53 @@ public enum RefreshText {
     public static let clipboardLeftAlone = "You copied something during the refresh, so the clipboard has your copy, "
         + "not what it held before."
 
+    // MARK: The app changing during the run
+
+    /// The fixture was confirmed while FMRTE was copied: a confirmed fixture is never changed.
+    public static func opponentConfirmed(_ opponent: String) -> String {
+        "The match against \(opponent) was confirmed during the refresh, so their squad was not read onto it."
+    }
+
+    /// The fixture was deleted while FMRTE was copied.
+    public static func opponentGone(_ opponent: String) -> String {
+        "The match against \(opponent) was deleted during the refresh, so their squad was not read onto it."
+    }
+
+    /// The fixture was given another opponent while FMRTE was copied: the copy is of the club it was against before.
+    public static func opponentChanged(_ opponent: String) -> String {
+        "The match against \(opponent) was changed to another opponent during the refresh, "
+            + "so \(opponent)'s squad was not read onto it."
+    }
+
+    // MARK: The report
+
+    /// The report's heading after a run that fetched something, dated with today in the game.
+    public static func refreshedHeading(_ day: Day) -> String {
+        "Refreshed from FMRTE, dated \(DayText.short(day))"
+    }
+
+    /// The report's heading after a run that was stopped or fetched nothing.
+    public static let notRefreshedHeading = "Not refreshed"
+    /// Above the lines of the parts that did not come in.
+    public static let notFetchedHeading = "Not fetched"
+
+    /// "First team: 38 players, 12 out on loan", "U21s: 18 players".
+    public static func fetchedSquad(_ part: RefreshPart, players: Int, onLoan: Int) -> String {
+        let count = players == 1 ? "1 player" : "\(players) players"
+        let loans = onLoan == 0 ? "" : ", \(onLoan) out on loan"
+        return "\(part.name(opponent: nil)): \(count)\(loans)"
+    }
+
+    /// "League table: 24 teams".
+    public static func fetchedLeague(teams: Int) -> String {
+        "\(RefreshPart.leagueTable.name(opponent: nil)): \(teams == 1 ? "1 team" : "\(teams) teams")"
+    }
+
+    /// "Wycombe: their squad read for Sat 21 Nov", the day being the fixture's.
+    public static func fetchedOpponent(_ opponent: String, on day: Day) -> String {
+        "\(RefreshPart.opponent.name(opponent: opponent)): their squad read for \(DayText.short(day))"
+    }
+
     // MARK: Helpers
 
     /// The part as a phrase in a sentence: "the U21s", "Wycombe".

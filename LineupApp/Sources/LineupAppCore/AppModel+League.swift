@@ -6,7 +6,9 @@ extension AppModel {
 
     /// Reads the league table off the clipboard and keeps it with today in the game. On a refusal the table held stays,
     /// and `leaguePasteProblem` says why. A paste does not plan: it clears the kept suggestions and nothing else.
+    /// Nothing happens while a refresh is going.
     public func pasteLeagueTable() {
+        guard !isRefreshing else { return }
         let text: String, config: Data
         switch readClipboardAndConfig() {
         case .success(let read): (text, config) = read

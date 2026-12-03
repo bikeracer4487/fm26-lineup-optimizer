@@ -7,8 +7,9 @@ extension AppModel {
     /// with no suggestion (the advice not ready, a past day, a confirmed match) the importance stays as it was. The
     /// pasted players are read and dropped: they enter no squad, mark, plan or advice, and nothing is saved here (the
     /// draft is saved with the fixture). On a refusal the draft keeps its strength, importance and any earlier reading,
-    /// and `pasteProblem` says why.
+    /// and `pasteProblem` says why. Nothing happens while a refresh is going.
     public func pasteOpponentSquad(into draft: inout FixtureDraft) {
+        guard !isRefreshing else { return }
         let text: String, config: Data
         switch readClipboardAndConfig() {
         case .success(let read): (text, config) = read

@@ -77,6 +77,13 @@ public struct AppEnvironment: Sendable {
     public internal(set) var settings: AppSettings
     public internal(set) var notices: [Notice]
     public internal(set) var lastImport: ImportOutcome?
+    /// The part a Refresh from FMRTE is fetching; nil when no run is going. Set before the run's first wait, so the
+    /// buttons it disables are disabled at once.
+    public internal(set) var refreshProgress: RefreshProgress? = nil
+    /// What the last refresh brought in and what it did not; nil until one has run, and after a paste or "Dismiss".
+    public internal(set) var lastRefresh: RefreshReport? = nil
+    /// Counts the refreshes started, so a run's progress is shown only while that run is going.
+    @ObservationIgnored var refreshRun = 0
     /// The plan for the saved fixtures, worked out again by every action that changes what it depends on.
     public internal(set) var planState: PlanState
     /// Whether Fixtures and Match Selection show the matches from before the days the advice reads (`isEarlier`) as
