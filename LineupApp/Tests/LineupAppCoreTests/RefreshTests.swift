@@ -46,7 +46,7 @@ import LineupEngine
     @Test func refreshImportsEverything() async throws {
         let (t, fmrte, ids) = try model()
         let planned = t.model.timesPlanned
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         for squad in Squad.allCases { #expect(t.model.squad.importedOn[squad] == TestModel.today, "\(squad)") }
         #expect(t.model.league.table?.teams.count == 24)
         #expect(try fixture(ids[0], in: t).opponentReading != nil)
@@ -75,7 +75,7 @@ import LineupEngine
 
     @Test func firstTeamLineCountsThoseOutOnLoan() async throws {
         let (t, _, _) = try model()
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let firstTeam = t.model.players.filter { $0.squad == .firstTeam }
         let onLoan = firstTeam.filter {
             if case .loanedOut = t.model.squad.book.loanStatus(of: $0, override: nil) { true } else { false }
@@ -114,7 +114,7 @@ import LineupEngine
         var tabs = try sampleTabs()
         tabs[0].squads.removeLast()
         let (t, _, ids) = try model(tabs: tabs)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.squad.importedOn[.u18] == nil)
         #expect(t.model.squad.importedOn[.u21] == TestModel.today)
         #expect(t.model.league.table != nil)
@@ -129,7 +129,7 @@ import LineupEngine
         var tabs = try sampleTabs()
         tabs[0].squads[1].copy = "not a grid"
         let (t, _, _) = try model(tabs: tabs)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.squad.importedOn[.u21] == nil)
         let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched.count == 1)
@@ -140,7 +140,7 @@ import LineupEngine
         var tabs = try sampleTabs()
         tabs.removeFirst()
         let (t, _, _) = try model(tabs: tabs)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched == [RefreshText.noClubTab(club)])
         #expect(report.fetched == ["League table: 24 teams", "Opponent A: their squad read for Sat 14 Nov"])
@@ -150,7 +150,7 @@ import LineupEngine
         let (t, fmrte, ids) = try model()
         fmrte.windowGoesAfterCopies = 0
         for id in ids { t.model.deleteFixture(id) }
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.fetched.isEmpty)
         #expect(report.heading == RefreshText.notRefreshedHeading)
@@ -159,7 +159,7 @@ import LineupEngine
     @Test func noFixtureToCome() async throws {
         let (t, _, ids) = try model()
         for id in ids { t.model.deleteFixture(id) }
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched == [RefreshText.noFixture])
         #expect(report.fetched.count == 4)
@@ -168,7 +168,7 @@ import LineupEngine
     @Test func openFixtureSkipped() async throws {
         let (t, fmrte, ids) = try model()
         let before = try fixture(ids[0], in: t)
-        await t.model.refreshFromFMRTE(editing: ids[0])
+        await t.model.refreshFromFMRTE(editing: { ids[0] })
         #expect(try fixture(ids[0], in: t) == before)
         #expect(t.model.lastRefresh?.notFetched == [RefreshText.opponentOpenForEditing(opponent)])
         // The opponent's tabs were never selected.
@@ -207,13 +207,29 @@ import LineupEngine
         #expect(report.notFetched == [RefreshText.opponentGone(opponent)])
     }
 
-    @Test func fixtureOpenedDuringRunIsLeftAlone() throws {
-        let (t, _, ids) = try model()
+    /// The editor's fixture as the closure reports it: none at the press, the next fixture once asked again.
+    @MainActor private final class EditorOpensDuringRun {
+        let opensOn: FixtureID
+        private(set) var asked = 0
+        init(opensOn: FixtureID) { self.opensOn = opensOn }
+        func editing() -> FixtureID? {
+            asked += 1
+            return asked == 1 ? nil : opensOn
+        }
+    }
+
+    @Test func fixtureOpenedDuringRunIsLeftAlone() async throws {
+        let (t, fmrte, ids) = try model()
         let before = try fixture(ids[0], in: t)
-        let report = t.model.applyRefresh(try opponentCopies(), request: opponentRequest(ids[0], on: before.date),
-                                          config: try sampleConfig(), editing: ids[0])
+        let editor = EditorOpensDuringRun(opensOn: ids[0])
+        await t.model.refreshFromFMRTE(editing: { editor.editing() })
+        #expect(editor.asked == 2)
+        // Its squad was copied, since the editor was closed at the press, but not read onto the fixture.
+        #expect(fmrte.tabSelections.contains(2))
         #expect(try fixture(ids[0], in: t) == before)
+        let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched == [RefreshText.opponentOpenForEditing(opponent)])
+        #expect(report.fetched.count == 4)
     }
 
     @Test func fixtureGivenAnotherOpponentDuringRunIsLeftAlone() throws {
@@ -240,7 +256,7 @@ import LineupEngine
 
     @Test func clubUnknownStops() async throws {
         let (t, fmrte, _) = try model(pasteFirstTeam: false)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched == [RefreshText.clubUnknown])
         #expect(report.heading == RefreshText.notRefreshedHeading)
@@ -255,7 +271,7 @@ import LineupEngine
         let (t, fmrte, _) = try model()
         let error = CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: "/nowhere/config.json"])
         t.input.config = .failure(error)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.notFetched == [t.model.describeConfigFailure(error)])
         #expect(report.notFetched.first?.contains("/nowhere/config.json") == true)
@@ -265,7 +281,7 @@ import LineupEngine
 
     @Test func permissionStops() async throws {
         let (t, fmrte, _) = try model(readiness: .noPermission)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let report = try #require(t.model.lastRefresh)
         #expect(report.needsPermission)
         #expect(report.notFetched == [RefreshText.noPermission])
@@ -277,7 +293,7 @@ import LineupEngine
 
     @Test func otherStopsDoNotAskForPermission() async throws {
         let (t, _, _) = try model(readiness: .notRunning)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.lastRefresh?.needsPermission == false)
         #expect(t.model.lastRefresh?.notFetched == [RefreshText.notRunning])
     }
@@ -287,19 +303,19 @@ import LineupEngine
     @Test func leagueSettingSaved() async throws {
         let (t, _, _) = try model()
         #expect(t.model.settings.fmrteLeagueTab == nil)
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.settings.fmrteLeagueTab == "Sky Bet League One")
         #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One")])
         // Kept: the next run uses the setting and says nothing of it.
         #expect(t.reopened().settings.fmrteLeagueTab == "Sky Bet League One")
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.lastRefresh?.notes == [])
     }
 
     @Test func clipboardLeftAloneIsNoted() async throws {
         let (t, fmrte, _) = try model()
         fmrte.ownerCopiesDuringRun = true
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.lastRefresh?.notes.contains(RefreshText.clipboardLeftAlone) == true)
     }
 
@@ -325,14 +341,14 @@ import LineupEngine
         t.model.pasteOpponentSquad(into: &draft)
         #expect(draft == untouched)
         // A second press does nothing either.
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(fmrte.tabSelections.isEmpty)
         #expect(t.model.lastRefresh == nil)
     }
 
     @Test func pasteClearsTheReport() async throws {
         let (t, _, _) = try model()
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.lastRefresh != nil)
         try t.importU21()
         #expect(t.model.lastRefresh == nil)
@@ -341,7 +357,7 @@ import LineupEngine
 
     @Test func dismissClearsTheReport() async throws {
         let (t, _, _) = try model()
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         t.model.dismissRefresh()
         #expect(t.model.lastRefresh == nil)
     }
@@ -350,7 +366,7 @@ import LineupEngine
 
     @Test func progressFromAnEndedRunIsIgnored() async throws {
         let (t, _, _) = try model()
-        await t.model.refreshFromFMRTE(editing: nil)
+        await t.model.refreshFromFMRTE(editing: { nil })
         let ended = t.model.refreshRun
         t.model.showProgress(.u21, opponent: nil, run: ended)
         #expect(t.model.refreshProgress == nil)

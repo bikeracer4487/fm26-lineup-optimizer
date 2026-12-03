@@ -12,9 +12,10 @@ extension AppModel {
 
     /// Copies the three squads, the league table and the next fixture's opponent from FMRTE's open tabs, then applies
     /// the copies together through the paste's own code and reports each part (design, sections 6.1 to 6.6). Everything
-    /// but the copying runs on the main actor; the copying runs off it, since FMRTE's window blocks. `editing` is the
-    /// fixture the editor has open, whose opponent is not fetched. Nothing happens while a run is going.
-    public func refreshFromFMRTE(editing: FixtureID?) async {
+    /// but the copying runs on the main actor; the copying runs off it, since FMRTE's window blocks. `editing` says which
+    /// fixture the editor has open, whose opponent is not fetched: it is asked at the press, and again when the copies
+    /// are applied, since the owner may open the editor during the run. Nothing happens while a run is going.
+    public func refreshFromFMRTE(editing: @escaping @MainActor () -> FixtureID?) async {
         guard !isRefreshing else { return }
         refreshRun &+= 1
         let run = refreshRun
@@ -32,7 +33,7 @@ extension AppModel {
         }
         let opponent: OpponentTarget
         if let next {
-            opponent = next.id == editing
+            opponent = next.id == editing()
                 ? .skip(reason: RefreshText.opponentOpenForEditing(next.opponent))
                 : .fetch(fixture: next.id, club: next.opponent, date: next.date)
         } else {
@@ -53,7 +54,8 @@ extension AppModel {
             let sentence = RefreshText.stop(for: readiness) ?? RefreshText.windowNotReadable
             finishRefresh(.stopped(sentence, needsPermission: readiness == .noPermission))
         case .fetched(let copies):
-            finishRefresh(applyRefresh(copies, request: request, config: config, editing: editing))
+            // Asked again: a fixture opened during the run is not written to under the owner.
+            finishRefresh(applyRefresh(copies, request: request, config: config, editing: editing()))
         }
     }
 
