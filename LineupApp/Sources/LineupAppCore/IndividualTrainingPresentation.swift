@@ -20,6 +20,8 @@ public struct IndividualTrainingRow: Identifiable, Equatable, Sendable {
     public let worthMost: String?
     /// The engine's sentence for a slot chosen for a reason that needs saying; nil otherwise.
     public let judgedAt: String?
+    /// The engine's sentence for what the advice changes in a player the owner had set; nil for one he has not set.
+    public let changed: String?
 
     /// The row as said to assistive technology.
     public var spokenText: String {
@@ -28,12 +30,13 @@ public struct IndividualTrainingRow: Identifiable, Equatable, Sendable {
             "\(IndividualTrainingPresentation.focusLabel) \(focus)",
             "\(IndividualTrainingPresentation.ipLabel) \(ipRole)",
             "\(IndividualTrainingPresentation.oopLabel) \(oopRole)",
-            worthMost, judgedAt,
+            worthMost, judgedAt, changed,
         ]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }
 
-    init(_ advice: IndividualTrainingAdvice) {
+    init(_ advice: IndividualTrainingAdvice, was: TrainingSetting? = nil) {
+        changed = was.flatMap { AdvisorText.changedSinceSet(advice, was: $0) }
         id = advice.player
         name = advice.name
         ageText = "Age \(advice.age)"
@@ -56,6 +59,16 @@ public struct IndividualTrainingGroup: Identifiable, Equatable, Sendable {
     public let rows: [IndividualTrainingRow]
 }
 
+/// The Individual tab's rows: the players still to set, by squad, and how many are hidden as set.
+public struct IndividualTrainingList: Equatable, Sendable {
+    /// One group for each squad with a player to show.
+    public let groups: [IndividualTrainingGroup]
+    /// The players set in the game as the advice still has them.
+    public let hiddenCount: Int
+    /// "3 of 23 players are hidden: set in the game as advised."; nil when nobody is hidden.
+    public let hiddenText: String?
+}
+
 public enum IndividualTrainingPresentation {
     /// The engine's passage on what the advice is and what it rests on.
     public static var explanation: [String] { AdvisorText.individualTrainingLines }
@@ -67,14 +80,44 @@ public enum IndividualTrainingPresentation {
     public static let failedLead = "The individual training advice could not be worked out."
     public static let nobody = "Nobody to list."
 
+    public static let setTitle = "Set"
+    public static let showAllTitle = "Show all"
+    /// What the Set button does, for assistive technology and the pointer's tip.
+    public static let setHelp = "His training is set in the game as shown here: hide him until it changes"
+
     /// The report's rows, one group for each squad that has any, in the engine's order.
     public static func groups(_ report: IndividualTrainingReport) -> [IndividualTrainingGroup] {
+        list(report, set: [:]).groups
+    }
+
+    /// The rows to show and the count of those hidden. A player is hidden while he is set (`set`), in the squad he was
+    /// set in, and the advice for him is what he was set to. One the advice has changed for is shown with the engine's
+    /// sentence on what changed; one set in another squad is shown as if never set, since nothing is known of what
+    /// the game holds for him now.
+    public static func list(_ report: IndividualTrainingReport, set: [PlayerID: IndividualTrainingMark]) -> IndividualTrainingList {
         var groups: [IndividualTrainingGroup] = []
+        var hidden = 0
         for squad in Squad.allCases {
-            let rows = report.advice.filter { $0.squad == squad }.map(IndividualTrainingRow.init)
+            var rows: [IndividualTrainingRow] = []
+            for advice in report.advice where advice.squad == squad {
+                let mark = set[advice.player].flatMap { $0.squad == advice.squad ? $0 : nil }
+                if let mark, mark.setting == advice.setting {
+                    hidden += 1
+                } else {
+                    rows.append(IndividualTrainingRow(advice, was: mark?.setting))
+                }
+            }
             if !rows.isEmpty { groups.append(IndividualTrainingGroup(squad: squad, heading: squad.displayName, rows: rows)) }
         }
-        return groups
+        return IndividualTrainingList(groups: groups, hiddenCount: hidden,
+                                      hiddenText: hiddenText(hidden, of: report.advice.count))
+    }
+
+    private static func hiddenText(_ hidden: Int, of all: Int) -> String? {
+        guard hidden > 0 else { return nil }
+        let reason = "set in the game as advised."
+        if hidden == all { return "All \(all) players are hidden: \(reason)" }
+        return "\(hidden) of \(all) players \(hidden == 1 ? "is" : "are") hidden: \(reason)"
     }
 
     /// The engine's sentence naming the players it could judge at no slot; nil for none.

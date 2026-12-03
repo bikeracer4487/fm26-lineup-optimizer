@@ -1118,6 +1118,25 @@ public enum SampleData {
     /// every two weeks since, his familiarity rising a point each time (short of solid) and the squad's copy showing the
     /// latest; the second recommendation made before it was accepted, turned down; and a second retraining, of the
     /// player with the longest name, accepted, and another position of his turned down, before he left the squads.
+    /// The sample with the individual training of its first three players set in the game as advised, so they are
+    /// hidden on the Individual tab, and its fourth set with another focus, so his row says what has changed.
+    @MainActor public static func modelWithIndividualTrainingSet(repositoryRoot: URL) throws -> AppModel {
+        let model = try model(repositoryRoot: repositoryRoot)
+        guard case .ready(let report) = model.individualTraining, report.advice.count > 4 else {
+            throw SampleDataError(description: "The sample has no individual training advice to set.")
+        }
+        model.changeTraining(replanning: false) { state in
+            for advice in report.advice.prefix(3) {
+                state.individualSet[advice.player] = IndividualTrainingMark(setting: advice.setting, squad: advice.squad)
+            }
+            let changed = report.advice[3]
+            var was = changed.setting
+            was.focus = "Endurance"
+            state.individualSet[changed.player] = IndividualTrainingMark(setting: was, squad: changed.squad)
+        }
+        return model
+    }
+
     @MainActor public static func modelWithRetrainingUnderWay(repositoryRoot: URL) throws -> AppModel {
         let model = try build(repositoryRoot: repositoryRoot).model
         guard let accepted = model.training.accepted.first,

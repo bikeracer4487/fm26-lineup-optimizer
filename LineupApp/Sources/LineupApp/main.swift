@@ -138,7 +138,10 @@
 //                                              ("training-individual-tall-…"), in the smallest window's width
 //                                              ("training-individual-small-…"), with a retraining under way, whose
 //                                              player is judged at the position he is learning
-//                                              ("training-individual-accepted-…"), and empty
+//                                              ("training-individual-accepted-…"), with three players set in
+//                                              the game and hidden and a fourth whose advice has changed since he was
+//                                              set ("training-individual-set-…", and "…-set-small-…" in the smallest
+//                                              window's width), and empty
 //                                              ("training-individual-empty-…").
 //                                              Its editors are drawn on their own: the first team's hierarchy
 //                                              as entered ("training-mentoring-hierarchy-editor-…"), the U21s'
@@ -303,6 +306,7 @@ enum SampleState {
     case plain, failedImport, afterImport, tacticProblem, unsavedTacticChange, pastFixtures
     case afterConfirmingFirst, midSeason, earlierSeason, summer, bans, bansNotForTheFirst, choices, missedFixture, missedEleven, missedElevenWhileStopped, twoMatchesOnOneDay
     case jadedPlayers, nobodyNeedingRest, beforeRetraining, retrainingUnderWay, retrainingBehind, nothingToRetrain, loanee
+    case individualTrainingSet
     case differingSuggestion
     case hierarchy, staleHierarchy, mentoringGroup, mentoringWarning, stoppedGroup, mentoringFailure
     case arrowsRead, harmfulArrow, noInfluence, regrouping, spentGroup, endedGroup, youngPlayers
@@ -338,6 +342,7 @@ enum SampleState {
         case .nobodyNeedingRest: return try SampleData.modelWithNobodyNeedingRest(repositoryRoot: url)
         case .beforeRetraining: return try SampleData.modelBeforeRetraining(repositoryRoot: url)
         case .retrainingUnderWay: return try SampleData.modelWithRetrainingUnderWay(repositoryRoot: url)
+        case .individualTrainingSet: return try SampleData.modelWithIndividualTrainingSet(repositoryRoot: url)
         case .retrainingBehind: return try SampleData.modelWithRetrainingBehind(repositoryRoot: url)
         case .nothingToRetrain: return try SampleData.modelWithNothingToRetrain(repositoryRoot: url)
         case .loanee: return try SampleData.modelWithLoanee(repositoryRoot: url)
@@ -652,6 +657,10 @@ let narrowWindow = CGSize(width: 800, height: 700)
          CGSize(width: Theme.Layout.minimumWindow.width, height: Theme.Layout.minimumWindow.height * 9)),
         // A retraining under way, so its player is judged at the position he is learning.
         ("individual-accepted", sampleModel(root, .retrainingUnderWay), CGSize(width: size.width, height: size.height * 3)),
+        // Three players set in the game and hidden, and a fourth set with another focus than is advised now.
+        ("individual-set", sampleModel(root, .individualTrainingSet), size),
+        ("individual-set-small", sampleModel(root, .individualTrainingSet),
+         CGSize(width: Theme.Layout.minimumWindow.width, height: Theme.Layout.minimumWindow.height * 2)),
         ("individual-empty", SampleData.emptyModel(), size),
     ]
     for (variant, model, window) in pictures {

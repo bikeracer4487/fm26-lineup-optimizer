@@ -648,12 +648,20 @@ public enum Theme {
         public static let keyMark: CGFloat = 12
         public static let keySolidHeight: CGFloat = 14
         /// The Individual tab's columns: a player's name and age, his slot's token, the focus and each of the two roles,
-        /// room for "Splitting Outlet Attacking Midfielder" on two lines; together no wider than `columnMaximumWidth`.
-        public static let individualNameWidth: CGFloat = 210
-        public static let individualSlotWidth: CGFloat = 70
-        public static let individualFocusWidth: CGFloat = 160
-        public static let individualRoleWidth: CGFloat = 210
+        /// room for "Splitting Outlet Attacking Midfielder" on two lines.
+        public static let individualNameWidth: CGFloat = 200
+        public static let individualSlotWidth: CGFloat = 66
+        public static let individualFocusWidth: CGFloat = 150
+        public static let individualRoleWidth: CGFloat = 200
         public static let individualColumnGap: CGFloat = 16
+        /// The slot, the focus and the two roles with the gaps between them: the width a row's notes run to.
+        public static let individualSettingsWidth: CGFloat = individualSlotWidth + individualFocusWidth
+            + 2 * individualRoleWidth + 3 * individualColumnGap
+        /// The Set button at the end of a row.
+        public static let individualSetWidth: CGFloat = 60
+        /// The tab's parts are no wider than its six columns and the gaps between them.
+        public static let individualMaximumWidth: CGFloat = individualNameWidth + individualSlotWidth + individualFocusWidth
+            + 2 * individualRoleWidth + individualSetWidth + 5 * individualColumnGap
         /// A setting's label before it in a narrow window, room for the longest: "Out of Possession role".
         public static let individualLabelWidth: CGFloat = 160
     }

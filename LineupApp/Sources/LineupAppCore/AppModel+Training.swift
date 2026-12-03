@@ -14,6 +14,44 @@ extension AppModel {
         return advice
     }
 
+    /// Records that the player's individual training is set in the game as the advice has it now, which hides him on
+    /// the Individual tab until the advice for him changes, he moves squad or he goes out on loan. Does not plan again:
+    /// the plan does not use it. Nothing happens for a player with no advice, or within `trainingActionInterval` of the
+    /// last training action: his row goes at once, so the next row's button moves under the pointer.
+    public func markIndividualTrainingSet(_ player: PlayerID) {
+        trainingAction {
+            guard case .ready(let report) = individualTraining,
+                  let advice = report.advice.first(where: { $0.player == player }) else { return }
+            changeTraining(replanning: false) {
+                $0.individualSet[player] = IndividualTrainingMark(setting: advice.setting, squad: advice.squad)
+            }
+        }
+    }
+
+    /// Forgets every player set in the game, so the Individual tab lists everyone again; nothing within
+    /// `trainingActionInterval` of the last training action.
+    public func showAllIndividualTraining() {
+        trainingAction {
+            changeTraining(replanning: false) { $0.individualSet = [:] }
+        }
+    }
+
+    /// Forgets the players set in the game of whom that can no longer be said: one in another squad than when he was
+    /// set, one out on loan (so he is listed the day he comes back), and one in no squad. Called after a squad is
+    /// imported and when the club's name changes, which decides who is on loan.
+    func dropSpentIndividualTrainingMarks() {
+        guard !training.individualSet.isEmpty else { return }
+        let players = Dictionary(squad.book.allPlayers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let club = ownClub
+        changeTraining(replanning: false) { state in
+            state.individualSet = state.individualSet.filter { id, mark in
+                guard let player = players[id], player.squad == mark.squad else { return false }
+                if case .loanedOut = LoanStatus.of(player, ownClub: club) { return false }
+                return true
+            }
+        }
+    }
+
     private func workedOutIndividualTraining(elevens: ElevensReport) -> IndividualTrainingState {
         timesIndividualTrainingWorkedOut += 1
         guard let primary = primaryTactic else {

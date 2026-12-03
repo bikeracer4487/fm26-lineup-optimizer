@@ -21,6 +21,9 @@ public struct TrainingFocus: Equatable, Sendable {
 /// differently from the role catalogue. The lists are the owner's reading of the screen on 2 December 2026
 /// (`docs/Research/fm27-individual-training-focuses-and-roles.md`).
 public struct TrainingCatalog: Sendable {
+    /// The focus menu's entry for no focus at all.
+    public static let noFocus = "None"
+
     /// In the game's menu order.
     public let focuses: [TrainingFocus]
     /// By phase and role name: the attributes the screen marks, key first.

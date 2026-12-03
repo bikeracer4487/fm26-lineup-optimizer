@@ -6,7 +6,7 @@ extension AdvisorText {
         "A focus moves a player's growth toward its attributes and does not add to it (FM27, one tester's young players). That the attributes the game's training screen marks are the ones trained is not measured, and nor is how fast anything grows; age is not counted.",
         "\"Playing position\" trains the role the tactic gives him.",
         "The game marks no attributes for an Out of Possession role. The advice takes it to train the role's attributes, as Sports Interactive's FM26 guidance has it, and keeps to the roles of his position.",
-        "This app cannot read what is set in the game: check each player there.",
+        "This app cannot read what is set in the game. Press Set when a player's training is as advised: he is then hidden until the advice for him changes, he moves to another squad or he comes back from a loan.",
     ]
 
     /// The game's name for training the role the tactic gives the player.
@@ -40,6 +40,22 @@ extension AdvisorText {
         case .noOwnSlot: return "He is out of position at every slot of the tactic: judged at \(slot), where he rates best."
         case .firstEleven, .secondEleven, .ownSlot: return nil
         }
+    }
+
+    /// What the advice changes in a player the owner had set as `was`: "Changed since you set him: Focus (was
+    /// Resistance) and Out of Possession role (was Centre-Back)."; nil when nothing has changed. A role chosen under
+    /// another position is a change, since it is another entry of the game's menu.
+    public static func changedSinceSet(_ advice: IndividualTrainingAdvice, was: TrainingSetting) -> String? {
+        let now = advice.setting
+        var parts: [String] = []
+        if was.focus != now.focus { parts.append("Focus (was \(was.focus))") }
+        if was.ipRole != now.ipRole || was.ipRolePosition != now.ipRolePosition {
+            let role = was.ipRole ?? playingPosition
+            let under = was.ipRolePosition != now.ipRolePosition ? " under \(PositionText.plain(was.ipRolePosition))" : ""
+            parts.append("In Possession role (was \(role)\(under))")
+        }
+        if was.oopRole != now.oopRole { parts.append("Out of Possession role (was \(was.oopRole))") }
+        return parts.isEmpty ? nil : "Changed since you set him: \(nameList(parts))."
     }
 
     /// "No slot of the tactic to judge them at: A and B."; nil for nobody.

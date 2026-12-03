@@ -103,3 +103,18 @@ One fresh reviewer read the whole change on 2 December 2026. It found the rule, 
 - **The sentence for a player with no own slot was not always true.** A player natural at a slot's In Possession position and rated under 10 at its Out of Possession position has no own slot, yet the tactic has his position. The sentence now says he is out of position at every slot.
 
 Left as they are, small and the owner's to change: the list in the plan's closing section.
+
+## 12. Later the same day: "None", and marking a player as set
+
+The owner came back, checked the three open points in the game (the research document has them), and asked for two things. Built the same evening with no plan.
+
+- **No focus at all.** His note: a player need not have a focus if none particularly helps him. No focus moves nothing, so it is worth 0, and a focus is advised only when it is worth more than that; otherwise the row says "None", the game's own word. With the rule of section 6 some focus is nearly always worth more, so "None" is rare: a player with nothing left to gain in what his rating reads. A bar higher than 0 would need a number nothing supports; it is his to ask for.
+- **A Set button on each row, and Show all.** His words: "buttons next to each player, which tell the app that I've set the training as indicated, which then hide the player until" his recommended options change, he changes squads, or he comes back from loan; and "a button to clear those selections and go back to showing ALL players' training options again".
+  - Pressing Set records what the advice is for him then (the focus, the position the In Possession role is chosen under, the role or "Playing position", and the Out of Possession role) and the squad he is in.
+  - He is hidden while the advice for him is what was recorded. Two slots of one position are one setting, and so are two tactic roles both set as "Playing position", since the game's menus hold the same in each case.
+  - When the advice changes he is shown again, and the row says what changed and what it was. If the advice goes back to what he was set to, he is hidden again: the record is of what the game holds.
+  - After each import, and when the club's name changes, the record is dropped for a player who is in another squad than when he was set, out on loan, or in no squad. So a player back from a loan is listed, and one moved between squads is listed.
+  - Show all drops every record.
+  - A line over the list says how many players are hidden.
+  - Set is ignored within half a second of the last training action, as Accept and Not him are, because the row goes at once and the next row's button moves under the pointer.
+- **This design's calls:** the record is kept with the retrainings in the training file; a player absent from every squad at an import loses his record at once, with no wait for the other squads to be imported, since the cost of a wrong guess is only that he is listed again.

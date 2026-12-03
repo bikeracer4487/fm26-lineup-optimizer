@@ -236,11 +236,42 @@ import Testing
             if p.name == name { for attribute in Attribute.allCases { p.attributes[attribute] = 20 } }
         }), name)
         #expect(his.focus.worth == 0 && his.ipRole.worth == 0 && his.oopRole.worth == 0)
-        // The menu's first focus, and the tactic's own roles, win a tie.
-        #expect(his.focus.name == "Quickness")
+        // No focus is worth more to him than none, and the tactic's own roles win a tie.
+        #expect(his.focus.name == "None" && his.focus.attributes.isEmpty)
+        #expect(his.focus.name == TrainingCatalog.noFocus)
         #expect(his.ipRoleIsTheTactics && his.ipRole.name == "Ball-Playing Centre-Back")
         #expect(his.oopRoleIsTheTactics && his.oopRole.name == "Centre-Back")
         #expect(his.worthMost.isEmpty)
+    }
+
+    @Test func aFocusIsAdvisedOnlyWhenItIsWorthMoreThanNone() throws {
+        // Every player of the fixture gains from some focus, so none of them is told "None".
+        let r = try report(try squad())
+        #expect(r.advice.allSatisfy { $0.focus.name != TrainingCatalog.noFocus && $0.focus.worth > 0 })
+        // A goalkeeper with nothing left to gain in what the goalkeeper's rating reads is told "None": every focus
+        // he is offered would move his growth to attributes worth no more than his average.
+        let name = named(.GK, "first")
+        let done = try squad { p in
+            if p.name == name { for attribute in Attribute.allCases { p.attributes[attribute] = 20 } }
+        }
+        #expect(try advice(try report(done), name).focus.name == TrainingCatalog.noFocus)
+    }
+
+    @Test func theSettingIsWhatIsChosenInTheGamesThreeMenus() throws {
+        let r = try report(try squad())
+        let winger = try advice(r, named(.AM_L, "first"))
+        #expect(winger.setting == TrainingSetting(focus: winger.focus.name, ipRolePosition: .attackingMidLeft,
+                                                  ipRole: winger.ipRole.name, oopRole: winger.oopRole.name))
+        #expect(!winger.ipRoleIsTheTactics)
+        // The tactic's own role is set as "Playing position", whatever role that is.
+        let keeper = try advice(r, named(.GK, "first"))
+        #expect(keeper.setting == TrainingSetting(focus: "GK Shot Stopping", ipRolePosition: .goalkeeper, ipRole: nil,
+                                                  oopRole: keeper.oopRole.name))
+        // The two left backs are set alike though they are two players at one slot.
+        #expect(try advice(r, named(.D_L, "first")).setting == advice(r, named(.D_L, "second")).setting)
+        // A setting survives being saved.
+        let saved = try JSONDecoder().decode(TrainingSetting.self, from: JSONEncoder().encode(keeper.setting))
+        #expect(saved == keeper.setting)
     }
 
     @Test func eachIsOfferedOnlyHisOwnFocuses() throws {

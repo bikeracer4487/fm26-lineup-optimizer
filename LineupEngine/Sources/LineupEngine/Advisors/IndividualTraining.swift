@@ -11,6 +11,25 @@ public struct TrainingOption: Equatable, Sendable {
     public let worth: Double
 }
 
+/// What is chosen for a player in the game's three individual training menus: the record the app keeps of a player
+/// the owner has set, and what the advice is compared with to tell whether it has changed.
+public struct TrainingSetting: Hashable, Codable, Sendable {
+    /// The focus's name, or `TrainingCatalog.noFocus`.
+    public var focus: String
+    /// The position the In Possession role is chosen under in the game's menu.
+    public var ipRolePosition: Position
+    /// The In Possession role's name; nil for "Playing position", which follows the tactic.
+    public var ipRole: String?
+    public var oopRole: String
+
+    public init(focus: String, ipRolePosition: Position, ipRole: String?, oopRole: String) {
+        self.focus = focus
+        self.ipRolePosition = ipRolePosition
+        self.ipRole = ipRole
+        self.oopRole = oopRole
+    }
+}
+
 /// Why a player is judged at his slot.
 public enum TrainingSlotBasis: Equatable, Sendable {
     /// The position of a retraining he has accepted.
@@ -45,6 +64,12 @@ public struct IndividualTrainingAdvice: Equatable, Sendable {
     public let oopRoleIsTheTactics: Bool
     /// Up to `IndividualTraining.attributesNamed` trainable attributes worth more to him than his average, most first.
     public let worthMost: [Attribute]
+
+    /// The advice as it is set in the game's menus.
+    public var setting: TrainingSetting {
+        TrainingSetting(focus: focus.name, ipRolePosition: ipRolePosition,
+                        ipRole: ipRoleIsTheTactics ? nil : ipRole.name, oopRole: oopRole.name)
+    }
 }
 
 public struct IndividualTrainingReport: Equatable, Sendable {
@@ -75,7 +100,8 @@ public enum IndividualTraining {
     /// What an attribute is worth to him is his rating at that slot with the attribute a point higher, less his rating
     /// now; an attribute at 20 is worth 0. His trainable attributes are those of every focus he is offered and every
     /// role of the slot's two positions, and an option is worth the sum over its attributes of the attribute's worth
-    /// less the mean over his trainable attributes. The In Possession roles are those of the slot's In Possession
+    /// less the mean over his trainable attributes. No focus at all is worth 0, and is advised (`TrainingCatalog.noFocus`)
+    /// when no focus is worth more. The In Possession roles are those of the slot's In Possession
     /// position, or of the position he is learning when the tactic uses it only out of possession, since the game sets
     /// the trained position through that menu; the tactic's own role is then not among them. The focus worth most is advised, the menu's order breaking a tie;
     /// and of each position's roles the one worth most, the tactic's own winning a tie and then the role's name.
@@ -187,9 +213,10 @@ public enum IndividualTraining {
             return options.first { $0.worth == top && $0.name == preferred } ?? options.first { $0.worth == top }
         }
 
-        // A catalogue has a focus for everyone, and a tactic's slot has its own role in each phase's list.
-        let focus = pick(focuses.map { option($0.name, $0.attributes) })
-            ?? TrainingOption(name: "", attributes: [], worth: 0)
+        // No focus moves nothing, so it is worth 0: a focus is advised only when it is worth more than that.
+        let none = TrainingOption(name: TrainingCatalog.noFocus, attributes: [], worth: 0)
+        let focus = pick(focuses.map { option($0.name, $0.attributes) }).flatMap { $0.worth > 0 ? $0 : nil } ?? none
+        // A tactic's slot has its own role in each phase's list.
         let ipRole = pick(ipRoles.map { option($0.name, training.marked(for: $0)) }, preferred: tacticsIPRole)
             ?? option(assignment.ipRole.name, training.marked(for: assignment.ipRole))
         let oopRole = pick(oopRoles.map { option($0.name, training.marked(for: $0)) }, preferred: assignment.oopRole.name)

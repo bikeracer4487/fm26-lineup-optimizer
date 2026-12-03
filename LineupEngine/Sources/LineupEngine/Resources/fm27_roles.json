@@ -246,7 +246,6 @@
         "Handling",
         "Kicking",
         "Reflexes",
-        "Concentration",
         "Positioning",
         "Agility"
       ],
@@ -260,7 +259,7 @@
         "Decisions"
       ],
       "id": "IP:Ball-Playing Goalkeeper",
-      "notes": []
+      "notes": ["The owner's screenshot of the tactics screen (2 December 2026) shows eight key attributes: Kicking and no Concentration. The three community sources listed Concentration as key; it was removed here. Whether it is preferable is not shown on that screen."]
     },
     {
       "name": "Goalkeeper",

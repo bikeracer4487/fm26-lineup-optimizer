@@ -183,7 +183,19 @@ public struct SquadState: Equatable, Codable, Sendable {
     }
 }
 
-/// The position retrainings the owner has accepted or turned down, and how each accepted one is going.
+/// A player whose individual training the owner has set in the game: what was set, and the squad he was in then.
+public struct IndividualTrainingMark: Equatable, Codable, Sendable {
+    public var setting: TrainingSetting
+    public var squad: Squad
+
+    public init(setting: TrainingSetting, squad: Squad) {
+        self.setting = setting
+        self.squad = squad
+    }
+}
+
+/// The position retrainings the owner has accepted or turned down, and how each accepted one is going; and the players
+/// whose individual training he has set in the game as advised.
 public struct TrainingState: Equatable, Codable, Sendable {
     /// In `order`; the model keeps at most one per player, since a player learns one position at a time.
     public var accepted: [Retraining]
@@ -192,12 +204,17 @@ public struct TrainingState: Equatable, Codable, Sendable {
     public var observations: [RetrainingChoice: [FamiliarityObservation]]
     /// Each player's name as it was when a retraining of his was last accepted or turned down.
     public var names: [PlayerID: String]
+    /// The players set in the game as the Individual tab advised, each with what was set. A player is hidden on that
+    /// tab while the advice for him is what he was set to.
+    public var individualSet: [PlayerID: IndividualTrainingMark]
 
     /// `accepted` is kept in `order`, as decoding keeps it, so a state equals its own round trip.
     public init(accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
-                observations: [RetrainingChoice: [FamiliarityObservation]] = [:], names: [PlayerID: String] = [:]) {
+                observations: [RetrainingChoice: [FamiliarityObservation]] = [:], names: [PlayerID: String] = [:],
+                individualSet: [PlayerID: IndividualTrainingMark] = [:]) {
         self.accepted = accepted.sorted { Self.order(Self.choice($0), Self.choice($1)) }
         self.rejected = rejected; self.observations = observations; self.names = names
+        self.individualSet = individualSet
     }
 
     /// By the player's key, then by the position's place in `Position.allCases`.
@@ -238,7 +255,7 @@ public struct TrainingState: Equatable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case accepted, rejected, observations, names
+        case accepted, rejected, observations, names, individualSet
     }
 
     public init(from decoder: any Decoder) throws {
@@ -248,6 +265,8 @@ public struct TrainingState: Equatable, Codable, Sendable {
         let observed = try c.decode([Observed].self, forKey: .observations)
         observations = Dictionary(observed.map { ($0.choice, $0.observations) }, uniquingKeysWith: { first, _ in first })
         names = try c.decode([PlayerID: String].self, forKey: .names)
+        // Absent from a file saved before the Individual tab had its buttons.
+        individualSet = try c.decodeIfPresent([PlayerID: IndividualTrainingMark].self, forKey: .individualSet) ?? [:]
     }
 
     /// Every list is written in `order`, because neither a set nor a dictionary keyed by pairs has a fixed order.
@@ -259,5 +278,6 @@ public struct TrainingState: Equatable, Codable, Sendable {
             .map { Observed(choice: $0.key, observations: $0.value) }
         try c.encode(observed, forKey: .observations)
         try c.encode(names, forKey: .names)
+        try c.encode(individualSet, forKey: .individualSet)
     }
 }

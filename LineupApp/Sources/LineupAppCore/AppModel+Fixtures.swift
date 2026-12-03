@@ -73,7 +73,10 @@ extension AppModel {
         self.settings = settings
         save(.settings)
         // The club's name decides who reads as on loan here, and a loanee holds no mark.
-        if before.clubOverride != settings.clubOverride { dropSpentMarks() }
+        if before.clubOverride != settings.clubOverride {
+            dropSpentMarks()
+            dropSpentIndividualTrainingMarks()
+        }
         if before.leagueSituation != settings.leagueSituation || before.clubOverride != settings.clubOverride {
             adviceCache?.suggestions = nil
         }

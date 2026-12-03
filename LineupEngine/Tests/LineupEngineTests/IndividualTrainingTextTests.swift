@@ -63,6 +63,30 @@ import Testing
         #expect(lines[0].contains("worth most to his rating"))
         #expect(lines.contains { $0.contains("not measured") })
         #expect(lines.contains { $0.contains("Out of Possession") && $0.contains("FM26") })
-        #expect(lines.last == "This app cannot read what is set in the game: check each player there.")
+        #expect(lines.last == "This app cannot read what is set in the game. Press Set when a player's training is as "
+            + "advised: he is then hidden until the advice for him changes, he moves to another squad or he comes back from a loan.")
+    }
+
+    @Test func whatChangedSinceThePlayerWasSetIsNamed() {
+        let now = advice()   // Quickness, Wide Centre-Back under left back, Covering Centre-Back
+        let same = TrainingSetting(focus: "Quickness", ipRolePosition: .defenderLeft, ipRole: "Wide Centre-Back",
+                                   oopRole: "Covering Centre-Back")
+        #expect(now.setting == same)
+        #expect(AdvisorText.changedSinceSet(now, was: same) == nil)
+        var was = same
+        was.focus = "Resistance"
+        #expect(AdvisorText.changedSinceSet(now, was: was) == "Changed since you set him: Focus (was Resistance).")
+        was.oopRole = "Centre-Back"
+        #expect(AdvisorText.changedSinceSet(now, was: was)
+            == "Changed since you set him: Focus (was Resistance) and Out of Possession role (was Centre-Back).")
+        was.ipRole = nil
+        #expect(AdvisorText.changedSinceSet(now, was: was)
+            == "Changed since you set him: Focus (was Resistance), In Possession role (was Playing position) and "
+            + "Out of Possession role (was Centre-Back).")
+        // The same role under another position is another entry of the game's menu.
+        var moved = same
+        moved.ipRolePosition = .defenderRight
+        #expect(AdvisorText.changedSinceSet(now, was: moved)
+            == "Changed since you set him: In Possession role (was Wide Centre-Back under right back).")
     }
 }

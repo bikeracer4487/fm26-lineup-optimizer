@@ -12,6 +12,16 @@ import Testing
         #expect(c.allRoles.filter { $0.phase == .outOfPossession }.count == 39)
     }
 
+    @Test func theBallPlayingGoalkeepersKeyAttributesAreAsTheTacticsScreenShowsThem() throws {
+        // The owner's screenshot of 2 December 2026: Kicking in place of the plain Goalkeeper's Concentration.
+        let c = try RoleCatalog.fm27()
+        let plain = try c.role(named: "Goalkeeper", phase: .inPossession, at: .goalkeeper)
+        let ballPlaying = try c.role(named: "Ball-Playing Goalkeeper", phase: .inPossession, at: .goalkeeper)
+        #expect(Set(ballPlaying.key) == Set(plain.key).subtracting([.concentration]).union([.kicking]))
+        #expect(ballPlaying.key.count == 8 && plain.key.count == 8)
+        #expect(Set(try c.role(named: "No-Nonsense Goalkeeper", phase: .inPossession, at: .goalkeeper).key) == Set(plain.key))
+    }
+
     @Test func rolesAtAPositionAreSortedByName() throws {
         let c = try RoleCatalog.fm27()
         let names = c.roles(phase: .outOfPossession, at: .defenderCentral).map(\.name)

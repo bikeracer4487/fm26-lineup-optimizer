@@ -7,7 +7,7 @@ Written for the owner's plan to have the Training screen suggest an individual t
 - **Each player has four individual settings:** a focus (one at a time), an intensity, an In Possession role and an Out of Possession role.
 - **The training screen marks three sets of attributes on the player's panel:** the In Possession role's key attributes in green, its preferable attributes in blue, and the focus's attributes in orange.
 - **All 28 focus lists are now read from the game.** Of the 19 lists known before, 16 were right; Defensive Positioning, Final Third and Passing differ from the older lists.
-- **37 of the 40 In Possession roles match the roles file.** The three that differ are Deep-Lying Playmaker (no Agility) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper.
+- **37 of the 40 In Possession roles match the roles file.** The three that differ are Deep-Lying Playmaker (no Agility) and the two special goalkeeper roles, which the training screen shows the same as Goalkeeper though the tactics screen gives Ball-Playing Goalkeeper Kicking in place of Concentration.
 - **The Out of Possession role changes nothing on the panel.** Whatever is chosen, the marked attributes stay those of the In Possession role and the focus.
 - **"Playing position" trains the role the tactic gives the player** (the owner's confirmation). For a right back whose tactic role is Full-Back it marked exactly Full-Back's attributes.
 - **A focus moves growth, it does not add to it** (a forum tester's 409 player-seasons). With no focus, growth drifts to Decisions, Positioning, Marking and Off The Ball, which the app's rating gives little or nothing.
@@ -17,7 +17,7 @@ Written for the owner's plan to have the Training screen suggest an individual t
 
 | Setting | Choices | Notes |
 |---|---|---|
-| Individual Training Focus | One of 28 | A goalkeeper is offered 12 (four goalkeeper focuses and the eight shared ones); an outfield player 24 (twenty outfield focuses and the same eight).\[9\] One page also lists "None".\[1\] |
+| Individual Training Focus | "None" or one of 28 | A goalkeeper is offered 12 (four goalkeeper focuses and the eight shared ones); an outfield player 24 (twenty outfield focuses and the same eight).\[9\] One page also lists "None".\[1\] |
 | Training Intensity | Overrides the team's setting for one player\[2\] | A forum reply puts Double Intensity at 1.25 times the workload, not twice; no measurement is given.\[3\] |
 | IP Role | A position's "Playing position", or one of that position's roles | Shown with the position, as in "D (R) - Playing position".\[9\] |
 | OOP Role | "None" or a role | A goalkeeper is offered three. An outfield player is offered all 36 outfield roles, grouped as Defenders (12), Midfielders (9) and Attackers (15) and not limited to his position: a centre back was seen set to Wide Midfielder.\[9\] |
@@ -124,6 +124,20 @@ The owner could not open the game, so the three points were searched for. No fir
 - **Their attributes are in the file only.** The training screen never marks them, so the owner's reading neither confirms nor contradicts them.
 - **What an Out of Possession role trains, if anything, is unknown.** The screen marks no attributes for it. It may train only familiarity with the role, or attributes without marking them.
 - **Advice conflicts.** One FM27 method leaves the In Possession role on Playing Position and sets the Out of Possession role to Defensive Midfielder for defenders, wing backs and defensive midfielders and to Attacking Midfielder for everyone else.\[6\] An FM26 guide says always to train a specific role.\[7\] Sports Interactive's FM26 advice is the position for ages 15 to 17, a role from 18, and that the two roles already cover the technical attributes, so a physical focus adds more than a technical one.\[5\]
+
+### The three open points, checked in the game (2 December 2026, evening)
+
+The owner opened the game and settled all three, with four screenshots.\[9\]
+
+- **Inside Wing-Back is offered at D (R) and D (L).** The file was right; the spoken list had dropped it.
+- **Wide Forward** on the training screen: key Dribbling, First Touch, Technique, Anticipation, Off The Ball, Acceleration, Agility, Pace; preferable Crossing, Finishing, Passing, Composure, Flair, Work Rate, Balance, Stamina. Exactly as the file has them.
+- **The goalkeeper roles on the tactics screen,** which lists key attributes only: Goalkeeper and No-Nonsense Goalkeeper have the same eight (Handling, Aerial Reach, Command Of Area, Communication, Positioning, Reflexes, Agility, Concentration); Ball-Playing Goalkeeper has Kicking in place of Concentration. So the roles do differ, and the training screen showing all three alike is that screen's doing. The file had Ball-Playing Goalkeeper with both Kicking and Concentration as key; Concentration was taken out of its key list the same day. Whether it is preferable there is not shown.
+
+The screenshots also show:
+
+- **"None" is a choice of focus** for an outfield player. The owner's note: a player need not have a focus if none particularly helps him.
+- **The In Possession role menu is not limited to the player's positions:** a centre back was set to Wide Forward, an attacking midfield role, and the panel marked Wide Forward's attributes.
+- **The tactics screen gives each role a "Role Ability"** in stars for the player, a short description, traits such as "Careful" and "Holds Position", and player instructions.
 
 ## 4. What a focus does, measured
 
@@ -244,11 +258,12 @@ The mean weight of each role's key and preferable attributes, from the owner's r
 - **Whether a focus works the same at every age.** Older forum posts say Pace and Acceleration hardly rise after about 24 or 25.
 - **What each attribute costs in ability at each position,** which decides how much rating a given amount of growth buys.
 - **Whether a player complains** about a focus or a role. FM26 users reported unhappiness with Out of Possession training.
-- **The three open points on the lists:** the two goalkeeper roles, Inside Wing-Back at D (R) and D (L), and Wide Forward's preferable attributes.
+- **What the training screen marks for Ball-Playing Goalkeeper** was read out, not pictured; the tactics screen gives it a different key list from Goalkeeper's.
+- **Ball-Playing and No-Nonsense Goalkeeper's preferable attributes,** which the tactics screen does not show.
 
 ## 7. How to close the gaps
 
-- **The lists:** the tactics screen's panel for Ball-Playing Goalkeeper and No-Nonsense Goalkeeper; the In Possession menu for a right back; Wide Forward's blue attributes.
+- **The lists:** a screenshot of the training screen with Ball-Playing Goalkeeper chosen would show whether it marks that role's own attributes.
 - **The shares:** FM27 Match Lab runs matches, not training, so it cannot measure them. A save experiment would: the same young players for a season under different settings (role only, focus only, both, an Out of Possession role or none), read with FMRTE before and after.
 
 ## What was not seen
