@@ -147,6 +147,8 @@ private struct TrainingPartView: View {
                             .padding(.top, Theme.Spacing.xs)
                     }
                 }
+            case .everyPlayer(let table):
+                RetrainingTableView(table: table) { player, column in model.chooseRetraining(player, column: column) }
             case .turnedDown(let rows):
                 RuledRows(rows) { row in
                     TurnedDownRowView(row: row) { model.allowAgain(row.choice) }

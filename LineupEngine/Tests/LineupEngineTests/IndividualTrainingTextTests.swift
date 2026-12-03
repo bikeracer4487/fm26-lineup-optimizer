@@ -61,8 +61,8 @@ import Testing
     @Test func theExplanationSaysWhatTheAdviceRestsOnAndWhatItCannotSee() {
         let lines = AdvisorText.individualTrainingLines
         #expect(lines.count == 6)
-        #expect(lines[5] == "When the game says a focus is making no difference to a player, list the hidden players and "
-            + "press Change focus: the next best focus is advised, which may be none.")
+        #expect(lines[5] == "When your staff recommend ending a player's individual training, as unlikely to bring further "
+            + "improvement, list the hidden players and press Change focus: the next best focus is advised, which may be none.")
         #expect(lines[0].contains("worth most to his rating"))
         #expect(lines.contains { $0.contains("not measured") })
         #expect(lines.contains { $0.contains("Out of Possession") && $0.contains("FM26") })

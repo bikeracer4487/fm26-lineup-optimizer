@@ -589,9 +589,8 @@ import Testing
         #expect(asRetrainingSuccessor(low, .low, parameters: smaller)[.D_L]
             == [successor(1.15, "On course to pass Smith at left back: favoured for matches there (×1.15)")])
         // With retraining's familiarity outside its range there is no retraining favour, and the successor's stands.
-        #expect(asRetrainingSuccessor(retrainee(18), .low)[.D_L]?.map(\.kind) == [.successor])
-        #expect(asRetrainingSuccessor(retrainee(9), .low)[.D_L]?.map(\.kind) == [.successor])
-        #expect(asRetrainingSuccessor(retrainee(14), .medium)[.D_L]?.map(\.kind) == [.successor])
+        #expect(asRetrainingSuccessor(retrainee(20), .low)[.D_L]?.map(\.kind) == [.successor])
+        #expect(asRetrainingSuccessor(retrainee(9), .medium)[.D_L]?.map(\.kind) == [.successor])
     }
 
     @Test func aRetrainingSuccessorGetsWhicheverTotalIsLargerAndNeverAllThree() {
@@ -654,8 +653,8 @@ import Testing
         let a = run(won.a, .medium, retraining: retrain(won.a, .defenderLeft), outlooks: won.found,
                     successorsFavoured: [won.b.id, won.c.id])
         #expect(a.bySlot[.D_L]?.map(\.kind) == [.retraining])
-        // Familiarity 14 is below the medium retraining range: no retraining favour, so he takes his place as before.
-        let stands = players(14)
+        // Familiarity 9 is below the medium retraining range: no retraining favour, so he takes his place as before.
+        let stands = players(9)
         let standsContext = context(.medium, retraining: retrain(stands.a, .defenderLeft), outlooks: stands.found)
         #expect(ImportanceRules.successors(players: [stands.a, stands.b, stands.c], context: standsContext,
                                            parameters: parameters) == [stands.a.id, stands.b.id])
@@ -976,15 +975,18 @@ import Testing
             let p = Player.fixture(familiarity: [.defenderLeft: f])
             return slot(run(p, importance, retraining: retrain(p, .defenderLeft)), .D_L, .retraining)?.factor
         }
-        #expect(factor(14) == nil)
-        #expect(factor(15) == 1.08)
-        #expect(factor(17) == 1.08)
-        #expect(factor(18) == nil)
-        #expect(factor(9, .low) == nil)
-        #expect(factor(10, .low) == 1.15)
-        #expect(factor(17, .low) == 1.15)
-        #expect(factor(18, .low) == nil)
+        // A medium fixture favours him once he is rated 10 there; a low one from any rating; both until he is natural.
+        #expect(factor(9) == nil)
+        #expect(factor(10) == 1.08)
+        #expect(factor(19) == 1.08)
+        #expect(factor(20) == nil)
+        #expect(factor(1, .low) == 1.15)
+        #expect(factor(19, .low) == 1.15)
+        #expect(factor(20, .low) == nil)
         #expect(factor(12, .high) == nil)
+        #expect(EngineParameters.fm27.retrainingFromFamiliarity.value == 1)
+        #expect(EngineParameters.fm27.retrainingFromFamiliarityMedium.value == 10)
+        #expect(EngineParameters.fm27.retrainingUntilFamiliarity.value == 20)
     }
 
     @Test func anOutOfPossessionPositionCounts() {
@@ -1003,7 +1005,7 @@ import Testing
         #expect(run(p, .low, retraining: both).bySlot[.AM_L] == expected)
         #expect(run(p, .low, retraining: both.reversed()).bySlot[.AM_L] == expected)
         // When only one of the two is still being learnt, that one counts.
-        let learnt = Player.fixture(familiarity: [.attackingMidLeft: 18, .midfielderLeft: 14])
+        let learnt = Player.fixture(familiarity: [.attackingMidLeft: 20, .midfielderLeft: 14])
         #expect(run(learnt, .low, retraining: both).bySlot[.AM_L]?.map(\.reason)
             == ["Retraining at left midfield (familiarity 14): favoured for match experience there (×1.15)"])
     }

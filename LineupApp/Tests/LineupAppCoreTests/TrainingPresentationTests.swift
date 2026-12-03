@@ -342,7 +342,8 @@ import Testing
 
     @Test func theScreensOwnWords() {
         #expect(TrainingPresentation.explanation
-                == "Accepting a retraining records it and reads his familiarity there at each import. Set it up in the game as well.")
+                == "Accepting a retraining, or choosing one under Every player, records it and reads his familiarity there "
+                + "at each import. Set it up in the game as well.")
         #expect(TrainingPresentation.familiarityLabel == "Familiarity now")
         #expect(TrainingPresentation.acceptTitle == "Accept")
         #expect(TrainingPresentation.notHimTitle == "Not him")
@@ -382,13 +383,15 @@ import Testing
         model.trainingParts.compactMap { if case .turnedDown(let rows) = $0 { rows } else { nil } }.first ?? []
     }
 
-    @Test func theModelsCardsAreTheAdvicesRecommendationsInItsOrder() throws {
+    @Test func theModelsCardsAreTheRetrainingsThatWouldHelpTheTeamMost() throws {
         let t = try TestModel()
         let model = try squad(t)
-        let report = try readyReport(model)
-        #expect(!report.training.recommendations.isEmpty)
-        #expect(cards(model).map(\.choice) == report.training.recommendations.map(\.choice))
-        #expect(model.trainingParts.map(\.heading) == ["Recommended", "Being retrained", "Recruit instead", "Turned down"])
+        guard case .ready(let options) = model.retrainingOptions else {
+            Issue.record("the retraining options are not ready")
+            return
+        }
+        #expect(cards(model).map(\.choice) == options.top.map(\.choice))
+        #expect(model.trainingParts.map(\.heading) == ["Recommended", "Being retrained", "Every player", "Turned down"])
     }
 
     @Test func acceptMovesHimFromTheCardsToTheRetrainingsUnderWay() throws {
@@ -446,33 +449,24 @@ import Testing
         #expect(rows.first { $0.choice.player == staying.id }?.leavingText == nil)
     }
 
-    @Test func theModelSaysWhichRetrainingsNoThinSlotNeeds() throws {
+    @Test func aRetrainingNoThinSlotNeedsIsNoLongerCalledUnneeded() throws {
+        // Retraining is the owner's choice since 2 December 2026: right back is not thin in the sample squad, and
+        // someone learning it is not told so.
         let t = try TestModel()
         let model = try squad(t)
-        // A recommendation covers a thin slot: accepted, it is needed.
-        let card = try #require(cards(model).first)
-        model.accept(card.choice)
-        // Right back is not thin in the sample squad: someone learning it covers no need.
-        let report = try readyReport(model)
-        #expect(report.depth.slots.first { $0.slot == .D_R }?.isThin == false)
         let learner = try #require(model.players.first {
-            $0.squad == .firstTeam && $0.id != card.choice.player && ($0.familiarity[.defenderRight] ?? 20) < 10
-                && LoanStatus.of($0, ownClub: model.ownClub) == .own
+            $0.squad == .firstTeam && ($0.familiarity[.defenderRight] ?? 20) < 10 && LoanStatus.of($0, ownClub: model.ownClub) == .own
         })
         let spare = RetrainingChoice(player: learner.id, position: .defenderRight)
         model.accept(spare)
         #expect(try readyReport(model).training.retrainingsNotNeeded == [spare])
-        let rows = underWay(model)
-        #expect(rows.first { $0.choice == spare }?.notNeededText == AdvisorText.notNeededForCover(.defenderRight))
-        #expect(rows.first { $0.choice == card.choice }?.notNeededText == nil)
+        #expect(underWay(model).first { $0.choice == spare }?.notNeededText == nil)
     }
 
-    @Test func theRecruitPartIsTheAdvicesNeeds() throws {
+    @Test func theRecruitPartIsNoLongerShown() throws {
         let t = try TestModel()
         let model = try squad(t)
-        let report = try readyReport(model)
-        let recruit = try #require(model.trainingParts.first { $0.heading == "Recruit instead" })
-        #expect(recruit == TrainingPresentation.recruit(report.training))
+        #expect(!model.trainingParts.contains { $0.heading == "Recruit instead" })
     }
 
     @Test func aRetrainingOfAPlayerWhoHasLeftShowsWithoutTheAdviceAndCanBeStopped() throws {

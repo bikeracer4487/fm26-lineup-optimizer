@@ -32,6 +32,20 @@ public struct RecommendationCard: Identifiable, Equatable, Sendable {
 
     private let spokenNote: String?
 
+    /// A suggested retraining from the top list: what it would add to each eleven, in the engine's words.
+    init(_ suggestion: RetrainingSuggestion) {
+        choice = suggestion.choice
+        name = suggestion.name
+        ageText = "Age \(suggestion.age)"
+        headline = AdvisorText.learn(suggestion.choice.position)
+        coversText = nil
+        familiarityText = String(suggestion.familiarity)
+        reasons = AdvisorText.retrainingReasons(suggestion).map { MarkedReason(text: $0, direction: .raised) }
+        cautions = []
+        spokenNote = nil
+        noteText = nil
+    }
+
     init(_ recommendation: RetrainingRecommendation) {
         choice = recommendation.choice
         name = recommendation.name
@@ -146,6 +160,8 @@ public enum TrainingPart: Identifiable, Equatable, Sendable {
     /// The engine's sentence for each need nobody suits, its sentence for those already being retrained for, and its
     /// sentence for when no need is left to recruit for.
     case recruit(needs: [String], alreadyRetraining: String?, emptyText: String?)
+    /// Every player's rating at each slot if he were natural there; pressing a figure chooses the position.
+    case everyPlayer(RetrainingTable)
     case turnedDown([TurnedDownRow])
 
     public var id: String { heading }
@@ -155,6 +171,7 @@ public enum TrainingPart: Identifiable, Equatable, Sendable {
         case .recommended: "Recommended"
         case .underWay: "Being retrained"
         case .recruit: "Recruit instead"
+        case .everyPlayer: "Every player"
         case .turnedDown: "Turned down"
         }
     }
@@ -165,6 +182,7 @@ public enum TrainingPart: Identifiable, Equatable, Sendable {
         case .recommended(_, let emptyText): emptyText
         case .underWay(let rows): rows.isEmpty ? "Nobody is being retrained." : nil
         case .recruit(_, _, let emptyText): emptyText
+        case .everyPlayer(let table): table.groups.isEmpty ? "Nobody to list." : nil
         case .turnedDown(let rows): rows.isEmpty ? "Nothing has been turned down." : nil
         }
     }
@@ -174,7 +192,7 @@ public enum TrainingPresentation {
     /// The passage on tactical training, shown as the engine writes it.
     public static var tacticalTraining: [String] { AdvisorText.tacticalTrainingLines }
     public static let explanation =
-        "Accepting a retraining records it and reads his familiarity there at each import. Set it up in the game as well."
+        "Accepting a retraining, or choosing one under Every player, records it and reads his familiarity there at each import. Set it up in the game as well."
     public static let familiarityLabel = "Familiarity now"
     public static let acceptTitle = "Accept"
     public static let notHimTitle = "Not him"
@@ -254,6 +272,21 @@ public enum TrainingPresentation {
                 recruit(report), .turnedDown(turnedDown)]
     }
 
+    /// The tab by choice (2 December 2026): with the options ready, the top list, those under way, every player and
+    /// those turned down; without them, only the parts kept in the saved state that have entries.
+    public static func parts(options: RetrainingOptionsReport?, underWay: [RetrainingRow],
+                             turnedDown: [TurnedDownRow]) -> [TrainingPart] {
+        guard let options else {
+            return (underWay.isEmpty ? [] : [.underWay(underWay)]) + (turnedDown.isEmpty ? [] : [.turnedDown(turnedDown)])
+        }
+        let cards = options.top.map(RecommendationCard.init)
+        return [.recommended(cards, emptyText: cards.isEmpty ? nothingToRecommend : nil), .underWay(underWay),
+                .everyPlayer(RetrainingTable(options)), .turnedDown(turnedDown)]
+    }
+
+    /// The top list's line when no retraining would raise either eleven.
+    public static let nothingToRecommend = "No retraining would raise either eleven. Choose one yourself under Every player."
+
     private static func name(of player: PlayerID, inSquads names: [PlayerID: String], saved: [PlayerID: String]) -> String {
         names[player] ?? saved[player] ?? unnamed
     }
@@ -266,11 +299,13 @@ extension AppModel {
         let players = Dictionary(squad.book.allPlayers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let names = players.mapValues(\.name)
         let report = AdvicePresentation.report(adviceState)
+        var options: RetrainingOptionsReport?
+        if case .ready(let ready) = retrainingOptions { options = ready }
+        // A retraining is the owner's choice now, so none is called unneeded for want of a thin slot.
         return TrainingPresentation.parts(
-            report: report?.training,
+            options: options,
             underWay: TrainingPresentation.underWay(training, inSquads: names, players: players, parameters: planParameters,
-                                                    advisedToLeave: report?.removal.advisedToLeave ?? [],
-                                                    notNeeded: Set(report?.training.retrainingsNotNeeded ?? [])),
+                                                    advisedToLeave: report?.removal.advisedToLeave ?? []),
             turnedDown: TrainingPresentation.turnedDown(training, inSquads: names))
     }
 }

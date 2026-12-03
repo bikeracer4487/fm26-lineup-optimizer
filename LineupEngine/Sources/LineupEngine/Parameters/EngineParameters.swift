@@ -791,6 +791,10 @@ public struct EngineParameters: Sendable {
         let matchSelectorSource = "ui/api/api_match_selector.py (branch customizable-tactics)"
         let readySelectorSource = "fm_match_ready_selector.py (branch customizable-tactics)"
         let retrainingSource = "\(readySelectorSource); docs/Research/position-retraining.md"
+        let retrainingLinesSource = "docs/superpowers/specs/2026-12-02-fm27-retraining-by-choice-design.md section 5: the owner "
+            + "chooses who learns a position and asked that Match Selection follow it; the lines carried over from FM26 (10, "
+            + "15 and 18) dated from when a rating under 10 was unplayable, and FM27 Match Lab's Studies 35 and 38 found any "
+            + "rating playable at a cost of at most 0.75 attribute points. This design's call of 2 December 2026, the owner's to change"
         let sharpnessNeedSource = "docs/Research/match-sharpness.md"
         func steps(_ pairs: [(Int, Double)]) -> [ConsecutiveStartStep] { pairs.map { ConsecutiveStartStep(starts: $0.0, factor: $0.1) } }
         return EngineParameters(
@@ -973,9 +977,9 @@ public struct EngineParameters: Sendable {
                 1.03, .derived,
                 source: "this design's size, a tie-breaker: no test in any version shows that playing a player brings offers "
                     + "(docs/Research/fm27-playing-time-and-transfer-interest.md, docs/Research/fm27-selling-and-loans.md)"),
-            retrainingFromFamiliarity: Parameter(10, .carriedOverFM26, source: retrainingSource),
-            retrainingFromFamiliarityMedium: Parameter(15, .carriedOverFM26, source: retrainingSource),
-            retrainingUntilFamiliarity: Parameter(18, .carriedOverFM26, source: retrainingSource),
+            retrainingFromFamiliarity: Parameter(1, .derived, source: retrainingLinesSource),
+            retrainingFromFamiliarityMedium: Parameter(10, .derived, source: retrainingLinesSource),
+            retrainingUntilFamiliarity: Parameter(20, .derived, source: retrainingLinesSource),
             retrainingFactorLow: Parameter(1.15, .carriedOverFM26, source: retrainingSource),
             retrainingFactorMedium: Parameter(1.08, .carriedOverFM26, source: retrainingSource),
             stabilityAnchorRun: Parameter(

@@ -647,6 +647,13 @@ public enum Theme {
         /// The marks in the key under the track.
         public static let keyMark: CGFloat = 12
         public static let keySolidHeight: CGFloat = 14
+        /// The table of every player on the Retraining tab: the name's column, a figure's cell, and the cell's corners.
+        public static let tableNameWidth: CGFloat = 200
+        public static let tableCellWidth: CGFloat = 62
+        public static let tableCellHeight: CGFloat = 44
+        public static let tableCellGap: CGFloat = 6
+        public static let tableCellCornerRadius: CGFloat = 8
+        public static let tableCellOutline: CGFloat = 1.5
         /// The Individual tab's columns: a player's name and age, his slot's token, the focus and each of the two roles,
         /// room for "Splitting Outlet Attacking Midfielder" on two lines.
         public static let individualNameWidth: CGFloat = 200

@@ -250,29 +250,32 @@ import LineupEngine
                     == (suggestion.importance != fixture.importance ? AdvisorText.suggested(suggestion) : nil))
         }
 
-        // Training: the engine's recommendations as cards; accepting the first moves it to "being retrained" and hands
-        // it to the planner. The sample's scripted clock moves on a second at each reading, so no training action here
-        // falls within the click guard's interval of the last.
-        #expect(recommended(model) == TrainingPresentation.cards(before.training))
-        let first = try #require(recommended(model).first)
+        // Training: the cards are the retrainings that would help the two elevens most; accepting a retraining moves it
+        // to "being retrained" and hands it to the planner. The sample's scripted clock moves on a second at each
+        // reading, so no training action here falls within the click guard's interval of the last.
+        func top(_ model: AppModel) throws -> [RecommendationCard.ID] {
+            guard case .ready(let options) = model.retrainingOptions else {
+                Issue.record("the retraining options are not ready")
+                return []
+            }
+            return options.top.map(\.choice)
+        }
+        #expect(recommended(model).map(\.id) == (try top(model)))
+        let first = try #require(before.training.recommendations.first)
         model.accept(first.choice)
         let retraining = Retraining(player: first.choice.player, position: first.choice.position,
                                     acceptedOn: model.settings.currentDate)
         #expect(model.training.accepted == [retraining])
         #expect(underWay(model).map(\.choice) == [first.choice])
         #expect(underWay(model).first?.positionText == AdvisorText.learning(first.choice.position))
-        #expect(!recommended(model).contains { $0.choice == first.choice })
         // A player learns one position at a time: he is offered nothing else.
         #expect(!recommended(model).contains { $0.choice.player == first.choice.player })
         #expect(model.retrainingForPlan == [retraining])
         let afterAccepting = try #require(report(model))
         #expect(afterAccepting == (try engineReport(model)))
-        #expect(recommended(model) == TrainingPresentation.cards(afterAccepting.training))
+        #expect(recommended(model).map(\.id) == (try top(model)))
 
-        // Turning down the next recommendation made before the acceptance, another player's: it is listed as turned
-        // down and not offered, and each need it covered is covered by another recommendation or listed as a need, as
-        // the engine's report says. On the captured squad the acceptance already covers the slot, so nobody else is
-        // recommended for it and it is listed as being retrained for.
+        // Turning a retraining down, another player's: it is listed as turned down and not offered.
         let next = try #require(before.training.recommendations.first { $0.choice.player != first.choice.player })
         model.reject(next.choice)
         #expect(model.training.rejected == [next.choice])
@@ -281,19 +284,9 @@ import LineupEngine
         #expect(turnedDown(model).first?.name == next.name)
         let afterRejecting = try #require(report(model))
         #expect(afterRejecting == (try engineReport(model)))
-        #expect(recommended(model) == TrainingPresentation.cards(afterRejecting.training))
+        #expect(recommended(model).map(\.id) == (try top(model)))
         #expect(!recommended(model).contains { $0.choice == next.choice })
-        #expect(recruit(model) == afterRejecting.training.needsWithoutCandidates.map(AdvisorText.need))
-        #expect(model.trainingParts.contains(.recruit(
-            needs: afterRejecting.training.needsWithoutCandidates.map(AdvisorText.need),
-            alreadyRetraining: AdvisorText.alreadyBeingRetrained(afterRejecting.training.needsBeingRetrained),
-            emptyText: AdvisorText.nothingToRecruit(afterRejecting.training))))
-        for need in next.needs {
-            let offered = afterRejecting.training.recommendations.contains { $0.needs.contains(need) }
-            let listed = afterRejecting.training.needsWithoutCandidates.contains(need)
-                || afterRejecting.training.needsBeingRetrained.contains(need)
-            #expect(offered || listed, "\(need) is neither offered nor listed")
-        }
+        #expect(recruit(model) == nil)
 
         // The app opened again on what it saved, then the accepted player's squad imported a day later: the import
         // reads his familiarity at the position.

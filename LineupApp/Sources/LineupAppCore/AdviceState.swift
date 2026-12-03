@@ -56,6 +56,15 @@ public enum TrainingView: CaseIterable, Hashable, Sendable {
     }
 }
 
+/// What the Retraining tab can show of the retrainings open to the squad, for the primary tactic.
+public enum RetrainingOptionsState: Equatable, Sendable {
+    /// No squad, or no usable primary tactic, or the advice stopped: as the advice says.
+    case notReady(AdviceState)
+    /// The engine's sentences for why the squad's data cannot be used.
+    case failed([String])
+    case ready(RetrainingOptionsReport)
+}
+
 /// What the Individual tab can show: which focus and roles to set for each player, for the primary tactic.
 public enum IndividualTrainingState: Equatable, Sendable {
     /// No squad, or no usable primary tactic, or the advice stopped: as the advice says.
@@ -118,4 +127,6 @@ struct AdviceCache {
     var candidates: [UUID: CandidatesState] = [:]
     /// The individual training advice for the primary tactic.
     var individualTraining: IndividualTrainingState?
+    /// The retraining table and top list for the primary tactic.
+    var retrainingOptions: RetrainingOptionsState?
 }

@@ -797,7 +797,8 @@ import Testing
         #expect(atLow.player == player.id)
         #expect(atLow.reasons.contains { $0.hasPrefix("Retraining at left back (familiarity 12)") })
 
-        let medium = try retrainingPlan(.medium, familiarity: 12)
+        // A medium fixture favours him only once he is rated 10 there.
+        let medium = try retrainingPlan(.medium, familiarity: 9)
         #expect(pick(medium, .D_L)?.player == id(.D_L))
         #expect(!starters(medium).contains(player.id))
 

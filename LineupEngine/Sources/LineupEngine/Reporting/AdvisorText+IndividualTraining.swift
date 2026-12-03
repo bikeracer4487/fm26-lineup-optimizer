@@ -7,7 +7,7 @@ extension AdvisorText {
         "An outfield player is always given a named role: the game may not count him at the position you mean, so \"Playing position\" could train another role. A goalkeeper plays one position, and is set to it.",
         "The game marks no attributes for an Out of Possession role. The advice takes it to train the role's attributes, as Sports Interactive's FM26 guidance has it, and keeps to the roles of his position.",
         "This app cannot read what is set in the game. Press Set when a player's training is as advised: he is then hidden until the advice for him changes, he moves to another squad, or an import finds him out on loan, after which he is listed when he is back.",
-        "When the game says a focus is making no difference to a player, list the hidden players and press Change focus: the next best focus is advised, which may be none.",
+        "When your staff recommend ending a player's individual training, as unlikely to bring further improvement, list the hidden players and press Change focus: the next best focus is advised, which may be none.",
     ]
 
     /// The game's name for training the role the tactic gives the player.

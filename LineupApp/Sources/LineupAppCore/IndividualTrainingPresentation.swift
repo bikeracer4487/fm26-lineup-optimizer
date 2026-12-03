@@ -120,7 +120,7 @@ public enum IndividualTrainingPresentation {
     public static let showAllTitle = "Show all"
     public static let changeFocusTitle = "Change focus"
     /// What Change focus does, for assistive technology and the pointer's tip.
-    public static let changeFocusHelp = "The game says his focus is making no difference: advise the next best"
+    public static let changeFocusHelp = "Your staff recommend ending his individual training: advise the next best focus"
     public static let notSetTitle = "Not set"
     public static let offerAgainTitle = "Offer again"
     public static let movedOnHeading = "Focuses moved on from"

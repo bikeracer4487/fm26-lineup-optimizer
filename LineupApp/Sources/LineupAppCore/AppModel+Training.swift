@@ -15,6 +15,47 @@ extension AppModel {
         return advice
     }
 
+    /// The retrainings open to the squad for the primary tactic: every player's rating at each slot if he were natural
+    /// there, and the retrainings that would raise the two elevens most, from the advice's elevens, the retrainings
+    /// handed to the planner and those turned down. Worked out when first read after a replan, and kept until the next.
+    public var retrainingOptions: RetrainingOptionsState {
+        let state = adviceState
+        guard case .ready(let report) = state else { return .notReady(state) }
+        if let kept = adviceCache?.retrainingOptions { return kept }
+        timesRetrainingOptionsWorkedOut += 1
+        let options: RetrainingOptionsState
+        if let primary = primaryTactic {
+            do {
+                options = .ready(try RetrainingOptions.report(
+                    tactic: primary.tactic, players: squad.book.allPlayers, ownClub: ownClub, elevens: report.elevens,
+                    accepted: retrainingForPlan, rejected: training.rejected, catalog: catalog, profile: profile,
+                    parameters: planParameters))
+            } catch {
+                options = .failed([ErrorDescriptions.describe(error)])
+            }
+        } else {
+            options = .failed([Self.noPrimaryTactic])   // the advice is ready only with a primary tactic, so never seen
+        }
+        adviceCache?.retrainingOptions = options
+        return options
+    }
+
+    /// Chooses, for the player, the position the figure in `column` of the retraining table stands for: he starts
+    /// learning it, as accepting a recommendation does, or stops if he is learning it already. Nothing for a figure
+    /// that cannot be chosen (he is natural there, or the game would not let him train there), for a player not in the
+    /// table, or within `trainingActionInterval` of the last training action.
+    public func chooseRetraining(_ player: PlayerID, column: Int) {
+        guard case .ready(let options) = retrainingOptions,
+              let row = options.rows.first(where: { $0.player == player }), row.cells.indices.contains(column),
+              let cell = row.cells[column], let position = cell.learns else { return }
+        let choice = RetrainingChoice(player: player, position: position)
+        if training.accepted.contains(where: { TrainingState.choice($0) == choice }) {
+            stopRetraining(choice)
+        } else {
+            accept(choice)
+        }
+    }
+
     /// Records that the player's individual training is set in the game as the advice has it now, which hides him on
     /// the Individual tab until the advice for him changes, he moves squad or an import finds him out on loan. With it
     /// go the game's date, his name and his attributes as his squad's last import had them, from which his growth
