@@ -116,18 +116,22 @@ import Testing
         let high = try #require(ordered.firstIndex { $0.importance == .high })
         let strength = plan.fixtures.map { $0.lineup.picks.reduce(0.0) { $0 + $1.rating.value } }
         // The total is of full-fitness ratings, a rough measure: the planner maximises match-day value, not this sum.
-        // Since the lab's position and condition figures (2 December 2026) the high fixture still fields the strongest
-        // eleven of the plan: Keegan Bloom in goal (the club's goalkeepers are injured and on loan, and an outfield player
-        // in goal keeps the old steps, so whoever is spared goes there), De Silva at left attacking midfield and Brayden
-        // Daniel at right, Clark left out. The first (low) fixture puts Potter in goal, De Silva at left attacking
-        // midfield and Clark at right, 3.2 below it.
-        for (index, total) in strength.enumerated() {
+        // Since the role score's share fell to 0.05 and the lab's cells were set (3 December 2026) the high fixture
+        // fields Alfie Potter in goal (the club's goalkeepers are injured and on loan, and an outfield player in goal
+        // keeps the old steps, so whoever is spared goes there), De Silva at left attacking midfield and Brayden Daniel
+        // at right, Clark left out: his projected sharpness of 57% lowers him from 105.2 to 83.5. The first (low)
+        // fixture, where Clark is sharper, has him at left attacking midfield and De Silva at right, and so totals 0.3
+        // more at full fitness than the high one. The high fixture's eleven is the strongest of every fixture after the
+        // first. (Until then the high fixture's total was the highest of all, 3.2 above the first's.)
+        for (index, total) in strength.enumerated() where index > 0 {
             #expect(strength[high] >= total, "\(ordered[index].id.raw) totals \(total), more than the high fixture's \(strength[high])")
         }
-        #expect(abs(strength[0] - 1095.328) < 0.001 && abs(strength[high] - 1098.560) < 0.001, "\(strength[0]) and \(strength[high])")
-        #expect(high > 0 && plan.fixtures[0].lineup.picks.contains { $0.slot == .AM_R && $0.name == "Ewan Clark" }
+        #expect(strength[0] > strength[high] && strength[0] - strength[high] < 0.5)
+        #expect(abs(strength[0] - 1095.180) < 0.001 && abs(strength[high] - 1094.904) < 0.001, "\(strength[0]) and \(strength[high])")
+        #expect(high > 0 && plan.fixtures[0].lineup.picks.contains { $0.slot == .AM_L && $0.name == "Ewan Clark" }
                     && !plan.fixtures[high].lineup.picks.contains { $0.name == "Ewan Clark" })
-        #expect(plan.fixtures[high].lineup.picks.first { $0.slot == .GK }?.name == "Keegan Bloom")
+        #expect(plan.fixtures[high].lineup.omissions.first { $0.name == "Ewan Clark" }?.reason.contains("sharpness 57%") == true)
+        #expect(plan.fixtures[high].lineup.picks.first { $0.slot == .GK }?.name == "Alfie Potter")
         #expect(plan.fixtures[high].lineup.picks.first { $0.slot == .AM_R }?.name == "Brayden Daniel")
 
         // Saving players changes picks in both fixtures before the high one on this squad. There must be a fixture before
@@ -144,17 +148,18 @@ import Testing
                 saved[slot] == not[slot] ? nil : (slot, [saved[slot] ?? "nobody", not[slot] ?? "nobody"])
             })
         }
-        // Saving players changes one pick in each: Ashby for Tetek at right defensive midfield in the low fixture, and
-        // Tetek for Ashby in the medium one.
-        #expect(moved(0) == [.DM_R: ["Josh Ashby", "Dejan Tetek"]])
-        #expect(moved(1) == [.DM_R: ["Dejan Tetek", "Josh Ashby"]])
+        // Saving players changes the picks in both: Carroll for Ashby at left defensive midfield in the low fixture, and
+        // in the medium one Ashby for Carroll there and Carroll for De Silva at right defensive midfield.
+        #expect(moved(0) == [.DM_L: ["Canice Carroll", "Josh Ashby"]])
+        #expect(moved(1) == [.DM_L: ["Josh Ashby", "Canice Carroll"], .DM_R: ["Canice Carroll", "Dillon De Silva"]])
 
         // Why: the first team is at 49 to 59% sharpness, the U21 players at 69 to 73%. Condition costs more than sharpness
         // in the lab's measures (95% costs 0.55 attribute points, and 50% to 60% sharpness 0.4), so three days after a
         // start (the low fixture to the medium one) nearly every player in the first eleven (the same for every fixture:
         // one tactic) is fitter rested than started, at every outfield slot. In goal a start loads a player too little to
-        // cost him. Four days after a start (the medium fixture to the high one) it is so for two of them, Brayden Daniel
-        // and Evan Humphries, at the slots that load a player most; seven days and more after, a
+        // cost him. Four days after a start (the medium fixture to the high one) it is so for three of them, Brayden
+        // Daniel, Josh Ashby (in the first eleven since 3 December 2026) and Evan Humphries, at the slots that load a
+        // player most; seven days and more after, a
         // start always leaves a player fitter, for the sharpness it gives him. The saving rule puts a cost on exactly the
         // starts that leave a first-eleven player less fit for a heavier fixture, and on nobody else.
         let parameters = EngineParameters.fm27
@@ -214,7 +219,8 @@ import Testing
         }
         #expect(firstEleven.count == 11)
         #expect(fitterRested[ordered[0].id] == at(firstEleven, outfield))
-        #expect(fitterRested[ordered[1].id] == at(["Brayden Daniel"], outfield.filter { $0 != .D_CL && $0 != .D_CR && $0 != .ST_C })
+        #expect(fitterRested[ordered[1].id]
+            == at(["Brayden Daniel", "Josh Ashby"], outfield.filter { $0 != .D_CL && $0 != .D_CR && $0 != .ST_C })
             .union(at(["Evan Humphries"], [.D_L, .D_R, .DM_L, .DM_R])))
     }
 
@@ -341,13 +347,17 @@ import Testing
         #expect(keeper.onLoan.map(\.name).contains("Max Treml"))
         #expect(keeper.options.contains { $0.name == "Jonny Maxted" && $0.unavailable == .injured })
         // The two U21 centre-backs a day short of the condition floor could still step in, but they rate under 80% of
-        // either first choice, so they do not count as cover and both centre-back slots are thin.
+        // either first choice, so they do not count as cover. Since the role score's share fell to 0.05 and the lab's
+        // cells were set (3 December 2026) Canice Carroll is a first-choice centre-back and Ludwig Francillette is not, so
+        // each centre-back slot has two who count as cover (the other first choice and Francillette) and neither is thin.
+        // (Until then each had one, and both were thin.)
         for slot in [SlotID.D_CL, .D_CR] {
             let centre = try #require(depth.slots.first { $0.slot == slot })
             let youths = centre.options.filter { ["Caleb Moir", "Aydin Ulas"].contains($0.name) }
             #expect(youths.count == 2 && youths.allSatisfy { $0.isStandIn && $0.isBelowCoverShare && !$0.countsAsCover },
                     "\(slot.rawValue)")
-            #expect(centre.standIns == 3 && centre.cover == 1 && centre.isThin, "\(slot.rawValue)")
+            #expect(centre.standIns == 4 && centre.cover == 2 && !centre.isThin, "\(slot.rawValue)")
+            #expect(centre.options.filter(\.countsAsCover).map(\.name).contains("Ludwig Francillette"), "\(slot.rawValue)")
         }
 
         // Rest: nobody out on loan.
@@ -445,15 +455,18 @@ import Testing
         #expect(inGoal.depth.slot == .GK && inGoal.injured.isEmpty && !inGoal.lastsOnlyWhileInjured)
         #expect(inGoal.firstChoice?.name == "Brayden Daniel" && inGoal.nextBestShareUnder == nil)
         // Since solid starts at a position rating of 10 (2 December 2026) central attacking midfield has its cover, and
-        // no need lasts only while a player is injured. The outfield needs are at the two centre-back slots and left back,
-        // where Josh Ashby is the next best.
-        #expect(needs.moreDepth.map(\.depth.slot) == [.GK, .D_CL, .D_CR, .D_L])
+        // no need lasts only while a player is injured. Since the role score's share fell to 0.05 and the lab's cells
+        // were set (3 December 2026) the centre-back slots have their cover, and the outfield needs are at the two
+        // defensive midfield slots and left back, where Keegan Bloom is the next best and far closer to the first choice.
+        // (Until then they were at the two centre-back slots and left back, Josh Ashby the next best, 18.0%, 15.7% and
+        // 8.4% under.)
+        #expect(needs.moreDepth.map(\.depth.slot) == [.GK, .DM_L, .D_L, .DM_R])
         #expect(needs.moreDepth.allSatisfy { !$0.lastsOnlyWhileInjured })
         #expect(needs.moreDepth.dropFirst().allSatisfy { need in
-            need.depth.options.first { $0.player == need.depth.nextBest }?.name == "Josh Ashby"
+            need.depth.options.first { $0.player == need.depth.nextBest }?.name == "Keegan Bloom"
         })
         #expect(needs.moreDepth.compactMap(\.nextBestShareUnder).map { Display.onePercentDecimal($0) }
-                == ["18.0%", "15.7%", "8.4%"])
+                == ["6.4%", "6.2%", "4.4%"])
     }
 
     @Test func theCapturedSquadsHaveScoutingNeedsWithTheGoalkeeperKept() throws {
@@ -467,9 +480,10 @@ import Testing
         let keeper = try #require(needs.moreDepth.first { $0.depth.slot == .GK })
         #expect(keeper.injured.map(\.name) == ["Jonny Maxted"] && !keeper.lastsOnlyWhileInjured)
         #expect(keeper.firstChoice?.name == "Jonny Maxted" && keeper.nextBestShareUnder == nil)
-        // Central attacking midfield has its cover since solid starts at a position rating of 10; the outfield needs are
-        // at the two centre-back slots and left back, and none lasts only while a player is injured.
-        #expect(needs.moreDepth.map(\.depth.slot) == [.GK, .D_CL, .D_CR, .D_L])
+        // Central attacking midfield has its cover since solid starts at a position rating of 10; since 3 December 2026
+        // the outfield needs are at the two defensive midfield slots and left back (the test above), and none lasts only
+        // while a player is injured.
+        #expect(needs.moreDepth.map(\.depth.slot) == [.GK, .DM_L, .D_L, .DM_R])
         #expect(needs.moreDepth.allSatisfy { !$0.lastsOnlyWhileInjured })
         for need in needs.moreDepth {
             guard let share = need.nextBestShareUnder else { continue }
@@ -478,7 +492,7 @@ import Testing
             #expect(abs(share - (1 - next.rating / first.rating)) < 1e-9, "\(need.depth.slot.rawValue)")
         }
         let shares = needs.moreDepth.compactMap(\.nextBestShareUnder).map { Display.onePercentDecimal($0) }
-        #expect(shares == ["18.0%", "15.7%", "8.4%"])
+        #expect(shares == ["6.4%", "6.2%", "4.4%"])
     }
 
     /// The captured goalkeeper is ageing, so his need has no measure; at a current ability of 30 he is weak, measured
@@ -581,11 +595,13 @@ import Testing
         let expectedParts: [String: (part: CandidatePart, headline: SlotID, answer: NeedAnswer?)] = [
             // He would start where the squad that stays has nobody.
             "Max Treml": (.answersToday, .GK, .betterPlayerToday),
-            "Kauan Bitencourt de Oliveira": (.rest, .AM_R, nil),
+            // Four are judged at the other of two slots at their position since the first choices moved with the role
+            // score's share and the lab's cells (3 December 2026): until then AM_R, DM_R, D_CR and D_CR.
+            "Kauan Bitencourt de Oliveira": (.rest, .AM_L, nil),
             "Brayden Daniel": (.rest, .AM_R, nil),
-            "Tyrae Njogu": (.rest, .DM_R, nil),
-            "Caleb Moir": (.rest, .D_CR, nil),
-            "Aydin Ulas": (.rest, .D_CR, nil),
+            "Tyrae Njogu": (.rest, .DM_L, nil),
+            "Caleb Moir": (.rest, .D_CL, nil),
+            "Aydin Ulas": (.rest, .D_CL, nil),
         ]
         #expect(Set(strangers.candidates.map(\.player.name)) == Set(expectedParts.keys))
         #expect(strangers.groups(orderedBy: .today).map(\.part) == [.answersToday, .rest])
@@ -676,9 +692,11 @@ import Testing
         // The U21 18-year-old stood in goal in the second eleven until 2 December 2026 and was watched as not worth
         // developing. With a position rating costing what the lab measured, he is second choice at left attacking
         // midfield and his reach could make the second eleven: he is kept to play. (Another U21 player stands in goal.)
+        // Since the role score's share fell to 0.05 and the lab's cells were set (3 December 2026) his second-eleven slot
+        // is right attacking midfield.
         let eighteen = try #require(young.first { $0.squad == .u21 && $0.age == 18 })
         let watched = try #require(removal.advice.first { $0.player == eighteen.id })
-        #expect(watched.tier == .second(.AM_L) && watched.watchReason == nil)
+        #expect(watched.tier == .second(.AM_R) && watched.watchReason == nil)
         #expect(watched.outlook?.level == .couldMakeSecond && watched.action == .play)
         #expect(AdvisorText.why(watched.action, for: watched)
                 == "He is second choice here, and too few matches are confirmed to count his starts.")
@@ -694,13 +712,17 @@ import Testing
         }
         #expect(standIns == 1)
         // The first-team 23-year-old attacking midfielder, Ewan Clark: with the injured Fernando Forestieri kept in the
-        // elevens he is second choice at left defensive midfield, a slot he is not solid at, so he is kept to develop and
-        // told his starts are not counted. He is the only one on the captures in that case.
+        // elevens he is second choice at a defensive midfield slot (the right since 3 December 2026, the left until then),
+        // a slot he is not solid at, so he is kept to develop and told his starts are not counted. Since 3 December 2026
+        // the U21's Brayden Daniel, now second choice at left back, is in the same case; they are the only two on the
+        // captures.
         let notCounted = removal.advice.filter { $0.action == .develop && $0.matchesHere?.basis == .tooFewConfirmed }
         let clark = try #require(young.first { $0.name == "Ewan Clark" })
-        #expect(notCounted.map(\.player) == [clark.id])
+        let daniel = try #require(young.first { $0.name == "Brayden Daniel" })
+        #expect(Set(notCounted.map(\.player)) == [clark.id, daniel.id] && notCounted.count == 2)
+        #expect(removal.advice.first { $0.player == daniel.id }?.tier == .second(.D_L))
         let clarkAdvice = try #require(removal.advice.first { $0.player == clark.id })
-        #expect(clarkAdvice.tier == .second(.DM_L) && clarkAdvice.action == .develop)
+        #expect(clarkAdvice.tier == .second(.DM_R) && clarkAdvice.action == .develop)
     }
 
     @Test func mentoringRunsOnTheCapturedSquads() throws {
@@ -788,8 +810,10 @@ import Testing
 
     @Test func theRatingOffsetIsCloseToTheCapturedSquadsFit() throws {
         let fit = try capturedRatingFit()
-        // On the captures since solid starts at a position rating of 10 (2 December 2026): a = 54.4, b = 0.805, an offset
-        // of 67.6, R² 0.85 over 22 players.
+        // On the captures since the role score's share became 0.05 and the lab's four cells were set (3 December 2026):
+        // a = 61.0, b = 0.686, an offset of 88.8, R² 0.72 over 22 players. (Before, since solid starts at a position rating
+        // of 10: a = 54.4, b = 0.805, an offset of 67.6, R² 0.85. A rating follows ability less closely now: ability counts
+        // the technical attributes the role score held and the match does not reward.)
         #expect(fit.count == 22, "a change to the captures that drops players from the fit")
         #expect(fit.b > 0)
         #expect(fit.rSquared >= 0.6)

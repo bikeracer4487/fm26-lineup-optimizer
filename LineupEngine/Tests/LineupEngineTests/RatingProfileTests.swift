@@ -421,17 +421,23 @@ import Testing
         // Striker Pace and Anticipation are within 0.09 of the team's value times the level.
         #expect(abs(ratio(.striker, .pace, .workRate) - f.base["Pace"]! / f.base["Work Rate"]!) < 1e-9)
         #expect(abs(ratio(.striker, .anticipation, .workRate) - f.base["Anticipation"]! / f.base["Work Rate"]!) < 1e-9)
-        // At DM only Acceleration clears 0.06.
-        for name in ["Pace", "Jumping Reach", "Stamina", "Anticipation", "Strength", "Finishing"] {
+        // At DM only Acceleration clears 0.06. (Jumping Reach is inside the margin too, and since 3 December 2026 takes
+        // the lab's cell: with the lab's table empty it is at its base weight like the rest.)
+        for name in ["Pace", "Stamina", "Anticipation", "Strength", "Finishing"] {
             let attribute = try #require(Attribute(catalogName: name))
             #expect(abs(ratio(.defensiveMidfielder, attribute, .workRate) - f.base[name]! / f.base["Work Rate"]!) < 1e-9, "\(name)")
         }
+        let dm = try #require(try withoutLabCells().tables.positionWeights[.defensiveMidfielder])
+        #expect(abs(dm[.jumpingReach]! / dm[.workRate]! - f.base["Jumping Reach"]! / f.base["Work Rate"]!) < 1e-9)
     }
 
-    @Test func defensiveMidfielderOnlyAccelerationMoves() throws {
+    /// Of Purity's cells at DM only Acceleration moves; since 3 December 2026 the lab's cell stands in its place.
+    @Test func defensiveMidfielderOnlyAccelerationMovesInPuritysTable() throws {
         let f = try Figures()
         #expect(abs(f.multiplier(.defensiveMidfielder, "Acceleration") - 1.486) < 0.001)
-        #expect(abs(ratio(.defensiveMidfielder, .acceleration, .workRate) - f.expected(.defensiveMidfielder, "Acceleration", over: "Work Rate")) < 1e-9)
+        let dm = try #require(try withoutLabCells().tables.positionWeights[.defensiveMidfielder])
+        #expect(abs(dm[.acceleration]! / dm[.workRate]! - f.expected(.defensiveMidfielder, "Acceleration", over: "Work Rate")) < 1e-9)
+        #expect(abs(ratio(.defensiveMidfielder, .acceleration, .workRate) - 1.1 * f.base["Acceleration"]! / f.base["Work Rate"]!) < 1e-9)
     }
 
     @Test func centreBackHasNoFinishingWeight() {
@@ -466,10 +472,13 @@ import Testing
         let measured = Set(f.positions.keys)
         let others = outfield.filter { !measured.contains($0.rawValue) }
         #expect(others.count == 7)
+        // The lab's cells (Stamina at the two wide attacking midfield positions) stand in place of FM26's, so the
+        // FM26 emphasis is read with the lab's table empty.
+        let without = try withoutLabCells().tables.positionWeights
         for position in others {
             for (a, b) in [(Attribute.pace, Attribute.workRate), (.jumpingReach, .stamina), (.finishing, .anticipation)] {
                 let expected = f.base[a.rawValue]! * m26(a, position) / (f.base[b.rawValue]! * m26(b, position))
-                let actual = w(position, a) / w(position, b)
+                let actual = without[position]![a]! / without[position]![b]!
                 #expect(abs(actual - expected) < 1e-9, "\(position.rawValue) \(a.rawValue)/\(b.rawValue)")
             }
         }
@@ -715,6 +724,162 @@ import Testing
     @Test func theMeasuredAndFM26SharesAndCapsHaveEvidence() {
         for name in ["measuredEmphasisShare", "measuredEmphasisCap", "fm26EmphasisShare", "fm26EmphasisCap"] {
             #expect(four.evidence.first { $0.name == name }?.evidence == .derived, "\(name)")
+        }
+    }
+
+    // MARK: - The role score's share (FM27 Match Lab, Studies 38 and 40)
+
+    @Test func theStandardProfilesRoleShareIsFivePercent() throws {
+        let standard = try RatingProfile.standard()
+        #expect(standard.roleShare.value == 0.05)
+        #expect(standard.positionShare.value == 0.95)
+        #expect(standard.consensusShare.value == 0)
+        #expect(standard.roleShare.evidence == .fm27Measured)
+        #expect(standard.positionShare.evidence == .fm27Measured)
+        for source in [standard.roleShare.source, standard.positionShare.source] {
+            #expect(source.contains("Studies 38 and 40"))
+            #expect(source.contains("docs/Research/fm27-attribute-values-in-the-saved-tactic.md"))
+        }
+        // The evidence list carries the same labels.
+        for name in ["positionShare", "roleShare"] {
+            #expect(standard.evidence.first { $0.name == name }?.evidence == .fm27Measured, "\(name)")
+        }
+        // A goalkeeper's shares do not move.
+        #expect(standard.goalkeeperRoleShare.value == 0)
+        #expect(standard.goalkeeperPositionShare.value == 1)
+    }
+
+    @Test func aRoleShareOutsideZeroToOneOrMissingIsRefusedByName() {
+        expectMalformed("roleShare", detail: "1.2") { try loadFour { $0["roleShare"] = 1.2 } }
+        expectMalformed("roleShare", detail: "-0.1") { try loadFour { $0["roleShare"] = -0.1 } }
+        expectMalformed("roleShare") { try loadFour { $0["roleShare"] = nil } }
+    }
+
+    @Test func aRoleShareAtItsLimitsLoads() throws {
+        #expect(try loadFour { $0["roleShare"] = 0.0 }.positionShare.value == 1)
+        #expect(try loadFour { $0["roleShare"] = 1.0 }.positionShare.value == 0)
+    }
+
+    /// One level on each of a role's two key attributes, which the position's weights do not hold, against one level
+    /// of Pace: at a share of 0.30 the role's man rates higher, at the standard 0.05 the quicker man does.
+    @Test func theRoleScoreNoLongerOutweighsALevelOfPace() throws {
+        let mc = Position.midfielderCentral
+        func role(_ phase: Phase) -> Role { Role(name: "Probe", phase: phase, positions: [mc], key: [.passing, .tackling], preferable: []) }
+        let slot = SlotAssignment(slot: .M_CL, ipPosition: mc, ipRole: role(.inPossession),
+                                  oopSlot: .M_CL, oopPosition: mc, oopRole: role(.outOfPossession))
+        #expect(four.tables.positionWeights[mc]?[.passing] == nil && four.tables.positionWeights[mc]?[.tackling] == nil)
+        let plain = Player.fixture(name: "Plain", familiarity: [mc: 20])
+        let rolesMan = Player.fixture(name: "Role", attributes: [.passing: 11, .tackling: 11], familiarity: [mc: 20])
+        let quick = Player.fixture(name: "Quick", attributes: [.pace: 11], familiarity: [mc: 20])
+        func rate(_ profile: RatingProfile, _ player: Player) throws -> Double {
+            try RatingEngine(profile: profile, parameters: .fm27, configuration: .fm27).rating(for: player, in: slot).value
+        }
+        let thirty = try loadFour { $0["roleShare"] = 0.30 }
+        #expect(try rate(thirty, rolesMan) > rate(thirty, quick))
+        #expect(try rate(four, rolesMan) < rate(four, quick))
+        // What the share does not change: the quicker man is ahead of the plain one under both, and so is the role's man.
+        for profile in [thirty, four] {
+            #expect(try rate(profile, quick) > rate(profile, plain))
+            #expect(try rate(profile, rolesMan) > rate(profile, plain))
+        }
+    }
+
+    // MARK: - The lab's measured cells (FM27 Match Lab, Study 40)
+
+    /// The multiplier a profile really applies to a base weight at a position: the weight over the foot's weight there,
+    /// over the base weight over the foot's base weight.
+    private func built(_ position: Position, _ attribute: Attribute, in profile: RatingProfile? = nil) throws -> Double {
+        let profile = profile ?? four
+        let object = try RatingProfile.fourTacticResourceObject()
+        let base = try #require(object["outfieldBaseWeights"] as? [String: Double])
+        let foot = try #require((object["weakerFoot"] as? [String: Any])?["weight"] as? Double)
+        let weight = profile.tables.positionWeights[position]?[attribute] ?? 0
+        return (weight / (try #require(profile.weakerFootWeights[position]))) / ((try #require(base[attribute.rawValue])) / foot)
+    }
+
+    private func withoutLabCells() throws -> RatingProfile { try loadFour { $0["labEmphasis"] = [String: Any]() } }
+
+    @Test func theLabsCellsReplaceTheMultiplier() throws {
+        #expect(abs(try built(.attackingMidLeft, .stamina) - 1.5) < 1e-9)
+        #expect(abs(try built(.attackingMidRight, .stamina) - 1.5) < 1e-9)
+        #expect(abs(try built(.defensiveMidfielder, .jumpingReach) - 0.3) < 1e-9)
+        #expect(abs(try built(.defensiveMidfielder, .acceleration) - 1.1) < 1e-9)
+        #expect(abs(try built(.defenderCentral, .stamina) - 0.5) < 1e-9)
+        // What they replaced.
+        let without = try withoutLabCells()
+        #expect(abs(try built(.attackingMidLeft, .stamina, in: without) - 0.69) < 0.005)
+        #expect(abs(try built(.defensiveMidfielder, .jumpingReach, in: without) - 1.0) < 1e-9)
+        #expect(abs(try built(.defensiveMidfielder, .acceleration, in: without) - 1.486) < 0.001)
+        #expect(abs(try built(.defenderCentral, .stamina, in: without) - 1.0) < 1e-9)
+    }
+
+    @Test func aCellNotInTheLabsTableIsAsBefore() throws {
+        // A measured position's other cells keep Purity's multipliers, his level worked out from his own values.
+        #expect(abs(try built(.defensiveMidfielder, .pace) - 1.0) < 1e-9)
+        #expect(abs(try built(.defensiveMidfielder, .stamina) - 1.0) < 1e-9)
+        #expect(abs(try built(.defenderCentral, .jumpingReach) - Figures().multiplier(.defenderCentral, "Jumping Reach")) < 1e-9)
+        #expect(abs(try built(.defenderCentral, .pace) - Figures().multiplier(.defenderCentral, "Pace")) < 1e-9)
+        // An FM26 position's other cells too.
+        let without = try withoutLabCells()
+        #expect(abs(try built(.attackingMidLeft, .pace) - built(.attackingMidLeft, .pace, in: without)) < 1e-9)
+        // Jumping Reach at M (C) is left alone, and so is every position the table does not name.
+        for position in [Position.midfielderCentral, .striker, .defenderLeft, .defenderRight, .wingBackLeft, .wingBackRight,
+                         .attackingMidCentral, .midfielderLeft, .midfielderRight, .goalkeeper] {
+            #expect(four.tables.positionWeights[position] == without.tables.positionWeights[position], "\(position.rawValue)")
+            #expect(four.weakerFootWeights[position] == without.weakerFootWeights[position], "\(position.rawValue)")
+        }
+    }
+
+    @Test func aMissingLabEmphasisIsRefused() {
+        expectMalformed("labEmphasis") { try loadFour { $0["labEmphasis"] = nil } }
+    }
+
+    @Test func aDamagedLabEmphasisIsRefusedByName() {
+        expectMalformed("labEmphasis", detail: "Nowhere") { try loadFour { $0["labEmphasis"] = ["Nowhere": ["Stamina": 1.0]] } }
+        expectMalformed("labEmphasis", detail: "GK") { try loadFour { $0["labEmphasis"] = ["GK": ["Agility": 1.0]] } }
+        expectMalformed("labEmphasis", detail: "Stamna") { try loadFour { $0["labEmphasis"] = ["DM": ["Stamna": 1.0]] } }
+        // Passing has no base weight.
+        expectMalformed("labEmphasis", detail: "Passing") { try loadFour { $0["labEmphasis"] = ["DM": ["Passing": 1.0]] } }
+        expectMalformed("labEmphasis", detail: "-0.5") { try loadFour { $0["labEmphasis"] = ["DM": ["Stamina": -0.5]] } }
+    }
+
+    @Test func aZeroCellRemovesTheAttributeThere() throws {
+        let zero = try loadFour { $0["labEmphasis"] = ["DM": ["Jumping Reach": 0.0]] }
+        #expect(zero.tables.positionWeights[.defensiveMidfielder]?[.jumpingReach] == nil)
+        let dm = zero.tables.positionWeights[.defensiveMidfielder]?.values.reduce(0, +) ?? 0
+        #expect(abs(dm + (zero.weakerFootWeights[.defensiveMidfielder] ?? 0) - 1) < 1e-9)
+    }
+
+    @Test func theLabsCellsHaveEvidence() {
+        let entry = four.evidence.first { $0.name == "labEmphasis" }
+        #expect(entry?.evidence == .fm27Measured)
+        #expect(entry?.source.contains("Study 40") == true)
+        #expect(entry?.source.contains("docs/Research/fm27-attribute-values-in-the-saved-tactic.md") == true)
+    }
+
+    /// At AM (L), four levels of Stamina against four of Jumping Reach, under a role that keys neither.
+    @Test func aWideAttackingMidfieldersStaminaNowOutweighsHisJumpingReach() throws {
+        let aml = Position.attackingMidLeft
+        func role(_ phase: Phase) -> Role { Role(name: "Probe", phase: phase, positions: [aml], key: [.passing], preferable: []) }
+        let slot = SlotAssignment(slot: .AM_L, ipPosition: aml, ipRole: role(.inPossession),
+                                  oopSlot: .AM_L, oopPosition: aml, oopRole: role(.outOfPossession))
+        let plain = Player.fixture(name: "Plain", all: 8, familiarity: [aml: 20])
+        let runner = Player.fixture(name: "Runner", all: 8, attributes: [.stamina: 12], familiarity: [aml: 20])
+        let jumper = Player.fixture(name: "Jumper", all: 8, attributes: [.jumpingReach: 12], familiarity: [aml: 20])
+        let quick = Player.fixture(name: "Quick", all: 8, attributes: [.pace: 12], familiarity: [aml: 20])
+        func rate(_ profile: RatingProfile, _ player: Player) throws -> Double {
+            try RatingEngine(profile: profile, parameters: .fm27, configuration: .fm27).rating(for: player, in: slot).value
+        }
+        let without = try withoutLabCells()
+        #expect(try rate(four, runner) > rate(four, jumper))
+        #expect(try rate(without, runner) < rate(without, jumper))
+        let gain = try rate(four, runner) - rate(four, plain), gainBefore = try rate(without, runner) - rate(without, plain)
+        // 1.5 over 0.69 is 2.17 times the weight, before the position's weights are divided by their larger sum.
+        #expect(gain > 1.9 * gainBefore && gain < 2.17 * gainBefore)
+        // What the cell does not change: four levels of Pace are worth more than either, under both.
+        for profile in [four, without] {
+            #expect(try rate(profile, quick) > rate(profile, runner))
+            #expect(try rate(profile, quick) > rate(profile, jumper))
         }
     }
 }

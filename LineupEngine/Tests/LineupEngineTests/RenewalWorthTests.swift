@@ -285,18 +285,18 @@ import Testing
     }
 
     @Test func exactlyFivePercentUnderDoesNotMeetTheStandardAndJustOverItDoes() throws {
-        // The outfield first choices at ability 130 make the standard by ability 70 + 130 = 200; a goalkeeper of 120 is
-        // 190, exactly 5% under it, and one of 121 is 4.5% under.
+        // The outfield first choices at ability 130 make the standard by ability 90 + 130 = 220 (the offset is 90 since
+        // 3 December 2026); a goalkeeper of 119 is 209, exactly 5% under it, and one of 120 is 4.5% under.
         let goalkeeperSlot = SlotID.GK
         let players = try PlannerFixture.squad().map { p in
             var p = p
             if p.name.hasSuffix("first"), p.id != PlannerFixture.id(goalkeeperSlot, "first") { p.currentAbility = 130 }
             return p
         }
-        let exactly = player("Exactly", slots: [.GK], currentAbility: 120)
-        let justOver = player("Just Over", slots: [.GK], currentAbility: 121)
+        let exactly = player("Exactly", slots: [.GK], currentAbility: 119)
+        let justOver = player("Just Over", slots: [.GK], currentAbility: 120)
         let m = try measure(players + [exactly, justOver])
-        #expect(m.standard.ability == 200)
+        #expect(m.standard.ability == 220)
         let under = try #require(m.worths[exactly.id])
         #expect(abs(under.share - 0.95) < 1e-12)
         #expect(!under.meetsStandard)

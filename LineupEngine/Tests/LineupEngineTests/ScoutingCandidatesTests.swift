@@ -474,7 +474,7 @@ import Testing
         let players = try firstElevenWithout(.GK)
         let weak = try #require(today(candidate(.GK, level: 12) { $0.currentAbility = 60 }, players: players).first)
         #expect(weak.answers.contains(.betterPlayerToday))
-        #expect(weak.stillWeakBy == WeakGap(gap: 1 - 130.0 / 170.0, measure: .ability(his: 60, average: 100)))
+        #expect(weak.stillWeakBy == WeakGap(gap: 1 - 150.0 / 190.0, measure: .ability(his: 60, average: 100)))   // the offset of 90
         #expect(try #require(today(candidate(.GK, level: 12), players: players).first).stillWeakBy == nil)
     }
     @Test func aPastedPlayerOnLoanAtAThirdClubIsNotHeld() throws {

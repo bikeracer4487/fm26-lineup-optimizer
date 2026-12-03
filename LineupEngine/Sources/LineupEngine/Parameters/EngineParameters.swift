@@ -1184,12 +1184,14 @@ public struct EngineParameters: Sendable {
                     + "and is least reliable for them, and a release cannot be undone"),
             youngestUpToAge: Parameter(16, .derived, source: "the young players' development design, 7.1"),
             ratingAbilityOffset: Parameter(
-                70, .derived,
-                source: "a least squares line, rating = a + b x ability, through the best rating of each of 20 outfield players "
+                90, .derived,
+                source: "a least squares line, rating = a + b x ability, through the best rating of each of 22 outfield players "
                     + "of the captured first-team and U21 squads (not out on loan) at the slots of the sample 4-2-3-1 where he is "
-                    + "solid in both phases, under the FM27 profile, with injured players kept in (an outfield player being one "
-                    + "with goalkeeper familiarity under the solid level): a = 57.0, b = 0.798, R² 0.82; the offset a ÷ b is "
-                    + "71.5, rounded to the nearest 5 (EndToEndTests.theRatingOffsetIsCloseToTheCapturedSquadsFit)"),
+                    + "solid in both phases, under the standard profile, with injured players kept in (an outfield player being "
+                    + "one with goalkeeper familiarity under the solid level): a = 61.0, b = 0.686, R² 0.72; the offset a ÷ b is "
+                    + "88.8, rounded to the nearest 5 (EndToEndTests.theRatingOffsetIsCloseToTheCapturedSquadsFit). Fitted again "
+                    + "on 3 December 2026, when the role score's share became 0.05 and four emphasis cells took the lab's values: "
+                    + "it was 70, from a = 57.0, b = 0.798, R² 0.82 over 20 players under the profile as it then was"),
             matchesHereShare: Parameter(
                 1.0 / 3, .derived,
                 source: "derived: docs/Research/fm27-development-matches-vs-training.md gives 15 full matches a season as the least "

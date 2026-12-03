@@ -946,11 +946,13 @@ import Testing
         let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
         #expect(listed["ratingAbilityOffset"]?.evidence == .derived)
         let source = listed["ratingAbilityOffset"]?.source ?? ""
-        for quoted in ["least squares", "57.0", "0.798", "71.5", "0.82", "20 outfield players", "injured players kept in",
-                       "goalkeeper familiarity under"] {
+        // Fitted again on 3 December 2026 with the role score's share at 0.05 and the lab's cells; the former fit is kept
+        // in the source beside it.
+        for quoted in ["least squares", "61.0", "0.686", "88.8", "0.72", "22 outfield players", "injured players kept in",
+                       "goalkeeper familiarity under", "3 December 2026", "57.0", "0.798"] {
             #expect(source.contains(quoted), "\(quoted)")
         }
-        #expect(EngineParameters.fm27.ratingAbilityOffset.value == 70)
+        #expect(EngineParameters.fm27.ratingAbilityOffset.value == 90)
     }
 
     @Test func ratingOffsetProblemsAreReported() {

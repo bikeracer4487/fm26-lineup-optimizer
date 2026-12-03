@@ -454,14 +454,19 @@ import Testing
     }
 
     @Test func theListsAreOrderedByWorthThenEndDay() throws {
-        // Every attribute of the fixture's players is level, and under the standard rating that leaves the striker's share
-        // a hair under the full backs' (1.0024 against 1.0026) and the full backs' above the defensive midfielders'
-        // (1.0026 against 0.9926), the other way about from the order below. With the striker's Finishing at 17 he is
-        // clear above the full backs and still under the attacking midfielder, and with the full backs' Pace at 12 they
-        // are under the defensive midfielders and over the centre-backs.
-        let strongerStriker: (inout Player) -> Void = { $0.attributes[.finishing] = 17 }
-        let slowerFullBack: (inout Player) -> Void = { $0.attributes[.pace] = 12 }
-        let players0 = try squad(changing: [id(.ST_C, "first"): strongerStriker, id(.D_L, "first"): slowerFullBack,
+        // Every attribute of the fixture's players is level, and under the standard rating (as it is since 3 December 2026,
+        // with the role score at 5% and the lab's cells) that leaves the striker's share under the goalkeeper's (0.988
+        // against 1), the defensive midfielders' above it (1.012) and the full backs' above the centre-backs' (1.003
+        // against 0.986): not the order below. With the striker's Pace at 16 he is above the goalkeeper and still under
+        // the attacking midfielder; with the defensive midfielders' Pace at 12 they are under the goalkeeper; and with
+        // the full backs' Pace and Anticipation at 13 they are under the defensive midfielders and over the centre-backs.
+        // (Until then the levers were the striker's Finishing at 17 and the full backs' Pace at 12: Finishing counted
+        // through the role score.)
+        let strongerStriker: (inout Player) -> Void = { $0.attributes[.pace] = 16 }
+        let slowerMidfielder: (inout Player) -> Void = { $0.attributes[.pace] = 12 }
+        let slowerFullBack: (inout Player) -> Void = { $0.attributes[.pace] = 13; $0.attributes[.anticipation] = 13 }
+        let players0 = try squad(changing: [id(.ST_C, "first"): strongerStriker, id(.DM_L, "first"): slowerMidfielder,
+                                            id(.DM_R, "first"): slowerMidfielder, id(.D_L, "first"): slowerFullBack,
                                             id(.D_R, "first"): slowerFullBack])
         func share(_ id: PlayerID) throws -> Double { try #require(try worth(id, in: players0)).share }
         // The shares the order rests on: the attacking midfielder and the striker highest, then the goalkeeper, the
@@ -483,8 +488,8 @@ import Testing
             id(.ST_C, "first"): { strongerStriker(&$0); $0.contractEnds = self.day("2027-03-31"); $0.monthsLeft = 4 },
             id(.GK, "first"): { $0.monthsLeft = 11 },
             // Level in worth and in months: the order handed in.
-            id(.DM_L, "first"): { $0.monthsLeft = 7 },
-            id(.DM_R, "first"): { $0.monthsLeft = 7 },
+            id(.DM_L, "first"): { slowerMidfielder(&$0); $0.monthsLeft = 7 },
+            id(.DM_R, "first"): { slowerMidfielder(&$0); $0.monthsLeft = 7 },
             // Level in worth: an end day before none.
             id(.D_L, "first"): { slowerFullBack(&$0); $0.monthsLeft = 5 },
             id(.D_R, "first"): { slowerFullBack(&$0); $0.contractEnds = self.day("2027-04-30"); $0.monthsLeft = 5 },

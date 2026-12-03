@@ -67,7 +67,7 @@ tot = lambda x: (x.sum(1)) * sc
 PS, RS = H['positionShare'], H['roleShare']
 print('\nxPts on the app\'s rating (slope 1 = right in size; share = share of variance within a match):')
 fit([tot(val)], label='the whole rating as the app gives it')
-fit([tot(PS * engine + RS * role)], label='position 0.70 + role 0.30 (no familiarity)')
+fit([tot(PS * engine + RS * role)], label='position %.2f + role %.2f (no familiarity)' % (PS, RS))
 fit([tot(engine)], label='position score alone')
 fit([tot(role)], label='role score alone')
 fit([tot(engine), tot(role)], label='position and role, each free', names=['pos', 'role'])

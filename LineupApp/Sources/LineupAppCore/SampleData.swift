@@ -721,8 +721,10 @@ public enum SampleData {
     /// Omobolaji since a position rating costs what the lab measured, 2 December 2026, which stopped recommending Henia-Kamau). He is young, so
     /// his row carries the lines about his tier.
     public static let contractsDismissedName = "Laolu Omobolaji"
-    /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway".
-    public static let contractsWantedName = "Dejan Tetek"
+    /// The player the tool does not recommend renewing whom the contracts sample keeps with "Renew anyway" (Dejan Tetek
+    /// until the role score's share fell to 0.05 and the lab's cells were set, 3 December 2026, since when the tool
+    /// recommends him itself).
+    public static let contractsWantedName = "Ewan Clark"
     /// The player out on loan whom the contracts sample keeps a recommended row for, as the capture had him until the
     /// four-tactic profile became the standard rating: his `contractsLoanedRaised` attributes are raised by `contractsLoanedRaise`
     /// (Pace alone until 2 December 2026, when the first eleven's average rose and Acceleration was added).

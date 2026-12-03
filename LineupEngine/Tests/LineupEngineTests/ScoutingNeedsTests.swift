@@ -125,7 +125,7 @@ import Testing
         let need = try #require(lowAbility.betterPlayers.first { $0.slot == .GK })
         #expect(need.kind == .weak)
         #expect(need.measure == .ability(his: 60, average: 100))
-        #expect(abs((need.gap ?? 0) - (1 - 130.0 / 170.0)) < 1e-9)   // both sides through the offset of 70
+        #expect(abs((need.gap ?? 0) - (1 - 150.0 / 190.0)) < 1e-9)   // both sides through the offset of 90
     }
     @Test func aGoalkeepersNeedIsEasedByAbility() throws {
         let keeper = named(.GK, "first")
@@ -158,20 +158,20 @@ import Testing
         #expect(notEased.kind == .weak && notEased.easedBy == nil)
     }
     @Test func aReachClearsTheWeakLineByRatingAndByAbility() {
-        // Lines of 95 by rating and 0.95 × 170 − 70 = 91.5 by ability.
-        let averages = WeakLineAverages(rating: 100, ability: 170)
+        // Lines of 95 by rating and 0.95 × 190 − 90 = 90.5 by ability (the offset is 90 since 3 December 2026).
+        let averages = WeakLineAverages(rating: 100, ability: 190)
         func against(_ rating: Double, _ reach: Double, keeper: Bool = false) -> WeakLineReach? {
             averages.reachAgainstLine(isGoalkeeper: keeper, reachRating: rating, reach: reach, parameters: .fm27)
         }
-        let short = against(96, 91)
+        let short = against(96, 90)
         #expect(short?.clears == false && short?.reach == .rating(96))
-        #expect(short?.shortByAbility?.reach == 91 && abs((short?.shortByAbility?.line ?? 0) - 91.5) < 1e-9)
-        #expect(against(96, 92) == WeakLineReach(reach: .rating(96), clears: true, shortByAbility: nil))
+        #expect(short?.shortByAbility?.reach == 90 && abs((short?.shortByAbility?.line ?? 0) - 90.5) < 1e-9)
+        #expect(against(96, 91) == WeakLineReach(reach: .rating(96), clears: true, shortByAbility: nil))
         // Under by rating: not cleared, and nothing said of ability.
-        #expect(against(94, 92) == WeakLineReach(reach: .rating(94), clears: false, shortByAbility: nil))
+        #expect(against(94, 91) == WeakLineReach(reach: .rating(94), clears: false, shortByAbility: nil))
         // The goalkeeper's slot is measured by ability alone, as before.
-        #expect(against(0, 92, keeper: true) == WeakLineReach(reach: .ability(92), clears: true, shortByAbility: nil))
-        #expect(against(200, 91, keeper: true) == WeakLineReach(reach: .ability(91), clears: false, shortByAbility: nil))
+        #expect(against(0, 91, keeper: true) == WeakLineReach(reach: .ability(91), clears: true, shortByAbility: nil))
+        #expect(against(200, 90, keeper: true) == WeakLineReach(reach: .ability(90), clears: false, shortByAbility: nil))
         #expect(WeakLineAverages(rating: nil, ability: nil).reachAgainstLine(isGoalkeeper: false, reachRating: 96, reach: 92,
                                                                              parameters: .fm27) == nil)
     }

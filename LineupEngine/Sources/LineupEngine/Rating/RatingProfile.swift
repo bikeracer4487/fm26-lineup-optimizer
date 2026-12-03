@@ -171,7 +171,8 @@ public struct RatingProfile: Sendable {
 
     /// Weights, curves and the weaker foot's share from harvestgreen22's four-tactic test, built from
     /// `rating_profile_fm27_four_tactics.json`. Seven attributes' emphasis by position is Purity's measurement where it
-    /// clears the position's margin; every other emphasis is the FM26 tables'.
+    /// clears the position's margin; every other emphasis is the FM26 tables', but for the few cells FM27 Match Lab
+    /// measured on the owner's own tactic (`labEmphasis`). The role score's share is the file's too.
     public static func fm27FourTacticTests() throws -> RatingProfile {
         try fm27FourTacticTests(carriedOver: carriedOver())
     }
@@ -196,15 +197,20 @@ public struct RatingProfile: Sendable {
                 let positions: [String: Position]
             }
             let outfieldBaseWeights: [String: Double]
+            let roleShare: Double
             let weakerFoot: WeakerFoot
             let curveBands: [[Int]]
             let curveSlopesPerPoint: [String: [Double]]
             let fm26Emphasis: Emphasis
             let measuredEmphasis: Measured
+            let labEmphasis: [String: [String: Double]]
             let goalkeeper: GoalkeeperFile
         }
         let r = Resource.fourTactics
         let file = try decode(File.self, from: json, in: r)
+        guard (0...1).contains(file.roleShare) else {
+            throw CatalogError.malformed(reason: "\(r.file)'s outfield roleShare must be from 0 to 1, not \(file.roleShare)")
+        }
         let base = try outfieldBase(file.outfieldBaseWeights, in: r)
         try checkEmphasis(share: file.fm26Emphasis.share, cap: file.fm26Emphasis.cap, section: "fm26Emphasis", in: r)
         try checkEmphasis(share: file.measuredEmphasis.share, cap: file.measuredEmphasis.cap, section: "measuredEmphasis", in: r)
@@ -266,14 +272,35 @@ public struct RatingProfile: Sendable {
             measuredMultipliers[position] = multipliers
         }
 
+        // The lab's measured cells: a multiplier for a position and an attribute, in place of the one the cell would
+        // otherwise take from Purity's emphasis or FM26's.
+        var labMultipliers: [Position: [Attribute: Double]] = [:]
+        for (name, cells) in file.labEmphasis.sorted(by: { $0.key < $1.key }) {
+            guard let position = Position(rawValue: name), position != .goalkeeper else {
+                throw CatalogError.malformed(reason: "\(r.file) names a position the emphasis does not cover in labEmphasis: \(name)")
+            }
+            let values = try attributes(cells, in: "labEmphasis", resource: r)
+            if let stray = inFixedOrder(values).first(where: { cell in !base.contains { $0.key == cell.key } }) {
+                throw CatalogError.malformed(
+                    reason: "\(r.file) gives \(name) a value for \(stray.key.rawValue) in labEmphasis, which has no base weight")
+            }
+            if let low = inFixedOrder(values).first(where: { !($0.value >= 0) }) {
+                throw CatalogError.malformed(
+                    reason: "\(r.file) gives \(name) a multiplier of \(low.value) for \(low.key.rawValue) in labEmphasis; it must be 0 or more")
+            }
+            labMultipliers[position] = values
+        }
+
         let fm26 = fm26Multipliers(for: base.map(\.key), carriedOver: carriedOver, share: file.fm26Emphasis.share,
                                    cap: file.fm26Emphasis.cap)
         var weights: [Position: [Attribute: Double]] = [:]
         var footWeights: [Position: Double] = [:]
         for position in outfieldPositions {
             let raw = base.compactMap { attribute, weight -> (Attribute, Double)? in
-                // A measured position moves the seven attributes and leaves the rest at their base weight.
-                let multiplier = measuredMultipliers[position].map { $0[attribute] ?? 1 } ?? fm26[position]?[attribute] ?? 1
+                // A measured position moves the seven attributes and leaves the rest at their base weight. A cell the
+                // lab measured takes the lab's multiplier whichever table the position is in.
+                let multiplier = labMultipliers[position]?[attribute]
+                    ?? measuredMultipliers[position].map { $0[attribute] ?? 1 } ?? fm26[position]?[attribute] ?? 1
                 let w = weight * multiplier
                 return w > 0 ? (attribute, w) : nil
             }
@@ -286,7 +313,12 @@ public struct RatingProfile: Sendable {
         let curves = try curves(slopes: attributes(file.curveSlopesPerPoint, in: "curveSlopesPerPoint", resource: r),
                                 bands: file.curveBands, in: r)
 
-        let common = commonParameters(goalkeeperRole: goalkeeper.roleShare)
+        let common = commonParameters(
+            goalkeeperRole: goalkeeper.roleShare,
+            outfieldRole: (file.roleShare, .fm27Measured,
+                           "the app's scoring of FM27 Match Lab's Studies 38 and 40 (tools/lab_scoring): the role score's best share "
+                               + "is 0.08 (SE 0.035) and 0.04 (SE 0.025), about 0.05 together, and the position score has the rest; "
+                               + "docs/Research/fm27-attribute-values-in-the-saved-tactic.md"))
         let harvest = "harvestgreen22's four-tactic test (27.1.x, about 1.05 million matches), \(fourTacticResearch)"
         let tables: [(name: String, evidence: Evidence, source: String)] = [
             ("outfieldBaseWeights", .fm27Measured, "\(harvest), section 2: the mean change in win-rate points from level 1 to 20"),
@@ -300,6 +332,11 @@ public struct RatingProfile: Sendable {
              "Purity's outfield campaign, \(positionResearch) section 2: seven attributes' value at six positions, "
                 + "counted only where a cell differs from the team's value times the position's level by more than the "
                 + "position's margin; design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1"),
+            ("labEmphasis", .fm27Measured,
+             "FM27 Match Lab, Study 40 (39,960 replays of the owner's two saves, one tactic each): each cell more than 2.5 "
+                + "standard errors from the profile's former multiplier, set where the lab's ratio and the app's own fit agree "
+                + "(tools/lab_scoring/cells40.py), in place of Purity's or FM26's multiplier for that cell; "
+                + "docs/Research/fm27-attribute-values-in-the-saved-tactic.md"),
             ("measuredEmphasisShare", .derived,
              "design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1: the emphasis is measured, "
                 + "so it is applied in full (a share of \(measured.share)); with the cap, it keeps a measured multiplier from 0 "
@@ -400,15 +437,21 @@ public struct RatingProfile: Sendable {
         let rule: Parameter<RoleScoreRule>
     }
 
-    private static func commonParameters(goalkeeperRole: Double) -> CommonParameters {
+    /// `outfieldRole` is the role score's share of an outfield rating where a profile has its own, with its evidence
+    /// and source; the position score has the rest. Without it the shares are recommendation C's 0.70 and 0.30.
+    private static func commonParameters(goalkeeperRole: Double,
+                                         outfieldRole: (share: Double, evidence: Evidence, source: String)? = nil)
+        -> CommonParameters {
         func derived<V>(_ value: V, _ source: String) -> Parameter<V> { Parameter(value, .derived, source: "\(research), \(source)") }
         let goalkeeperSource = "docs/Research/fm27-goalkeeper-attributes.md: no test of a goalkeeper's role exists, and the "
             + "roles' key attributes count several that the FM27 goalkeeper tests found to have no measurable effect "
             + "(Communication, Positioning, Kicking, One on Ones, Decisions), so a goalkeeper is rated on the measured "
             + "weights alone; the tool's call of 28 November 2026, the owner's to change"
         return CommonParameters(
-            positionShare: derived(0.70, "recommendation C (about 70% engine-weighted position score)"),
-            roleShare: derived(0.30, "recommendation C (about 30% role score from key attributes)"),
+            positionShare: outfieldRole.map { Parameter(1 - $0.share, $0.evidence, source: $0.source) }
+                ?? derived(0.70, "recommendation C (about 70% engine-weighted position score)"),
+            roleShare: outfieldRole.map { Parameter($0.share, $0.evidence, source: $0.source) }
+                ?? derived(0.30, "recommendation C (about 30% role score from key attributes)"),
             consensusShare: derived(0.0, "recommendation C folds the 5% consensus bonus into the role score"),
             goalkeeperPositionShare: Parameter(1 - goalkeeperRole, .derived, source: goalkeeperSource),
             goalkeeperRoleShare: Parameter(goalkeeperRole, .derived, source: goalkeeperSource),

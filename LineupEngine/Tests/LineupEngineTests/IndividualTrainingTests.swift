@@ -381,8 +381,9 @@ import Testing
         #expect(r.withoutSlot.isEmpty)
         var focuses: [String: Int] = [:]
         for a in r.advice { focuses[a.focus.name, default: 0] += 1 }
-        // As the tester's rules have it: Quickness for nearly everyone.
-        #expect(focuses == ["Quickness": 21, "Resistance": 1, "GK Shot Stopping": 1])
+        // As the tester's rules have it: Quickness for nearly everyone. (One player was advised Resistance until the role
+        // score's share fell to 0.05 on 3 December 2026; with it went the extra worth his role's attributes had.)
+        #expect(focuses == ["Quickness": 22, "GK Shot Stopping": 1])
         #expect(r.advice.allSatisfy { $0.focus.worth > 0 && !$0.worthMost.isEmpty })
     }
 }

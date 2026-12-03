@@ -23,14 +23,18 @@ import Testing
 
     @Test func theCapturedSquadsScale() throws {
         let scale = try capturedSquadScale(depth: 7)
-        // The best eleven moved a little when a position rating's cost became the measured one (2 December 2026).
-        let expected = [1, 0.8982, 0.7906, 0.6796, 0.5694, 0.4621, 0.3595, 0.2656]
+        // The best eleven moved a little when a position rating's cost became the measured one (2 December 2026), and a
+        // point on every attribute became a slightly larger share of a rating when the role score's share fell to 0.05
+        // and the lab's cells were set (3 December 2026; it was 0.8982, 0.7906, 0.6796, 0.5694, 0.4621, 0.3595, 0.2656).
+        let expected = [1, 0.8964, 0.7879, 0.6780, 0.5666, 0.4589, 0.3554, 0.2609]
         #expect(scale.shares.count == 8)
         for (got, want) in zip(scale.shares, expected) { #expect(abs(got - want) < 0.0005) }
     }
 
     /// The "New" column of the jadedness design's table (section 7.3), on the captured squad's scale, to two decimals.
-    @Test(arguments: [(1.0, 500, 0.99), (1.0, 600, 0.98), (1.0, 700, 0.95), (1.0, 850, 0.91), (1.0, 1000, 0.87),
+    /// One figure moved when a point on every attribute became a slightly larger share of a rating (3 December 2026):
+    /// a sharp player at 600 is 0.9746, which the table had as 0.98.
+    @Test(arguments: [(1.0, 500, 0.99), (1.0, 600, 0.97), (1.0, 700, 0.95), (1.0, 850, 0.91), (1.0, 1000, 0.87),
                       (0.75, 600, 0.84), (0.75, 700, 0.82), (0.75, 1000, 0.78), (0.60, 700, 0.78), (0.60, 1000, 0.78),
                       (0.35, 600, 0.78), (0.35, 300, 0.71)])
     func onTheCapturedSquadAJadedPlayersSharpnessFactor(_ sharpness: Double, _ jadedness: Int, _ expected: Double) throws {
