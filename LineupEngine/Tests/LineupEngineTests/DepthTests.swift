@@ -153,7 +153,7 @@ import Testing
         let gk = try #require(try depth(r, .GK).options.first { $0.player == PlannerFixture.id(.GK, "second") })
         #expect(gk.unavailable == .banned)
         let am = try #require(try depth(r, .AM_C).options.first { $0.player == PlannerFixture.id(.AM_C, "second") })
-        #expect(am.unavailable == .belowConditionFloor(0.3))
+        #expect(am.unavailable == .belowConditionFloor(condition: 0.3, floor: 0.70, injuryProne: false))
         #expect(try !depth(r, .GK).isThin && !depth(r, .AM_C).isThin)
         #expect(r.thin.isEmpty)
     }
@@ -168,8 +168,13 @@ import Testing
     }
 
     @Test func aSecondChoiceShortOfConditionStillCounts() throws {
-        let short = try secondAtAttackingMid { $0.condition = 0.80 }
-        #expect(short.option.unavailable == .belowConditionFloor(0.80))
+        let short = try secondAtAttackingMid { $0.condition = 0.65 }
+        #expect(short.option.unavailable == .belowConditionFloor(condition: 0.65, floor: 0.70, injuryProne: false))
+        // An injury-prone second choice is short of his own, higher floor, and still counts.
+        let prone = try secondAtAttackingMid { $0.condition = 0.72; $0.attributes[.injuryProneness] = 15 }
+        #expect(prone.option.unavailable == .belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true))
+        #expect(prone.slot.cover == 2 && !prone.slot.isThin)
+        #expect(try secondAtAttackingMid { $0.condition = 0.72 }.option.unavailable == nil)
         #expect(short.slot.cover == 2 && !short.slot.isThin)
     }
 

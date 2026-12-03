@@ -32,6 +32,19 @@ public struct FamiliarityCost: Sendable, Equatable {
 /// How the game lowers a jaded player's match sharpness when a match starts. Above `line`, one percentage point of
 /// sharpness comes off for every `jadednessPerPoint` of jadedness over it, down to `floor` (a fraction of 1) and no
 /// further; a player above the line whose sharpness is already under the floor kicks off at the floor.
+/// The condition floor of a player prone to injury: from this Injury Proneness he is left out below `floor`, when that
+/// is higher than the standard `conditionFloor`. It holds the floor itself and not a step above the standard one, so
+/// no two fractions are added.
+public struct InjuryProneFloorRule: Sendable, Equatable {
+    public let fromInjuryProneness: Int
+    public let floor: Double
+
+    public init(fromInjuryProneness: Int, floor: Double) {
+        self.fromInjuryProneness = fromInjuryProneness
+        self.floor = floor
+    }
+}
+
 public struct KickOffSharpnessRule: Sendable, Equatable {
     public let line: Double
     public let jadednessPerPoint: Double
@@ -534,8 +547,11 @@ public struct EngineParameters: Sendable {
     /// The sharpness a jaded player kicks off with, from his stored sharpness and his jadedness. It is all jadedness
     /// costs in a match: the sharpness cost is read at this sharpness.
     public var kickOffSharpness: Parameter<KickOffSharpnessRule>
-    /// A player below this condition is kept out at every match importance.
+    /// A player below this condition is kept out at every match importance. Read a player's own floor through
+    /// `RiskRules.conditionFloor(for:parameters:)`, which also knows `injuryProneFloor`.
     public var conditionFloor: Parameter<Double>
+    /// The higher floor of a player prone to injury.
+    public var injuryProneFloor: Parameter<InjuryProneFloorRule>
     /// A player above this jadedness is kept out of everything except high-importance matches.
     public var jadedThreshold: Parameter<Int>
 
@@ -851,9 +867,19 @@ public struct EngineParameters: Sendable {
                     + "six stored sharpness levels and eight jadedness levels; the drop is in points, not a share, and the rule misses a "
                     + "reading by 0.78 sharpness points on average; docs/Research/fm27-jadedness-in-a-match.md"),
             conditionFloor: Parameter(
-                0.85, .carriedOverFM26,
-                source: "fm_match_ready_selector.py (\"NEVER field players below 85% condition\"; it cuts the rating below 85% "
-                    + "rather than leaving the player out); docs/Research/physical-condition-claude.md (85% condition minimum for starting players)"),
+                0.70, .fm27Measured,
+                source: "FM27 Match Lab, Study 39: injured starters in 1,000 a match by condition at kick-off, 8.7 at 95 to 100%, "
+                    + "9.8 at 85 to 89%, 11.5 at 75 to 79% and 13.0 at 70 to 74%, then 23 at 65 to 69% and 52 at 60 to 64% (39,982 "
+                    + "replays, 19,735 injuries; not checked against the game): the risk is nearly flat to 75% and doubles about "
+                    + "every 5 points below 70%, and the rating already charges a tired player's worse play; the owner's "
+                    + "decision of 3 December 2026 (it was 0.85, the old app's rule); docs/Research/fm27-injuries-in-a-match.md"),
+            injuryProneFloor: Parameter(
+                InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.75), .derived,
+                source: "FM27 Match Lab, Study 39: Injury Proneness 11 to 15 is x1.38 and 16 to 20 x1.50 against 1 to 5, and it "
+                    + "multiplies with low condition; at 70 to 74% that takes 13 injured in 1,000 to about 19, close to the next "
+                    + "band down (23 at 65 to 69%), so one band of 5 points keeps the prone player's risk at the floor near "
+                    + "everyone else's. The 0.75 and the line at 15 (the line Rest's limits use) are the design's of 3 December "
+                    + "2026, which the owner chose; docs/Research/fm27-injuries-in-a-match.md"),
             jadedThreshold: Parameter(
                 400, .fm27Observation,
                 source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400; "

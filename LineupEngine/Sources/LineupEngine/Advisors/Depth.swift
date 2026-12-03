@@ -172,7 +172,7 @@ public enum Depth {
                 case .backup, nil: break
                 }
                 let isSolid = ip >= solidFrom && oop >= solidFrom
-                let unavailable = RiskRules.exclusion(for: player, loan: loan, importance: .medium,
+                let unavailable = try RiskRules.exclusion(for: player, loan: loan, importance: .medium,
                                                       isNextFixture: true, parameters: parameters)
                 let rating = try engine.rating(for: player, in: assignment).value
                 let canStep = canStepIn(unavailable: unavailable, tier: tier, at: assignment.slot)

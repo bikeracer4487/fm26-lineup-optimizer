@@ -252,6 +252,11 @@ public enum ErrorDescriptions {
         }
     }
 
+    /// What follows a floor that was the injury-prone one: " for Injury Proneness 15 or over".
+    public static func injuryProneClause(_ parameters: EngineParameters) -> String {
+        " for Injury Proneness \(parameters.injuryProneFloor.value.fromInjuryProneness) or over"
+    }
+
     /// Why the player cannot play, as a phrase: "injured", "condition 78% is below the 85% floor". With `projected`, a
     /// fitness figure is called projected, for a fixture whose fitness is projected from the import rather than read
     /// from the game.
@@ -261,8 +266,9 @@ public enum ErrorDescriptions {
         case .injured: "injured"
         case .outOnLoan(let club): "on loan at \(club)"
         case .banned: "banned"
-        case .belowConditionFloor(let condition):
-            "\(figure)condition \(Display.percent(condition)) is below the \(Display.percent(parameters.conditionFloor.value)) floor"
+        case .belowConditionFloor(let condition, let floor, let injuryProne):
+            "\(figure)condition \(Display.percent(condition)) is below the \(Display.percent(floor)) floor"
+                + (injuryProne ? injuryProneClause(parameters) : "")
         case .jaded(let jadedness): "\(figure)jadedness \(jadedness) is above \(parameters.jadedThreshold.value)"
         case .rejected: "rejected for this fixture"
         }

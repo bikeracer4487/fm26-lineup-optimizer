@@ -76,7 +76,7 @@ public enum SavingPlayers {
             let play = try FitnessProjection.afterDays(gap, played, player: player, intensity: intensity, rates: rates, parameters: parameters)
 
             let loss: Double
-            let broke = breaksRiskRule(play, of: player, importance: m.importance, parameters: parameters)
+            let broke = try breaksRiskRule(play, of: player, importance: m.importance, parameters: parameters)
                 && !breaksRiskRule(rest, of: player, importance: m.importance, parameters: parameters)
             if broke {
                 loss = advantage
@@ -123,13 +123,13 @@ public enum SavingPlayers {
     /// Whether `RiskRules` would keep him out of a fixture of `importance` at the projected fitness for a
     /// reason fitness causes: condition below the floor, or jaded. Injury, loan and ban are not projected.
     private static func breaksRiskRule(_ fitness: ProjectedFitness, of player: Player, importance: Importance,
-                                       parameters: EngineParameters) -> Bool {
+                                       parameters: EngineParameters) throws -> Bool {
         var projected = player
         projected.condition = fitness.condition
         projected.jadedness = jadedness(fitness)
         projected.isInjured = false
         projected.isBanned = false
-        switch RiskRules.exclusion(for: projected, loan: .own, importance: importance, isNextFixture: false, parameters: parameters) {
+        switch try RiskRules.exclusion(for: projected, loan: .own, importance: importance, isNextFixture: false, parameters: parameters) {
         case .belowConditionFloor, .jaded: return true
         case .injured, .outOnLoan, .banned, .rejected, nil: return false
         }

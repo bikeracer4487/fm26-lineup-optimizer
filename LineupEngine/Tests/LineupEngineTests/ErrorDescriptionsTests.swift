@@ -216,15 +216,22 @@ import Testing
         #expect(ErrorDescriptions.describe(Exclusion.injured, parameters: p) == "injured")
         #expect(ErrorDescriptions.describe(Exclusion.outOnLoan(to: "Banbury United"), parameters: p) == "on loan at Banbury United")
         #expect(ErrorDescriptions.describe(Exclusion.banned, parameters: p) == "banned")
-        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(0.78), parameters: p) == "condition 78% is below the 85% floor")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.68, floor: 0.70, injuryProne: false), parameters: p)
+            == "condition 68% is below the 70% floor")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true), parameters: p)
+            == "condition 72% is below the 75% floor for Injury Proneness 15 or over")
         #expect(ErrorDescriptions.describe(Exclusion.jaded(450), parameters: p) == "jadedness 450 is above 400")
         #expect(ErrorDescriptions.describe(Exclusion.rejected, parameters: p) == "rejected for this fixture")
     }
 
     @Test func aProjectedFitnessExclusionSaysProjectedAndTheOthersDoNot() {
         let p = EngineParameters.fm27
-        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(0.78), parameters: p, projected: true)
-            == "projected condition 78% is below the 85% floor")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.68, floor: 0.70, injuryProne: false), parameters: p,
+                                           projected: true)
+            == "projected condition 68% is below the 70% floor")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true), parameters: p,
+                                           projected: true)
+            == "projected condition 72% is below the 75% floor for Injury Proneness 15 or over")
         #expect(ErrorDescriptions.describe(Exclusion.jaded(450), parameters: p, projected: true) == "projected jadedness 450 is above 400")
         #expect(ErrorDescriptions.describe(Exclusion.injured, parameters: p, projected: true) == "injured")
         #expect(ErrorDescriptions.describe(Exclusion.outOnLoan(to: "Banbury United"), parameters: p, projected: true)
@@ -233,10 +240,21 @@ import Testing
         #expect(ErrorDescriptions.describe(Exclusion.rejected, parameters: p, projected: true) == "rejected for this fixture")
     }
 
-    @Test func theConditionFloorIsReadFromTheParametersAndRoundedDown() {
+    /// The floor printed is the one that applied to the player, which the exclusion carries (until 3 December 2026 it
+    /// was read from the parameters, when everyone had one floor).
+    @Test func theFloorIsTheOneTheExclusionCarriesAndTheConditionIsRoundedDown() {
         var p = EngineParameters.fm27
-        p.conditionFloor = Parameter(0.9, .derived, source: "test")
-        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(0.846), parameters: p) == "condition 84% is below the 90% floor")
+        p.conditionFloor = Parameter(0.5, .derived, source: "test")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.846, floor: 0.9, injuryProne: false), parameters: p)
+            == "condition 84% is below the 90% floor")
+        // A condition that rounds to the floor is still shown under it, with the clause.
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.746, floor: 0.75, injuryProne: true),
+                                           parameters: .fm27)
+            == "condition 74% is below the 75% floor for Injury Proneness 15 or over")
+        // The line in the clause is the rule's.
+        p.injuryProneFloor = Parameter(InjuryProneFloorRule(fromInjuryProneness: 12, floor: 0.8), .derived, source: "test")
+        #expect(ErrorDescriptions.describe(Exclusion.belowConditionFloor(condition: 0.78, floor: 0.8, injuryProne: true), parameters: p)
+            == "condition 78% is below the 80% floor for Injury Proneness 12 or over")
     }
 
     @Test func outOfPositionNamesThePhaseTheFamiliarityAndTheThreshold() {
@@ -255,10 +273,14 @@ import Testing
         let p = EngineParameters.fm27
         #expect(ErrorDescriptions.describe(PickWarning.overridesRule(.rejected), parameters: p)
             == "Chosen by you over a rule: rejected for this fixture.")
-        #expect(ErrorDescriptions.describe(PickWarning.overridesRule(.belowConditionFloor(0.78)), parameters: p)
-            == "Chosen by you over a rule: condition 78% is below the 85% floor.")
-        #expect(ErrorDescriptions.describe(PickWarning.overridesRule(.belowConditionFloor(0.78)), parameters: p, projected: true)
-            == "Chosen by you over a rule: projected condition 78% is below the 85% floor.")
+        let low = Exclusion.belowConditionFloor(condition: 0.68, floor: 0.70, injuryProne: false)
+        #expect(ErrorDescriptions.describe(PickWarning.overridesRule(low), parameters: p)
+            == "Chosen by you over a rule: condition 68% is below the 70% floor.")
+        #expect(ErrorDescriptions.describe(PickWarning.overridesRule(low), parameters: p, projected: true)
+            == "Chosen by you over a rule: projected condition 68% is below the 70% floor.")
+        #expect(ErrorDescriptions.describe(PickWarning.overridesRule(.belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true)),
+                                           parameters: p)
+            == "Chosen by you over a rule: condition 72% is below the 75% floor for Injury Proneness 15 or over.")
     }
 
     @Test func eachOverrideProblemSaysWhyTheChoiceWasNotUsed() {
@@ -273,10 +295,11 @@ import Testing
 
     @Test func anOverrideProblemCarriesTheProjectedForm() {
         let p = EngineParameters.fm27
-        #expect(ErrorDescriptions.describe(OverrideProblem.notAllowed(.belowConditionFloor(0.78)), parameters: p, projected: true)
-            == "projected condition 78% is below the 85% floor, which cannot be overruled")
-        #expect(ErrorDescriptions.describe(OverrideProblem.notAllowed(.belowConditionFloor(0.78)), parameters: p)
-            == "condition 78% is below the 85% floor, which cannot be overruled")
+        let low = Exclusion.belowConditionFloor(condition: 0.68, floor: 0.70, injuryProne: false)
+        #expect(ErrorDescriptions.describe(OverrideProblem.notAllowed(low), parameters: p, projected: true)
+            == "projected condition 68% is below the 70% floor, which cannot be overruled")
+        #expect(ErrorDescriptions.describe(OverrideProblem.notAllowed(low), parameters: p)
+            == "condition 68% is below the 70% floor, which cannot be overruled")
         #expect(ErrorDescriptions.describe(OverrideProblem.notInSquad, parameters: p, projected: true) == "who is not in the imported squads")
     }
 

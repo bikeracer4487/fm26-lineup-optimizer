@@ -198,7 +198,7 @@ public struct LineupSelector: Sendable {
         let assignments = try request.tactic.assignments(catalog: catalog)
         let players = Self.distinct(request.players)
         let index = Dictionary(uniqueKeysWithValues: players.enumerated().map { ($1.id, $0) })
-        let exclusions = players.map { exclusion(for: $0, request) }
+        let exclusions = try players.map { try exclusion(for: $0, request) }
         let ratings = try rated(players, in: assignments, ownClub: request.ownClub)
         // The ideal eleven: everyone not out on loan, at full fitness, with no exclusions, overrides or adjustments. It
         // names the first-choice players left out, and the scale is measured on it when the request carries none.
@@ -318,7 +318,7 @@ public struct LineupSelector: Sendable {
         return SlotWorth(player: player.id, name: player.name, rating: rating, fitness: fitness, adjustments: applied,
                          value: adjustedValue(matchDayValue(rating, fitness), applied),
                          working: working(player, fitness: fitness, adjustments: applied, projected: request.fitnessIsProjected),
-                         exclusion: exclusion(for: player, request))
+                         exclusion: try exclusion(for: player, request))
     }
 
     /// What takes a player's value from his rating, in sentences: a line for each fitness factor that has one
@@ -374,17 +374,17 @@ public struct LineupSelector: Sendable {
     }
 
     /// A risk rule's exclusion, else `.rejected` if the manager rejected him, else nil.
-    private func exclusion(for player: Player, _ request: SelectionRequest) -> Exclusion? {
-        Self.exclusion(for: player, ownClub: request.ownClub, importance: request.importance,
+    private func exclusion(for player: Player, _ request: SelectionRequest) throws -> Exclusion? {
+        try Self.exclusion(for: player, ownClub: request.ownClub, importance: request.importance,
                        isNextFixture: request.isNextFixture, rejected: request.rejected, parameters: parameters)
     }
 
     /// Why the selector keeps a player out of a fixture whatever his value: a risk rule's exclusion, else `.rejected` if
     /// the manager rejected him, else nil. The planner asks the same before it chooses the successors to favour.
     static func exclusion(for player: Player, ownClub: String?, importance: Importance, isNextFixture: Bool,
-                          rejected: Set<PlayerID>, parameters: EngineParameters) -> Exclusion? {
+                          rejected: Set<PlayerID>, parameters: EngineParameters) throws -> Exclusion? {
         let loan = LoanStatus.of(player, ownClub: ownClub)
-        if let ruled = RiskRules.exclusion(for: player, loan: loan, importance: importance,
+        if let ruled = try RiskRules.exclusion(for: player, loan: loan, importance: importance,
                                            isNextFixture: isNextFixture, parameters: parameters) {
             return ruled
         }
@@ -593,8 +593,8 @@ public struct LineupSelector: Sendable {
     private func leftOutText(_ exclusion: Exclusion, projected: Bool) -> String {
         switch exclusion {
         case .banned: "banned for this fixture"
-        case .belowConditionFloor(let condition) where !projected:
-            "below the \(percent(parameters.conditionFloor.value)) condition floor at \(percent(condition))"
+        case .belowConditionFloor(let condition, let floor, let injuryProne) where !projected:
+            "below the \(percent(floor)) condition floor\(injuryProne ? ErrorDescriptions.injuryProneClause(parameters) : "") at \(percent(condition))"
         case .injured, .outOnLoan, .belowConditionFloor, .jaded, .rejected: rule(exclusion, projected: projected)
         }
     }

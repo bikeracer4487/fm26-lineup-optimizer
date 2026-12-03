@@ -39,13 +39,34 @@ import Testing
         #expect(p.jadedThreshold.source.contains("Study 34 found that the drop in sharpness at kick-off starts at about 383"))
         #expect(p.sharpnessCost.source.contains("Study 34 measured the costs again on the two clubs' own squads"))
         #expect(p.jadedThreshold.evidence == .fm27Observation)
-        #expect(p.conditionFloor.source.contains("fm_match_ready_selector.py"))
-        #expect(p.conditionFloor.source.contains("docs/Research/physical-condition-claude.md"))
+        // The floor is the lab's since 3 December 2026, no longer the old app's.
+        #expect(p.conditionFloor.value == 0.70)
+        #expect(p.conditionFloor.source.contains("FM27 Match Lab, Study 39"))
+        #expect(p.conditionFloor.source.contains("docs/Research/fm27-injuries-in-a-match.md"))
+        #expect(p.conditionFloor.source.contains("not checked against the game"))
+        #expect(!p.conditionFloor.source.contains("fm_match_ready_selector.py"))
+        #expect(p.injuryProneFloor.value == InjuryProneFloorRule(fromInjuryProneness: 15, floor: 0.75))
+        #expect(p.injuryProneFloor.evidence == .derived)
+        #expect(p.injuryProneFloor.source.contains("Study 39") && p.injuryProneFloor.source.contains("docs/Research/fm27-injuries-in-a-match.md"))
         for source in [p.kickOffSharpness.source, p.jadedThreshold.source, p.conditionFloor.source] {
             #expect(!source.contains("rating_calculator.py"), "\(source)")
         }
         #expect(p.kickOffSharpness.evidence == .fm27Measured)
-        #expect(p.conditionFloor.evidence == .carriedOverFM26)
+        #expect(p.conditionFloor.evidence == .fm27Measured)
+    }
+
+    @Test func aBadInjuryProneFloorIsReported() {
+        func problems(_ rule: InjuryProneFloorRule) -> [String] {
+            var p = EngineParameters.fm27
+            p.injuryProneFloor = Parameter(rule, .derived, source: "test")
+            return FitnessModel.problems(in: p)
+        }
+        #expect(problems(InjuryProneFloorRule(fromInjuryProneness: 15, floor: 1.2)) == ["injuryProneFloor floor is 1.2, not from 0 to 1"])
+        #expect(problems(InjuryProneFloorRule(fromInjuryProneness: 15, floor: -0.1)) == ["injuryProneFloor floor is -0.1, not from 0 to 1"])
+        #expect(problems(InjuryProneFloorRule(fromInjuryProneness: 0, floor: 0.75)) == ["injuryProneFloor fromInjuryProneness is 0, not from 1 to 20"])
+        #expect(problems(InjuryProneFloorRule(fromInjuryProneness: 21, floor: 0.75)) == ["injuryProneFloor fromInjuryProneness is 21, not from 1 to 20"])
+        #expect(FitnessModel.problems(in: .fm27).isEmpty)
+        #expect(problems(InjuryProneFloorRule(fromInjuryProneness: 1, floor: 0)).isEmpty && problems(InjuryProneFloorRule(fromInjuryProneness: 20, floor: 1)).isEmpty)
     }
 
     @Test func thereIsNoJadednessCostOfItsOwn() {

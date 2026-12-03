@@ -337,20 +337,20 @@ import Testing
     }
 
     @Test func daysBetweenTheSnapshotAndTheFirstFixtureAreProjected() throws {
-        let players = changing(.ST_C) { $0.condition = 0.80 }
+        let players = changing(.ST_C) { $0.condition = 0.65 }
         let later = try planner.plan(request([fixture("a", day: 4)], players: players))
         let fitness = try #require(later.fixtures[0].fitness[id(.ST_C)])
-        #expect(fitness.condition > 0.80)
+        #expect(fitness.condition > 0.70)
         let st = try #require(pick(later.fixtures[0], .ST_C))
         #expect(st.player == id(.ST_C))
         #expect(st.reasons.contains { $0.hasPrefix("Projected condition") })
 
         // On the snapshot day nothing is projected: he is below the floor, and the reasons say so plainly.
         let today = try planner.plan(request([fixture("a", day: 0)], players: players))
-        #expect(today.fixtures[0].fitness[id(.ST_C)]?.condition == 0.80)
+        #expect(today.fixtures[0].fitness[id(.ST_C)]?.condition == 0.65)
         #expect(!starts(today.fixtures[0], id(.ST_C)))
         #expect(today.fixtures[0].lineup.omissions.first { $0.player == id(.ST_C) }?.reason
-            == "Left out: below the 85% condition floor at 80%")
+            == "Left out: below the 70% condition floor at 65%")
     }
 
     @Test func projectedJadednessIsRoundedForTheSelector() throws {
@@ -669,12 +669,12 @@ import Testing
     }
 
     @Test func aFixtureAfterAPlayedMatchHasProjectedFitnessEvenOnTheImportDay() throws {
-        let players = changing(.ST_C) { $0.condition = 0.80 }
+        let players = changing(.ST_C) { $0.condition = 0.65 }
         let fixtures = [fixture("a", day: 0), fixture("b", day: 3)]
         let without = try planner.plan(request(fixtures, players: players))
         #expect(without.fixtures.map(\.fitnessIsProjected) == [false, true])
         let reason = without.fixtures[0].lineup.omissions.first { $0.player == id(.ST_C) }?.reason
-        #expect(reason == "Left out: below the 85% condition floor at 80%")
+        #expect(reason == "Left out: below the 70% condition floor at 65%")
 
         let match = played("p", day: -2, [.AM_C: id(.AM_C)])
         let with = try planner.plan(request(fixtures, players: players, played: [match]))

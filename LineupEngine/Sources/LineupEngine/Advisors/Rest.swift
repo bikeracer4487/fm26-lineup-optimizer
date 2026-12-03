@@ -84,7 +84,9 @@ public enum Rest {
         let jadedness = player.jadedness
         let watchLine = parameters.restWatchShare.value * Double(limit)
         let holidayMargin = parameters.holidayMargin.value
-        let floor = parameters.conditionFloor.value
+        // His own floor: higher for a player prone to injury.
+        let ownFloor = try RiskRules.conditionFloor(for: player, parameters: parameters)
+        let floor = ownFloor.floor
         // A lineup dated on the advice day counts, so the run is the one before the day after.
         let run = ImportanceRules.runOfStarts(of: player.id, before: asOf.adding(days: 1), importance: .medium,
                                               history: history, parameters: parameters)
@@ -153,9 +155,12 @@ public enum Rest {
             }
             var conditionDays: Int?
             if lowCondition {
-                reasons.append("Condition \(Display.percent(player.condition)) is below the \(Display.percent(floor)) floor")
+                reasons.append("Condition \(Display.percent(player.condition)) is below the \(Display.percent(floor)) floor"
+                               + (ownFloor.injuryProne ? ErrorDescriptions.injuryProneClause(parameters) : ""))
                 evidence.append(parameters.conditionFloor.evidence)
-                conditionDays = try daysToFloor(player, intensity: intensity, rates: trend?.pair, parameters: parameters)
+                if ownFloor.injuryProne { evidence.append(parameters.injuryProneFloor.evidence) }
+                conditionDays = try daysToFloor(player, floor: floor, intensity: intensity, rates: trend?.pair,
+                                                parameters: parameters)
             }
             switch (tooJaded, lowCondition) {
             case (true, true): days = jadednessDays.flatMap { j in conditionDays.map { max(j, $0) } }
@@ -263,15 +268,15 @@ public enum Rest {
         Int(((Double(jadedness) - line) / perDay - roundingNoise).rounded(.up))
     }
 
-    /// Rest days until his projected condition reaches the floor; nil beyond `restConditionEstimateDays`. His measured
-    /// pair, when he has one, moves his jadedness, which slows the return of condition above 0.
-    private static func daysToFloor(_ player: Player, intensity: TrainingIntensity, rates: JadednessRates?,
+    /// Rest days until his projected condition reaches `floor`, his own; nil beyond `restConditionEstimateDays`. His
+    /// measured pair, when he has one, moves his jadedness, which slows the return of condition above 0.
+    private static func daysToFloor(_ player: Player, floor: Double, intensity: TrainingIntensity, rates: JadednessRates?,
                                     parameters: EngineParameters) throws -> Int? {
         var fitness = ProjectedFitness(player)
         for day in 1...parameters.restConditionEstimateDays.value {
             fitness = try FitnessProjection.afterDays(1, fitness, player: player, intensity: intensity, rates: rates,
                                                       parameters: parameters)
-            if fitness.condition >= parameters.conditionFloor.value { return day }
+            if fitness.condition >= floor { return day }
         }
         return nil
     }

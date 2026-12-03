@@ -255,6 +255,13 @@ public enum FitnessModel {
         if margin < 0 {
             found.append("holidayMargin is \(margin), not 0 or more")
         }
+        let prone = parameters.injuryProneFloor.value
+        if !(0...1).contains(prone.floor) {
+            found.append("injuryProneFloor floor is \(prone.floor), not from 0 to 1")
+        }
+        if !(1...20).contains(prone.fromInjuryProneness) {
+            found.append("injuryProneFloor fromInjuryProneness is \(prone.fromInjuryProneness), not from 1 to 20")
+        }
         let limits = parameters.restLimitRules.value
         if limits.lowest > limits.highest {
             found.append("restLimitRules lowest (\(limits.lowest)) is above its highest (\(limits.highest))")

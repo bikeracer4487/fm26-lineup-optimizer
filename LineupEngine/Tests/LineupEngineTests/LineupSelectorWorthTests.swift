@@ -79,10 +79,10 @@ extension LineupSelectorTests {
 
     @Test func aPlayerARuleLeavesOutCarriesTheRuleAndWhatHeWouldBeWorthIfChosen() throws {
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 17])
-        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.80 }
+        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.65 }
         let req = request(players, rejected: [id("Cover Striker")])
         let floored = try selector.worth(of: try player("Striker", in: req), in: try assignment(.ST_C), req)
-        #expect(floored.exclusion == .belowConditionFloor(0.80))
+        #expect(floored.exclusion == .belowConditionFloor(condition: 0.65, floor: 0.70, injuryProne: false))
         var chosen = req
         chosen.overrides = [.ST_C: id("Striker")]
         #expect(pick(try selector.select(chosen), .ST_C)?.value == floored.value)

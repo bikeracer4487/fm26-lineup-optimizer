@@ -346,8 +346,9 @@ import Testing
         #expect(depth.thin.contains(.GK))
         #expect(keeper.onLoan.map(\.name).contains("Max Treml"))
         #expect(keeper.options.contains { $0.name == "Jonny Maxted" && $0.unavailable == .injured })
-        // The two U21 centre-backs a day short of the condition floor could still step in, but they rate under 80% of
-        // either first choice, so they do not count as cover. Since the role score's share fell to 0.05 and the lab's
+        // The two U21 centre-backs, at 76% and 79% condition (above the floor of 70% since 3 December 2026, and a day
+        // short of the old one of 85% until then), can step in, but they rate under 80% of either first choice, so they do
+        // not count as cover. Since the role score's share fell to 0.05 and the lab's
         // cells were set (3 December 2026) Canice Carroll is a first-choice centre-back and Ludwig Francillette is not, so
         // each centre-back slot has two who count as cover (the other first choice and Francillette) and neither is thin.
         // (Until then each had one, and both were thin.)

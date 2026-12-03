@@ -184,8 +184,8 @@ public struct Planner: Sendable {
             // players the selector could pick for this fixture take a place among them.
             switch fixture.importance {
             case .medium:
-                let pickable = onTheDay.filter { player in
-                    LineupSelector.exclusion(for: player, ownClub: request.ownClub, importance: fixture.importance,
+                let pickable = try onTheDay.filter { player in
+                    try LineupSelector.exclusion(for: player, ownClub: request.ownClub, importance: fixture.importance,
                                              isNextFixture: index == servingBans, rejected: fixture.rejected,
                                              parameters: parameters) == nil
                 }

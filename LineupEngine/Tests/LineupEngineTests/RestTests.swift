@@ -92,10 +92,35 @@ import Testing
     }
 
     @Test func conditionBelowTheFloorMeansRest() throws {
-        let low = try #require(try one(Player.fixture(condition: 0.84)))
+        let low = try #require(try one(Player.fixture(condition: 0.69)))
         #expect(low.level == .rest)
-        #expect(low.reasons == ["Condition 84% is below the 85% floor"])
-        #expect(try one(Player.fixture(condition: 0.85)) == nil)
+        #expect(low.reasons == ["Condition 69% is below the 70% floor"])
+        #expect(try one(Player.fixture(condition: 0.70)) == nil)
+        // Between the floor and the old one of 85% he is no longer listed.
+        #expect(try one(Player.fixture(condition: 0.80)) == nil)
+    }
+
+    /// A player prone to injury is judged against his own floor of 75%, and his days are counted to it.
+    @Test func anInjuryPronePlayerRestsBelowHisOwnFloor() throws {
+        func man(_ proneness: Int) -> Player { .fixture(attributes: [.injuryProneness: proneness], condition: 0.72) }
+        #expect(try one(man(14)) == nil)
+        let prone = try #require(try one(man(15)))
+        #expect(prone.level == .rest)
+        #expect(prone.reasons == ["Condition 72% is below the 75% floor for Injury Proneness 15 or over"])
+        // The rule's evidence is weighed with the floor's: derived is the weaker of the two.
+        #expect(prone.basis == .derived)
+        #expect(parameters.injuryProneFloor.evidence == .derived && parameters.conditionFloor.evidence == .fm27Measured)
+        var fitness = ProjectedFitness(man(15))
+        var expected = 0
+        while fitness.condition < 0.75 {
+            fitness = try FitnessProjection.afterDays(1, fitness, player: man(15), intensity: .medium, parameters: parameters)
+            expected += 1
+        }
+        #expect(expected > 0 && prone.days == expected)
+        // A player not prone at 68% counts to 70%, which he reaches no later.
+        let other = try #require(try one(Player.fixture(condition: 0.68)))
+        #expect(other.reasons == ["Condition 68% is below the 70% floor"])
+        #expect(other.basis == .carriedOverFM26)   // the days rest on the recovery figures
     }
 
     @Test func aFullBackOnARunIsWatched() throws {
@@ -175,7 +200,7 @@ import Testing
     }
 
     @Test func lowConditionCountsTheDaysTheProjectionNeeds() throws {
-        let p = Player.fixture(condition: 0.70)
+        let p = Player.fixture(condition: 0.55)
         var fitness = ProjectedFitness(p)
         var expected = 0
         while fitness.condition < parameters.conditionFloor.value {
@@ -268,18 +293,18 @@ import Testing
 
     @Test func overBothLinesBothAreNamedAndTheLowerLineSetsTheDays() throws {
         // A limit of 300, so his watch line (240) is lower than 400: (450 − 240) / 20 rounds up to 11.
-        let a = try #require(try one(Player.fixture(age: 32, condition: 0.78, jadedness: 450)))
+        let a = try #require(try one(Player.fixture(age: 32, condition: 0.68, jadedness: 450)))
         #expect(a.reasons == ["Jadedness 450 is above his limit of 300: rest him from training and matches",
                               "Jadedness 450 is above 400: the lineup leaves him out of all but high-importance matches",
-                              "Condition 78% is below the 85% floor"])
+                              "Condition 68% is below the 70% floor"])
         let b = try #require(try one(Player.fixture(age: 32, jadedness: 450)))
         #expect(b.days == 11)
         // The reason comes after the holiday reason and before the condition reason.
-        let holiday = try #require(try one(hardy(jadedness: 740, condition: 0.78)))
+        let holiday = try #require(try one(hardy(jadedness: 740, condition: 0.68)))
         #expect(holiday.level == .holiday)
         #expect(holiday.reasons == ["Jadedness 740 is more than 200 above his limit of 530: a holiday clears it fastest",
                                     "Jadedness 740 is above 400: the lineup leaves him out of all but high-importance matches",
-                                    "Condition 78% is below the 85% floor"])
+                                    "Condition 68% is below the 70% floor"])
         // A holiday too runs down to 400: (740 − 400) / 50 rounds up to 7.
         #expect(try one(hardy(jadedness: 740))?.days == 7)
     }
@@ -296,15 +321,15 @@ import Testing
     // MARK: Reasons and basis
 
     @Test func reasonsComeOnePerCauseInOrder() throws {
-        let a = try #require(try one(Player.fixture(condition: 0.78, jadedness: 450)))
+        let a = try #require(try one(Player.fixture(condition: 0.68, jadedness: 450)))
         #expect(a.level == .rest)
         #expect(a.reasons == ["Jadedness 450 is above his limit of 400: rest him from training and matches",
-                              "Condition 78% is below the 85% floor"])
+                              "Condition 68% is below the 70% floor"])
         #expect(a.jadedness == 450)
-        #expect(a.condition == 0.78)
-        let holiday = try #require(try one(Player.fixture(condition: 0.78, jadedness: 640)))
+        #expect(a.condition == 0.68)
+        let holiday = try #require(try one(Player.fixture(condition: 0.68, jadedness: 640)))
         #expect(holiday.reasons == ["Jadedness 640 is more than 200 above his limit of 400: a holiday clears it fastest",
-                                    "Condition 78% is below the 85% floor"])
+                                    "Condition 68% is below the 70% floor"])
         let p = Player.fixture(jadedness: 330)
         let watch = try #require(try one(p, history: starts(p, daysFromAsOf: [0, -3, -6, -9], slot: .D_L)))
         #expect(watch.reasons == ["Jadedness 330 is close to his limit of 400",
@@ -316,7 +341,8 @@ import Testing
         #expect(try one(Player.fixture(jadedness: 450))?.basis == .carriedOverFM26)
         #expect(try one(Player.fixture(age: 32, jadedness: 450))?.basis == .carriedOverFM26)
         #expect(try one(Player.fixture(jadedness: 640))?.basis == .derived)
-        #expect(try one(Player.fixture(condition: 0.80))?.basis == .carriedOverFM26)
+        // Low condition: the floor is measured since 3 December 2026; the days rest on the recovery figures.
+        #expect(try one(Player.fixture(condition: 0.65))?.basis == .carriedOverFM26)
         // Watch rests on restWatchShare and the consecutive-starts parameters.
         #expect(try one(Player.fixture(jadedness: 350))?.basis == .derived)
         var q = parameters
@@ -354,13 +380,13 @@ import Testing
         // Low condition: the condition-recovery parameters, while the days are known.
         let condition = relabelled(["conditionFloor", "naturalFitnessRecoveryPerPoint", "trainingIntensityRecovery",
                                     "restConditionEstimateDays"], .fm27Measured)
-        #expect(try one(Player.fixture(condition: 0.80), parameters: condition)?.basis == .carriedOverFM26)
+        #expect(try one(Player.fixture(condition: 0.65), parameters: condition)?.basis == .carriedOverFM26)
         var oneDay = relabelled(["conditionRecoveryPerDay"], .derived, in: condition)
-        #expect(try one(Player.fixture(condition: 0.80), parameters: oneDay)?.basis == .derived)
-        // Looking one day ahead, 80% is clear in a day but 70% is not: with no days, the recovery is not behind it.
+        #expect(try one(Player.fixture(condition: 0.65), parameters: oneDay)?.basis == .derived)
+        // Looking one day ahead, 69% is clear in a day but 50% is not: with no days, the recovery is not behind it.
         oneDay.restConditionEstimateDays = Parameter(1, .fm27Measured, source: "test")
-        #expect(try one(Player.fixture(condition: 0.80), parameters: oneDay)?.days == 1)
-        let unknown = try #require(try one(Player.fixture(condition: 0.70), parameters: oneDay))
+        #expect(try one(Player.fixture(condition: 0.69), parameters: oneDay)?.days == 1)
+        let unknown = try #require(try one(Player.fixture(condition: 0.50), parameters: oneDay))
         #expect(unknown.days == nil)
         #expect(unknown.basis == .fm27Observation)
     }

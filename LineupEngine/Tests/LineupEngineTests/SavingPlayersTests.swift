@@ -190,16 +190,43 @@ import Testing
     }
 
     @Test func aStartThatWouldPutHimBelowTheFloorCostsHisWholeAdvantage() throws {
-        let p = player(.D_L) { $0.condition = 0.86 }
+        // From 78% a start at left back leaves him under 70% the next day, and a day's rest does not.
+        let p = player(.D_L) { $0.condition = 0.78 }
         let hand = try byHand(p, at: .D_L, days: 1)
         let a = try #require(try adjustment(p, at: .D_L, today: .low, [later("big", .high, inDays: 1)]))
         #expect(abs(a.cost - hand.advantage * 3.75) < 1e-9)
     }
 
+    /// The floor a start would put him below is his own: prone to injury, a start that leaves him at 72% for the big
+    /// match breaks the rule, and for a team-mate a point under the line it does not.
+    @Test func aStartThatWouldPutAnInjuryPronePlayerBelowHisOwnFloorCostsHisWholeAdvantage() throws {
+        let wide = try PlannerFixture.squad(first: 16, second: 6)
+        let wideTiers = try Self.tiers(of: wide, tactic: tactic)
+        // Find a condition from which a start and a day's rest leave him between the two floors.
+        var start = 0.99
+        func after(_ condition: Double) throws -> Double {
+            let p = player(.D_L, in: wide) { $0.condition = condition }
+            let played = try FitnessProjection.afterMatch(ProjectedFitness(p), player: p, position: position(.D_L), parameters: parameters)
+            return try FitnessProjection.afterDays(1, played, player: p, intensity: .medium, parameters: parameters).condition
+        }
+        while try after(start) >= 0.745 { start -= 0.005 }
+        let landed = try after(start)
+        try #require(landed > 0.705 && landed < 0.745, "a start from \(start) leaves him at \(landed)")
+        func cost(_ proneness: Int) throws -> (cost: Double?, hand: (ratingTimesDrop: Double, advantage: Double)) {
+            let p = player(.D_L, in: wide) { $0.condition = start; $0.attributes[.injuryProneness] = proneness }
+            let hand = try byHand(p, at: .D_L, days: 1, tiers: wideTiers)
+            return (try adjustment(p, at: .D_L, today: .low, [later("big", .high, inDays: 1, tiers: wideTiers)])?.cost, hand)
+        }
+        let prone = try cost(15), other = try cost(14)
+        try #require(prone.hand.ratingTimesDrop < prone.hand.advantage)
+        #expect(abs((prone.cost ?? 0) - prone.hand.advantage * 3.75) < 1e-9)
+        #expect(abs((other.cost ?? 0) - other.hand.ratingTimesDrop * 3.75) < 1e-9)
+    }
+
     @Test func theFloorRuleCostsTheWholeAdvantageEvenWhenTheFitnessDropIsSmaller() throws {
         let wide = try PlannerFixture.squad(first: 16, second: 6)
         let wideTiers = try Self.tiers(of: wide, tactic: tactic)
-        let p = player(.D_L, in: wide) { $0.condition = 0.86 }
+        let p = player(.D_L, in: wide) { $0.condition = 0.78 }
         let hand = try byHand(p, at: .D_L, days: 1, tiers: wideTiers)
         try #require(hand.ratingTimesDrop < hand.advantage)
         let a = try #require(try adjustment(p, at: .D_L, today: .low, [later("big", .high, inDays: 1, tiers: wideTiers)]))
@@ -209,8 +236,8 @@ import Testing
     @Test func aRuleRestingWouldBreakAnywayDoesNotCostTheWholeAdvantage() throws {
         let wide = try PlannerFixture.squad(first: 16, second: 6)
         let wideTiers = try Self.tiers(of: wide, tactic: tactic)
-        // Resting a day takes him only to about 83%, still below the floor.
-        let p = player(.D_L, in: wide) { $0.condition = 0.70 }
+        // Resting a day from 50% leaves him still below the floor of 70%.
+        let p = player(.D_L, in: wide) { $0.condition = 0.50 }
         let rested = try FitnessProjection.afterDays(1, ProjectedFitness(p), player: p, intensity: .medium, parameters: parameters)
         try #require(rested.condition < parameters.conditionFloor.value)
         let hand = try byHand(p, at: .D_L, days: 1, tiers: wideTiers)
@@ -314,7 +341,7 @@ import Testing
 
     @Test func aCostAboveTheCeilingComesBackAsTheCeiling() throws {
         // A start puts him below the floor the next day, so each later fixture costs his whole advantage.
-        let p = player(.D_L) { $0.condition = 0.86 }
+        let p = player(.D_L) { $0.condition = 0.78 }
         let cover = PlannerFixture.id(.D_L, "second")
         func handBuilt(advantage: Double) -> SquadTiers {
             SquadTiers(first: [.D_L: p.id], second: [.D_L: cover], ratings: [p.id: [.D_L: 200], cover: [.D_L: 200 - advantage]])

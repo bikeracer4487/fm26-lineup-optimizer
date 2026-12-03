@@ -448,7 +448,7 @@ import Testing
         let lineup = try strict.select(request(players))
         #expect(pick(lineup, .ST_C)?.player == id("Cover Striker"))
         let omission = try #require(lineup.omissions.first)
-        #expect(omission.cause == .excluded(.belowConditionFloor(0.88)))
+        #expect(omission.cause == .excluded(.belowConditionFloor(condition: 0.88, floor: 0.90, injuryProne: false)))
         #expect(omission.reason == "Left out: below the 90% condition floor at 88%")
         let chosen = try strict.select(request(players, overrides: [.ST_C: id("Striker")]))
         #expect(pick(chosen, .ST_C)?.reasons.last == "Chosen by you, overriding: condition 88% is below the 90% floor")
@@ -473,23 +473,56 @@ import Testing
 
     @Test(arguments: Importance.allCases)
     func belowTheFloorDoesNotStartAtAnyImportance(_ importance: Importance) throws {
-        // A cover at 8 throughout rates 0.78 of him, below his value at the floor (condition factor 0.83, for 1.7 points).
-        let cover = natural("Cover Striker", at: [.striker], all: 8)
-        let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.84 }, importance: importance))
+        // A cover at 4 throughout rates so far under him that at 69% condition he would still start, as a selector with
+        // no floor shows: it is the floor that leaves him out. (The floor is 70% since 3 December 2026; at the old 85%
+        // a cover at 8 was enough.)
+        let cover = natural("Cover Striker", at: [.striker], all: 4)
+        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.69 }
+        let noFloor = try selector { $0.conditionFloor = Parameter(0, .derived, source: "test: no floor") }
+        #expect(pick(try noFloor.select(request(players, importance: importance)), .ST_C)?.player == id("Striker"))
+        let lineup = try selector.select(request(players, importance: importance))
         #expect(!picked(lineup, "Striker"))
         #expect(pick(lineup, .ST_C)?.player == id("Cover Striker"))
         let omission = try #require(lineup.omissions.first)
-        #expect(omission.cause == .excluded(.belowConditionFloor(0.84)))
+        #expect(omission.cause == .excluded(.belowConditionFloor(condition: 0.69, floor: 0.70, injuryProne: false)))
         #expect(omission.slot == .ST_C)
-        #expect(omission.reason == "Left out: below the 85% condition floor at 84%")
+        #expect(omission.reason == "Left out: below the 70% condition floor at 69%")
     }
 
     @Test(arguments: Importance.allCases)
     func atTheFloorHeStillStarts(_ importance: Importance) throws {
-        // A cover at 8 throughout rates 0.78 of him, below his value at the floor (condition factor 0.83, for 1.7 points).
-        let cover = natural("Cover Striker", at: [.striker], all: 8)
-        let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.85 }, importance: importance))
+        // The same weak cover: at the floor itself nothing leaves him out, and his value there is still the higher.
+        let cover = natural("Cover Striker", at: [.striker], all: 4)
+        let lineup = try selector.select(request(changing("Striker", in: squad(cover)) { $0.condition = 0.70 }, importance: importance))
         #expect(pick(lineup, .ST_C)?.player == id("Striker"))
+    }
+
+    /// A player prone to injury has a floor of 75%: in the left-out line, in a projected plan, and when the owner picks
+    /// him all the same.
+    @Test func anInjuryPronePlayerIsLeftOutBelowHisOwnFloor() throws {
+        let cover = natural("Cover Striker", at: [.striker], all: 4)
+        func players(_ proneness: Int) -> [Player] {
+            changing("Striker", in: squad(cover)) { $0.condition = 0.72; $0.attributes[.injuryProneness] = proneness }
+        }
+        let prone = Exclusion.belowConditionFloor(condition: 0.72, floor: 0.75, injuryProne: true)
+        // One point under the line he starts at 72%.
+        #expect(pick(try selector.select(request(players(14))), .ST_C)?.player == id("Striker"))
+        let lineup = try selector.select(request(players(15)))
+        #expect(pick(lineup, .ST_C)?.player == id("Cover Striker"))
+        let omission = try #require(lineup.omissions.first)
+        #expect(omission.cause == .excluded(prone))
+        #expect(omission.reason == "Left out: below the 75% condition floor for Injury Proneness 15 or over at 72%")
+        // A projected condition is judged against his own floor too.
+        let projected = try selector.select(adjusted(request(players(15)), projected: true))
+        #expect(projected.omissions.first?.cause == .excluded(prone))
+        #expect(projected.omissions.first?.reason
+                == "Left out: projected condition 72% is below the 75% floor for Injury Proneness 15 or over")
+        #expect(pick(try selector.select(adjusted(request(players(14)), projected: true)), .ST_C)?.player == id("Striker"))
+        // The owner's pick stands, with the rule named.
+        let chosen = try selector.select(request(players(15), overrides: [.ST_C: id("Striker")]))
+        let st = try #require(pick(chosen, .ST_C))
+        #expect(st.isOverride && st.warnings == [.overridesRule(prone)])
+        #expect(st.reasons.last == "Chosen by you, overriding: condition 72% is below the 75% floor for Injury Proneness 15 or over")
     }
 
     @Test func aJadedFirstChoiceStartsOnlyAHighFixture() throws {
@@ -514,19 +547,19 @@ import Testing
     }
 
     @Test func justBelowTheFloorIsShownBelowTheFloor() throws {
-        // 0.8499 fails the 0.85 floor, so the text must not show 85%.
+        // 0.6999 fails the 0.70 floor, so the text must not show 70%.
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
-        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.8499 }
+        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.6999 }
 
         let left = try selector.select(request(players))
         let omission = try #require(left.omissions.first)
-        #expect(omission.cause == .excluded(.belowConditionFloor(0.8499)))
-        #expect(omission.reason == "Left out: below the 85% condition floor at 84%")
+        #expect(omission.cause == .excluded(.belowConditionFloor(condition: 0.6999, floor: 0.70, injuryProne: false)))
+        #expect(omission.reason == "Left out: below the 70% condition floor at 69%")
 
         let chosen = try selector.select(request(players, overrides: [.ST_C: id("Striker")]))
         let st = try #require(pick(chosen, .ST_C))
-        #expect(st.reasons.contains { $0.hasPrefix("Condition 84% (×") })
-        #expect(st.reasons.last == "Chosen by you, overriding: condition 84% is below the 85% floor")
+        #expect(st.reasons.contains { $0.hasPrefix("Condition 69% (×") })
+        #expect(st.reasons.last == "Chosen by you, overriding: condition 69% is below the 70% floor")
     }
 
     @Test func percentagesAreRoundedDownSoNoneReachesAHundredUnlessItIs() throws {
@@ -808,13 +841,13 @@ import Testing
 
     @Test func anOverrideBeatsTheConditionFloorAndIsMarked() throws {
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 11])
-        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.80 }
+        let players = changing("Striker", in: squad(cover)) { $0.condition = 0.66 }
         let lineup = try selector.select(request(players, overrides: [.ST_C: id("Striker")]))
         let st = try #require(pick(lineup, .ST_C))
         #expect(st.player == id("Striker"))
         #expect(st.isOverride)
-        #expect(st.warnings == [.overridesRule(.belowConditionFloor(0.80))])
-        #expect(st.reasons.last == "Chosen by you, overriding: condition 80% is below the 85% floor")
+        #expect(st.warnings == [.overridesRule(.belowConditionFloor(condition: 0.66, floor: 0.70, injuryProne: false))])
+        #expect(st.reasons.last == "Chosen by you, overriding: condition 66% is below the 70% floor")
         #expect(lineup.ignoredOverrides.isEmpty)
         // Below the floor, the Striker is not available, so the Cover Striker is the first choice among those who are.
         #expect(lineup.omissions.map(\.player) == [id("Cover Striker")])
@@ -1165,12 +1198,12 @@ import Testing
 
     @Test func aProjectedFitnessExclusionSaysItIsProjected() throws {
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
-        let low = changing("Striker", in: squad(cover)) { $0.condition = 0.78 }
+        let low = changing("Striker", in: squad(cover)) { $0.condition = 0.68 }
         let projected = try selector.select(adjusted(request(low), projected: true))
-        #expect(projected.omissions.first?.cause == .excluded(.belowConditionFloor(0.78)))
-        #expect(projected.omissions.first?.reason == "Left out: projected condition 78% is below the 85% floor")
+        #expect(projected.omissions.first?.cause == .excluded(.belowConditionFloor(condition: 0.68, floor: 0.70, injuryProne: false)))
+        #expect(projected.omissions.first?.reason == "Left out: projected condition 68% is below the 70% floor")
         let chosen = try selector.select(adjusted(request(low, overrides: [.ST_C: id("Striker")]), projected: true))
-        #expect(pick(chosen, .ST_C)?.reasons.last == "Chosen by you, overriding: projected condition 78% is below the 85% floor")
+        #expect(pick(chosen, .ST_C)?.reasons.last == "Chosen by you, overriding: projected condition 68% is below the 70% floor")
 
         let jaded = changing("Striker", in: squad(cover)) { $0.jadedness = 450 }
         let projectedJaded = try selector.select(adjusted(request(jaded), projected: true))
@@ -1189,10 +1222,10 @@ import Testing
 
     @Test func aFitnessExclusionTodayReadsAsBefore() throws {
         let cover = Player.fixture(name: "Cover Striker", familiarity: [.striker: 10])
-        let low = changing("Striker", in: squad(cover)) { $0.condition = 0.78 }
-        #expect(try selector.select(request(low)).omissions.first?.reason == "Left out: below the 85% condition floor at 78%")
+        let low = changing("Striker", in: squad(cover)) { $0.condition = 0.68 }
+        #expect(try selector.select(request(low)).omissions.first?.reason == "Left out: below the 70% condition floor at 68%")
         let chosen = try selector.select(request(low, overrides: [.ST_C: id("Striker")]))
-        #expect(pick(chosen, .ST_C)?.reasons.last == "Chosen by you, overriding: condition 78% is below the 85% floor")
+        #expect(pick(chosen, .ST_C)?.reasons.last == "Chosen by you, overriding: condition 68% is below the 70% floor")
         let jaded = changing("Striker", in: squad(cover)) { $0.jadedness = 450 }
         #expect(try selector.select(request(jaded)).omissions.first?.reason == "Left out: jadedness 450 is above 400")
     }
