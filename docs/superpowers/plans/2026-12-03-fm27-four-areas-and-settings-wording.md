@@ -427,12 +427,23 @@ extension AdvisorText {
 - **Tests added beyond the plan's:** that a Training tab chosen on the screen is remembered by its area, that the sample's count is on the Transfers pill, and that the floor's sentence gives the counts its parameter's source gives.
 - **The README's list of screens was rewritten** by area; the plan did not name the README.
 
+## After the review (3 December 2026)
+
+One fresh reviewer read the whole change (7333a47 to 2947698) and found nothing critical or important. It confirmed that every screen is reachable, that the pill and tab chosen are worked out from the screen and cannot disagree with it, that the observers on `Navigation` behave as the code assumes, and that the three sentences say what the engine does. Of its nine minor points the owner chose to fix four:
+
+- **The test of what an area remembers** started on Match day's first tab, so it passed with the start not remembered. It starts on League now, and was seen to fail with `remember()` taken out of `Navigation.init`.
+- **That a slider saves only when a drag ends somewhere new** was in the view and untested. It is `SliderDraft` in Core, with a test: a slider never dragged saves nothing, which is what keeps a saved value between the steps as it was (Review Focus 4).
+- **The `rest-more` pictures** were still drawn, under a comment naming the "More" pill. They and the comment are gone.
+- **The scroll check** opened Elevens on First XI only. It opens Depth too (46 lists).
+
 ## Limits and small faults left
+
+- **From the review, not fixed:** a saved stability under 0.5% reads "0%" while still applied; the slider's end words "Off" and "Full" are literals in the view, not tied to the engine's sentence that names them; a missing entry in `trainingIntensityRecovery` would print "0% faster" in the sentence (the planner treats one the same way, and `FitnessModel` reports it); the Contracts count is read twice a pass, by the pills and by the tabs (it is read from the kept report); and "Choose a screen above." in `RootView` can no longer be reached.
 
 - **At the smallest window (760 points) Transfers' four tabs take two lines,** "Offers" on the second. The owner saw it and kept the size.
 - **Which condition bands to read for Training intensity is a guess** (Good and Excellent), and the setting's figures are still carried over from FM26. P25 would replace them with a rate measured from the imports.
 - **What an area remembers is lost when the app closes,** and the app always opens on Players.
 - **`Screen.title` for the Squad screen is still "Squad"** while its tab reads "Players"; `Screen.destinationTitle` is what a button uses. Nothing else shows `Screen.squad.title` to the owner.
-- **Not checked in the running app:** the pills and tabs under the pointer and the keyboard, VoiceOver's reading of the labels, and the stability slider snapping to its steps when dragged. The pictures checked are listed in `docs/notes/app.md`.
+- **Not checked in the running app:** the pills and tabs under the pointer and the keyboard, VoiceOver's reading of the labels (the chosen tab also carries the header trait), and the stability slider snapping to its steps when dragged, or drawing a saved value between steps a little off before it is touched. The pictures checked are listed in `docs/notes/app.md`.
 - **The long explanations above some screens' content are as they were.**
 

@@ -1016,10 +1016,6 @@ let narrowWindow = CGSize(width: 800, height: 700)
             try drawMatchSelection(root, to: directory, size: size)
             try drawElevens(root, to: directory, size: size)
             try drawRest(root, to: directory, size: size)
-            // Rest is under the "More" pill, which then reads "Rest" and is drawn as the current screen.
-            try ScreenPictures.write(model: sampleModel(root), to: directory, size: size, variant: "more", screens: [.rest])
-            try ScreenPictures.write(model: sampleModel(root), to: directory, size: Theme.Layout.minimumWindow,
-                                     variant: "more-small", screens: [.rest])
             try drawTraining(root, to: directory, size: size)
             try drawRemoval(root, to: directory, size: size)
             try drawScouting(root, to: directory, size: size)
@@ -1068,6 +1064,8 @@ let narrowWindow = CGSize(width: 800, height: 700)
         cases.append((screen.rawValue, { RootView(model: plain, showing: screen) }))
     }
     cases += [
+        // Depth is a tab of its own, and the loop above opens the Elevens screen on First XI.
+        ("elevens-depth", { RootView(model: plain, showing: .elevens, elevensStart: ElevensStart(view: .depth)) }),
         ("removal-open", { RootView(model: plain, showing: .removal, removalStart: RemovalStart(allOpen: true)) }),
         ("removal-young-open", { RootView(model: young, showing: .removal, removalStart: RemovalStart(allOpen: true)) }),
         ("contracts-sample", { RootView(model: contracts, showing: .contracts) }),

@@ -201,7 +201,7 @@ private struct CommittingSlider: View {
     let low: String
     let high: String
     var readout: ((Double) -> String)?
-    @State private var shown: Double?
+    @State private var draft = SliderDraft()
 
     var body: some View {
         HStack(alignment: .center, spacing: Theme.Spacing.s) {
@@ -212,14 +212,14 @@ private struct CommittingSlider: View {
                 .frame(maxWidth: Theme.Layout.settingControlWidth)
             end(high)
             if let readout {
-                SettingNumber(text: readout(shown ?? value))
+                SettingNumber(text: readout(draft.shown ?? value))
                     .padding(.leading, Theme.Spacing.xs)
             }
         }
     }
 
     private var local: Binding<Double> {
-        Binding(get: { shown ?? value }, set: { shown = $0 })
+        Binding(get: { draft.shown ?? value }, set: { draft.drag(to: $0) })
     }
 
     @ViewBuilder private var slider: some View {
@@ -238,9 +238,7 @@ private struct CommittingSlider: View {
 
     /// When the drag ends, the value shown becomes the setting.
     private func commit(editing: Bool) {
-        guard !editing, let shown else { return }
-        self.shown = nil
-        if shown != value { value = shown }
+        if let ended = draft.end(editing: editing, saved: value) { value = ended }
     }
 }
 

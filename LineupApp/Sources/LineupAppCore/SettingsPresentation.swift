@@ -129,3 +129,23 @@ extension AppSettings {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
     }
 }
+
+/// What a slider shows while it is dragged, kept apart from the setting until the drag ends, so the plan is not worked
+/// out again at every step. A slider that is never dragged saves nothing: a value between its steps stays as it was.
+public struct SliderDraft: Equatable, Sendable {
+    /// Where the slider has been dragged to; nil while it is not being dragged, when the setting itself is shown.
+    public private(set) var shown: Double?
+
+    public init() {}
+
+    public mutating func drag(to value: Double) {
+        shown = value
+    }
+
+    /// The value to save: nil while the drag goes on, when there was none, and when it ended where the setting is.
+    public mutating func end(editing: Bool, saved: Double) -> Double? {
+        guard !editing, let shown else { return nil }
+        self.shown = nil
+        return shown == saved ? nil : shown
+    }
+}

@@ -63,11 +63,12 @@ import Testing
 
     /// A notice's button and `ShowScreen` set the screen without going through a pill.
     @Test func aScreenSetFromElsewhereIsRememberedByItsArea() {
-        let navigation = Navigation(screen: .matchSelection)
+        // Not Match day's first tab, so the start is remembered and not just fallen back to.
+        let navigation = Navigation(screen: .league)
         navigation.screen = .tactics
         #expect(navigation.area == .squad && navigation.tab == .tactics)
         navigation.show(Area.matchDay)
-        #expect(navigation.tab == .matchSelection, "the screen it started on")
+        #expect(navigation.tab == .league, "the screen it started on")
         navigation.show(Area.squad)
         #expect(navigation.tab == .tactics)
         navigation.screen = .settings

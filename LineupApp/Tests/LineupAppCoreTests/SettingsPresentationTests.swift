@@ -44,6 +44,24 @@ import LineupEngine
         #expect(read == settings)
     }
 
+    /// A slider that is shown and never dragged saves nothing, so a value between its steps stays as it was.
+    @Test func aSliderSavesOnlyWhenADragEndsSomewhereNew() {
+        var draft = SliderDraft()
+        #expect(draft.shown == nil)
+        #expect(draft.end(editing: false, saved: 0.37) == nil, "never dragged")
+
+        draft.drag(to: 0.35)
+        #expect(draft.shown == 0.35)
+        #expect(draft.end(editing: true, saved: 0.37) == nil, "still dragging")
+        #expect(draft.shown == 0.35)
+        #expect(draft.end(editing: false, saved: 0.37) == 0.35)
+        #expect(draft.shown == nil, "the setting is shown again once the drag has ended")
+
+        draft.drag(to: 0.5)
+        #expect(draft.end(editing: false, saved: 0.5) == nil, "let go where it was")
+        #expect(draft.shown == nil)
+    }
+
     @Test func theIntensityChoicesAreTheEngines() {
         #expect(TrainingIntensity.allCases.map(\.displayName) == ["Half or less", "Normal", "Double"])
         #expect(TrainingIntensity.allCases.map(\.displayName) == TrainingIntensity.allCases.map(AdvisorText.trainingIntensityName))
