@@ -3,7 +3,8 @@
     python3 worth40.py <the folder lab-scoring study40 wrote>
 
 Each starter's change in levels counts at a position by the share of his slot the position holds (the rating's phase
-weight). Needs numpy. Writes nothing.
+weight). Prints the cells from 2.5 standard errors with their t values; `resultsWorthRules` takes those from 3.
+Needs numpy. Writes nothing.
 """
 import json, sys
 import numpy as np

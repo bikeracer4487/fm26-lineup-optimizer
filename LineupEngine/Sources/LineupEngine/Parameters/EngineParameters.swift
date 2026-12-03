@@ -29,9 +29,6 @@ public struct FamiliarityCost: Sendable, Equatable {
     public var isUsable: Bool { perPoint.isFinite && perPoint >= 0 && (1...20).contains(heldAt) }
 }
 
-/// How the game lowers a jaded player's match sharpness when a match starts. Above `line`, one percentage point of
-/// sharpness comes off for every `jadednessPerPoint` of jadedness over it, down to `floor` (a fraction of 1) and no
-/// further; a player above the line whose sharpness is already under the floor kicks off at the floor.
 /// The condition floor of a player prone to injury: from this Injury Proneness he is left out below `floor`, when that
 /// is higher than the standard `conditionFloor`. It holds the floor itself and not a step above the standard one, so
 /// no two fractions are added.
@@ -45,6 +42,9 @@ public struct InjuryProneFloorRule: Sendable, Equatable {
     }
 }
 
+/// How the game lowers a jaded player's match sharpness when a match starts. Above `line`, one percentage point of
+/// sharpness comes off for every `jadednessPerPoint` of jadedness over it, down to `floor` (a fraction of 1) and no
+/// further; a player above the line whose sharpness is already under the floor kicks off at the floor.
 public struct KickOffSharpnessRule: Sendable, Equatable {
     public let line: Double
     public let jadednessPerPoint: Double

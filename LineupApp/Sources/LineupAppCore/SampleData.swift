@@ -938,6 +938,29 @@ public enum SampleData {
         return ScoutingPaste(players: players, money: result.money)
     }
 
+    /// The first choice `modelWithInjuryProneFirstChoiceTired` makes prone to injury and tired.
+    public static let injuryProneFirstChoiceName = "Tyrone Marsh"
+
+    /// The sample model with its first-choice striker given Injury Proneness 15 and a condition of 55%, as an import
+    /// would bring him: a day later, at the next match, he is still under the 75% floor of a player prone to injury,
+    /// so the plan leaves him out with the engine's longest sentence about the floor, for Match Selection and Fixtures
+    /// to show. Fails unless the next match leaves him out for that floor.
+    @MainActor public static func modelWithInjuryProneFirstChoiceTired(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        edit(model) { player in
+            guard player.name == injuryProneFirstChoiceName else { return }
+            player.condition = 0.55
+            player.attributes[.injuryProneness] = 15
+        }
+        guard case .planned(let lineup, _)? = model.nextToPlay?.body,
+              let omission = lineup.omissions.first(where: { $0.name == injuryProneFirstChoiceName }),
+              case .excluded(.belowConditionFloor(_, _, true)) = omission.cause else {
+            throw SampleDataError(description: "The plan does not leave \(injuryProneFirstChoiceName) out of its next match "
+                                  + "below the floor of a player prone to injury.")
+        }
+        return model
+    }
+
     /// The U21 player `modelWithJadedPlayers` makes prone to injury and leaves short of his own, higher condition floor.
     public static let injuryProneTiredName = "Tyrae Njogu"
 

@@ -56,7 +56,9 @@
 //                                              matches on one day ("match-failed-…"); and its candidate picker on
 //                                              its own for the first fixture's goalkeeper ("match-picker-…"),
 //                                              for the end of that list, where those a rule leaves out can
-//                                              still be chosen ("match-picker-ruled-out-…"), and
+//                                              still be chosen ("match-picker-ruled-out-…"), with a first
+//                                              choice prone to injury left out below his own floor
+//                                              ("match-floor-…", and in the smallest window "match-floor-small-…"), and
 //                                              for the remembered eleven's goalkeeper ("match-remembered-picker-…").
 //                                              It is drawn again later in a season, with twelve fixtures and
 //                                              the first six confirmed, so the notes do not fit and open at the
@@ -316,7 +318,7 @@ enum SampleState {
     case candidates, refusedCandidates, crowdedCandidates, hiddenCandidates
     case offers, offersMeasured, offerOutOnLoan
     case league, leagueNoFormat, leagueRefused, leagueStale, leagueByHand
-    case fallingTrends, risingTrends, beforeTrends, restedBeforeLine
+    case fallingTrends, risingTrends, beforeTrends, restedBeforeLine, injuryProneTired
 }
 
 /// The sample model from the repository at `root`, or the reason it could not be built.
@@ -379,6 +381,7 @@ enum SampleState {
         case .risingTrends: return try SampleData.modelWithRisingTrends(repositoryRoot: url)
         case .beforeTrends: return try SampleData.modelBeforeTrends(repositoryRoot: url)
         case .restedBeforeLine: return try SampleData.modelWithPlayerRestedBeforeLine(repositoryRoot: url)
+        case .injuryProneTired: return try SampleData.modelWithInjuryProneFirstChoiceTired(repositoryRoot: url)
         }
     } catch {
         fail("\(error)")
@@ -439,6 +442,13 @@ let narrowWindow = CGSize(width: 800, height: 700)
     // with the planner's reason shows below the detail.
     try ScreenPictures.write(model: sampleModel(root, .restedBeforeLine), to: directory, size: tall, variant: "restdue",
                              screens: [.matchSelection])
+    // A first choice prone to injury and short of his own, higher floor: left out with the longest sentence about the
+    // floor, at the default width and the smallest.
+    let prone = sampleModel(root, .injuryProneTired)
+    try ScreenPictures.write(model: prone, to: directory, size: tall, variant: "floor", screens: [.matchSelection])
+    try ScreenPictures.write(model: prone, to: directory,
+                             size: CGSize(width: Theme.Layout.minimumWindow.width, height: Theme.Layout.minimumWindow.height * 4),
+                             variant: "floor-small", screens: [.matchSelection])
     // Three of the first eleven banned: left out of the first fixture, with the button that says their bans are not
     // for it; then after pressing it, on the first fixture, where they are picked, and on the second, where they are
     // left out.

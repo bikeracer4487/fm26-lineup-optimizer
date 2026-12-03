@@ -257,7 +257,8 @@ public enum ErrorDescriptions {
         " for Injury Proneness \(parameters.injuryProneFloor.value.fromInjuryProneness) or over"
     }
 
-    /// Why the player cannot play, as a phrase: "injured", "condition 78% is below the 85% floor". With `projected`, a
+    /// Why the player cannot play, as a phrase: "injured", "condition 68% is below the 70% floor", "condition 72% is
+    /// below the 75% floor for Injury Proneness 15 or over" (the floor is the one that applied to him). With `projected`, a
     /// fitness figure is called projected, for a fixture whose fitness is projected from the import rather than read
     /// from the game.
     public static func describe(_ exclusion: Exclusion, parameters: EngineParameters, projected: Bool = false) -> String {

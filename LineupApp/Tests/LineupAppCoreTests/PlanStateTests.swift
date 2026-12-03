@@ -1497,4 +1497,29 @@ import Testing
         #expect(try exclusion(0.72, 14) == nil)
         #expect(try exclusion(0.69, 14) == .belowConditionFloor(condition: 0.69, floor: 0.70, injuryProne: false))
     }
+
+    /// The sample with a first choice prone to injury and short of his own floor: the next match leaves him out with
+    /// the engine's sentence, which Match Selection shows as written.
+    @Test func theSampleLeavesAnInjuryProneFirstChoiceOutBelowHisOwnFloor() throws {
+        let model = try SampleData.modelWithInjuryProneFirstChoiceTired(repositoryRoot: Captures.repositoryRoot)
+        defer { try? FileManager.default.removeItem(at: model.store.directory) }
+        guard case .planned(let lineup, _)? = model.nextToPlay?.body else {
+            Issue.record("expected a planned lineup"); return
+        }
+        let omission = try #require(lineup.omissions.first { $0.name == SampleData.injuryProneFirstChoiceName })
+        guard case .excluded(.belowConditionFloor(_, let floor, let injuryProne)) = omission.cause else {
+            Issue.record("left out for another reason: \(omission.reason)"); return
+        }
+        #expect(floor == 0.75 && injuryProne)
+        #expect(omission.reason.hasPrefix("Left out: "))
+        #expect(omission.reason.hasSuffix("is below the 75% floor for Injury Proneness 15 or over"))
+        #expect(!lineup.picks.contains { $0.name == SampleData.injuryProneFirstChoiceName })
+        // With the owner's own floor the same player is judged against it, with no clause.
+        var settings = model.settings
+        settings.conditionFloor = 0.85
+        model.update(settings)
+        guard case .planned(let own, _)? = model.nextToPlay?.body else { Issue.record("expected a planned lineup"); return }
+        let ownReason = try #require(own.omissions.first { $0.name == SampleData.injuryProneFirstChoiceName }).reason
+        #expect(ownReason.hasSuffix("is below the 85% floor"))
+    }
 }
