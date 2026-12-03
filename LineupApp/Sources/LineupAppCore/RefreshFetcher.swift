@@ -95,7 +95,7 @@ private struct Run {
     var startTab: TabIdentity?
     /// Each tab whose section the run changed, with the section it showed before, in the order changed.
     var changedSections: [(tab: TabIdentity, section: String)] = []
-    /// Set once the club's tab was found missing: the U21s and U18s are then not tried.
+    /// Set when the first team found no club tab: the U21s and U18s are then not tried.
     var clubTabMissing = false
     /// Set once a failed step found the window unreadable: every part left fails with the window's sentence.
     var windowGone = false
@@ -144,9 +144,11 @@ private struct Run {
 
     private mutating func copySquad(_ part: RefreshPart) throws(PartFailed) -> String {
         let club = request.club
-        let noTab = RefreshText.noClubTab(club)
+        // Only the first team says none of the three was fetched; a later squad whose tab has gone since says so of
+        // itself.
+        let noTab = part == .firstTeam ? RefreshText.noClubTab(club) : RefreshText.clubTabClosed(part, club: club)
         guard let (index, tabName) = firstTab(named: club) else {
-            clubTabMissing = true
+            if part == .firstTeam { clubTabMissing = true }
             throw PartFailed(sentence: noTab)
         }
         try show(tabAt: index, section: RefreshFetcher.squadsSection,

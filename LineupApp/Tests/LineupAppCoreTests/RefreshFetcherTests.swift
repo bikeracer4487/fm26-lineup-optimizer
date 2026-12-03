@@ -262,6 +262,22 @@ import LineupEngine
         #expect(fmrte.selected == 0)
     }
 
+    @Test func clubTabClosedAfterTheFirstTeam() throws {
+        let fmrte = try sample()
+        fmrte.closeTab = (club, afterCopies: 1)
+        let result = try copies(RefreshFetcher.fetch(request(), from: fmrte, progress: { _ in }))
+        #expect(result.texts[.firstTeam] == (try Captures.firstTeam))
+        #expect(result.failures[.firstTeam] == nil)
+        #expect(result.failures[.u21]
+                == "The FMRTE tab for Oxford City was closed during the refresh, so the U21s were not fetched.")
+        #expect(result.failures[.u18]
+                == "The FMRTE tab for Oxford City was closed during the refresh, so the U18s were not fetched.")
+        #expect(result.texts[.u21] == nil && result.texts[.u18] == nil)
+        #expect(result.texts[.leagueTable] == (try Captures.leagueTable))
+        #expect(result.texts[.opponent] != nil)
+        #expect(result.failures.count == 2)
+    }
+
     @Test func windowGoesMidRun() throws {
         let fmrte = try sample()
         fmrte.windowGoesAfterCopies = 2

@@ -91,6 +91,11 @@ public enum RefreshText {
         return "FMRTE shows no \(row) squad; \(the(part, opponent: nil)) \(verb) not fetched."
     }
 
+    /// The club's tab was there for the first team and gone for a later squad: that squad alone was not fetched.
+    public static func clubTabClosed(_ part: RefreshPart, club: String) -> String {
+        "The FMRTE tab for \(club) was closed during the refresh, so \(notFetched(part, opponent: nil))."
+    }
+
     /// The opponent's tab lists no squad to copy.
     public static func noOpponentSquad(_ opponent: String) -> String {
         "FMRTE shows no \(opponent) squad; their squad was not fetched."
