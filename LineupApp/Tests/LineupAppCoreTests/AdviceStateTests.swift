@@ -415,8 +415,8 @@ import LineupEngine
 
     @Test func eachAdviceStateThatIsNotReadySaysWhatIsMissingAndWhereToPutItRight() {
         #expect(AdvicePresentation.notReady(.needsSquad) == NotReady(
-            message: "No squad yet. Import your first team on the Squad screen to get advice.",
-            problems: [], isFailure: false, action: "Go to Squad", screen: .squad))
+            message: "No squad yet. Import your first team on Players, under Squad, to get advice.",
+            problems: [], isFailure: false, action: "Go to Players", screen: .squad))
         #expect(AdvicePresentation.notReady(.needsTactic([])) == NotReady(
             message: "No tactic yet. Add one on the Tactics screen to get advice.",
             problems: [], isFailure: false, action: "Go to Tactics", screen: .tactics))
@@ -426,7 +426,7 @@ import LineupEngine
         #expect(AdvicePresentation.notReady(.failed(["Bad."], fix: .settings)) == NotReady(
             message: "The advice could not be worked out.",
             problems: ["Bad."], isFailure: true, action: "Go to Settings", screen: .settings))
-        #expect(AdvicePresentation.notReady(.failed(["Bad."], fix: .squad))?.action == "Go to Squad")
+        #expect(AdvicePresentation.notReady(.failed(["Bad."], fix: .squad))?.action == "Go to Players")
     }
 
     @Test func readyAdviceSaysWhichDaysImportItRestsOn() throws {

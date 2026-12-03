@@ -37,7 +37,7 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
 /// order, opened rows and rest part, the Contracts screen's "Not renewing" part, and the Offers screen's typed clubs,
 /// earlier offers and round being recorded.
 @MainActor @Observable public final class Navigation {
-    public var screen: Screen?
+    public var screen: Screen? { didSet { remember() } }
     /// The fixture shown. While nil, or once it has left the plan, `MatchPresentation.initialFixture`.
     public var matchFixture: FixtureID?
     /// Holds only while its fixture is shown and the same player is in its slot (`MatchPresentation.selectedSlot`).
@@ -54,7 +54,7 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
     /// The fixture whose suggested importance's reasons are shown under its row; nil: none. One at a time.
     public private(set) var fixtureReasons: FixtureID?
     /// The Elevens screen's view, its tactic (nil: the primary) and the slot chosen in Depth (nil: none chosen).
-    public var elevensView: ElevensView = .first
+    public var elevensView: ElevensView = .first { didSet { remember() } }
     public var elevensTacticID: UUID?
     public var elevensSlot: SlotID?
     /// The Player Removal screen's filter, and the rows the owner has opened or closed.
@@ -62,7 +62,7 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
     public var removalDisclosure = RemovalDisclosure()
     /// The Training screen's tab, the squad the Mentoring tab is asked to show (`MentoringPresentation.squadShown`
     /// decides the one shown), and what it has open for editing (nil: nothing).
-    public var trainingView: TrainingView = .retraining
+    public var trainingView: TrainingView = .retraining { didSet { remember() } }
     /// Whether the Individual tab lists the players hidden as set.
     public var individualHiddenListed = false
     public var mentoringSquad: Squad = .firstTeam
@@ -88,6 +88,45 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
     public var offerClub: [PlayerID: String] = [:]
     public var offersEarlierOpen = false
     public var offerEditor: OfferRoundDraft?
+    /// The tab each area last showed, and the eleven last looked at on the Elevens tab. In memory only. They are kept
+    /// whenever the screen or one of its two views changes, by a pill, a tab or a button on another screen.
+    @ObservationIgnored private var lastTab: [Area: AreaTab] = [:]
+    @ObservationIgnored private var lastEleven: ElevensView = .first
+
+    /// The tab shown; nil on Settings and with no screen.
+    public var tab: AreaTab? {
+        AreaTab.shown(screen: screen, elevensView: elevensView, trainingView: trainingView)
+    }
+
+    /// The area of the tab shown; nil on Settings and with no screen.
+    public var area: Area? { tab?.area }
+
+    /// Shows the tab: its screen and, for Elevens, Depth and Training's three, the view. Elevens shows the eleven
+    /// last looked at, never Depth.
+    public func show(_ tab: AreaTab) {
+        switch tab {
+        case .elevens:
+            if elevensView == .depth { elevensView = lastEleven }
+        case .depth: elevensView = .depth
+        case .retraining: trainingView = .retraining
+        case .mentoring: trainingView = .mentoring
+        case .individual: trainingView = .individual
+        case .matchSelection, .fixtures, .league, .rest, .players, .tactics, .scouting, .removal, .contracts, .offers:
+            break
+        }
+        screen = tab.screen
+    }
+
+    /// Shows the area on the tab it last showed, or on its first before any was.
+    public func show(_ area: Area) {
+        guard let tab = lastTab[area] ?? area.tabs.first else { return }
+        show(tab)
+    }
+
+    private func remember() {
+        if screen == .elevens, elevensView != .depth { lastEleven = elevensView }
+        if let tab { lastTab[tab.area] = tab }
+    }
 
     /// Opens the candidate's row, or closes it when open.
     public func toggleScoutingRow(_ id: PlayerID) {
@@ -110,6 +149,7 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
                 tacticID: UUID? = nil) {
         self.screen = screen; self.matchFixture = matchFixture; self.matchSelection = matchSelection
         self.matchView = matchView; self.squadShown = squadShown; self.squadSearch = squadSearch; self.tacticID = tacticID
+        remember()
     }
 
     /// Shows the fixture's reasons in place of any others shown, or hides them when they are the ones shown.

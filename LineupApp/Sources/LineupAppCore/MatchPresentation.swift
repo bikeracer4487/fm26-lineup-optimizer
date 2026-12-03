@@ -547,8 +547,8 @@ public enum MatchPresentation {
         plan.usesPrimaryBecauseItsTacticWasDeleted ? "This match's tactic was deleted, so the primary tactic is used." : nil
     }
 
-    /// "Go to Fixtures".
-    public static func goTo(_ screen: Screen) -> String { "Go to \(screen.title)" }
+    /// "Go to Fixtures"; "Go to Players" for the Squad screen, whose tab reads so.
+    public static func goTo(_ screen: Screen) -> String { "Go to \(screen.destinationTitle)" }
 
     /// What to show in place of a plan; nil when the plan is ready.
     public static func notReady(_ state: PlanState) -> NotReady? {
@@ -556,7 +556,7 @@ public enum MatchPresentation {
         case .ready:
             return nil
         case .needsSquad:
-            return NotReady(message: "No squad yet. Import your first team on the Squad screen to get a lineup.",
+            return NotReady(message: "No squad yet. Import your first team on Players, under Squad, to get a lineup.",
                             problems: [], isFailure: false, action: goTo(.squad), screen: .squad)
         case .needsTactic(let problems) where problems.isEmpty:
             return NotReady(message: "No tactic yet. Add one on the Tactics screen to get a lineup.",

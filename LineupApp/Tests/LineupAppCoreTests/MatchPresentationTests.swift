@@ -308,8 +308,8 @@ import LineupEngine
 
     @Test func eachMissingThingSaysWhatIsMissingAndGoesToItsScreen() throws {
         let squad = try #require(MatchPresentation.notReady(.needsSquad))
-        #expect(squad.message == "No squad yet. Import your first team on the Squad screen to get a lineup.")
-        #expect(squad.action == "Go to Squad")
+        #expect(squad.message == "No squad yet. Import your first team on Players, under Squad, to get a lineup.")
+        #expect(squad.action == "Go to Players")
         #expect(squad.screen == .squad)
         #expect(squad.problems.isEmpty)
 

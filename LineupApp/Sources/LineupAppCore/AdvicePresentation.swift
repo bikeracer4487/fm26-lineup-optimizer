@@ -10,7 +10,7 @@ public enum AdvicePresentation {
         case .ready:
             return nil
         case .needsSquad:
-            return NotReady(message: "No squad yet. Import your first team on the Squad screen to get advice.",
+            return NotReady(message: "No squad yet. Import your first team on Players, under Squad, to get advice.",
                             problems: [], isFailure: false, action: MatchPresentation.goTo(.squad), screen: .squad)
         case .needsTactic(let problems) where problems.isEmpty:
             return NotReady(message: "No tactic yet. Add one on the Tactics screen to get advice.",
