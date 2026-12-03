@@ -28,17 +28,29 @@ import LineupEngine
         #expect(AppSettings.conditionFloorPercentRange == 50...100)
     }
 
-    @Test func theConditionFloorSaysWhatItDoes() {
-        #expect(AppSettings.conditionFloorExplanation
-            == "Players below this condition are left out of every match unless you pick them yourself. With the engine's "
-            + "floor, a player with Injury Proneness 15 or over is left out below 75%.")
-        // The two figures are the engine's.
-        let rule = EngineParameters.fm27.injuryProneFloor.value
-        #expect(AppSettings.conditionFloorExplanation.hasSuffix(
-            "a player with Injury Proneness \(rule.fromInjuryProneness) or over is left out below \(Int((rule.floor * 100).rounded()))%."))
+    /// A value from the old slider, which had no steps, is shown as it is and not moved onto a step.
+    @Test func stabilityReadsOffOrItsShare() {
+        #expect(AppSettings.stabilityText(0) == "Off")
+        #expect(AppSettings.stabilityText(0.5) == "50%")
+        #expect(AppSettings.stabilityText(0.37) == "37%")
+        #expect(AppSettings.stabilityText(1) == "100%")
     }
 
-    /// The engine's floor is the lab's 70% since 3 December 2026.
+    @Test func aSavedStabilityBetweenStepsIsLeftAsItIs() throws {
+        var settings = AppSettings(currentDate: today)
+        settings.plan.stability = 0.37
+        let read = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(read.plan.stability == 0.37)
+        #expect(read == settings)
+    }
+
+    @Test func theIntensityChoicesAreTheEngines() {
+        #expect(TrainingIntensity.allCases.map(\.displayName) == ["Half or less", "Normal", "Double"])
+        #expect(TrainingIntensity.allCases.map(\.displayName) == TrainingIntensity.allCases.map(AdvisorText.trainingIntensityName))
+        // What is saved does not change, so no saved setting moves.
+        #expect(TrainingIntensity.allCases.map(\.rawValue) == ["low", "medium", "high"])
+    }
+
     @Test func theButtonNamesTheEnginesSeventyPercent() {
         #expect(AppSettings.engineConditionFloor == 0.70)
         #expect(AppSettings.engineConditionFloorTitle == "Use the engine's 70%")

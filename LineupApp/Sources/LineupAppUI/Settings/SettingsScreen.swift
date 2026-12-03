@@ -56,9 +56,7 @@ public struct SettingsScreen: View {
     }
 
     private var trainingIntensity: some View {
-        SettingRow("Training intensity",
-                   "Set this to the intensity you train at in the game. Lower intensity lets players recover "
-                   + "condition faster between matches.") {
+        SettingRow("Training intensity", AdvisorText.trainingIntensityHelp) {
             BoardTabs(choices: TrainingIntensity.allCases.map { ($0, $0.displayName) },
                       selection: setting(\.plan.trainingIntensity))
                 .accessibilityLabel("Training intensity")
@@ -66,10 +64,9 @@ public struct SettingsScreen: View {
     }
 
     private var stability: some View {
-        SettingRow("Lineup stability",
-                   "Higher keeps players in the slots they have been playing. Lower picks the best eleven each time.") {
-            CommittingSlider(label: "Lineup stability", value: setting(\.plan.stability), range: 0...1,
-                             low: "Pure optimisation", high: "Maximum stability")
+        SettingRow("Lineup stability", AdvisorText.lineupStabilityHelp) {
+            CommittingSlider(label: "Lineup stability", value: setting(\.plan.stability), range: 0...1, step: 0.05,
+                             low: "Off", high: "Full", readout: AppSettings.stabilityText)
         }
     }
 
@@ -101,7 +98,7 @@ public struct SettingsScreen: View {
     }
 
     private var conditionFloor: some View {
-        SettingRow("Condition floor", AppSettings.conditionFloorExplanation) {
+        SettingRow("Condition floor", AdvisorText.conditionFloorHelp) {
             HStack(alignment: .center, spacing: Theme.Spacing.s) {
                 number("\(model.settings.conditionFloorPercent)%")
                     .foregroundStyle(model.settings.usesEngineConditionFloor ? Theme.Colour.mutedInk : Theme.Colour.ink)

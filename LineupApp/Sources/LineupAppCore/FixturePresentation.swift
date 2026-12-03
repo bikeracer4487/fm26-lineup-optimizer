@@ -7,13 +7,8 @@ extension Importance {
 }
 
 extension TrainingIntensity {
-    public var displayName: String {
-        switch self {
-        case .low: "Low"
-        case .medium: "Medium"
-        case .high: "High"
-        }
-    }
+    /// The game's own word for the intensity, as the engine's sentence under the setting uses it.
+    public var displayName: String { AdvisorText.trainingIntensityName(self) }
 }
 
 /// Where a fixture stands on the game's current date.

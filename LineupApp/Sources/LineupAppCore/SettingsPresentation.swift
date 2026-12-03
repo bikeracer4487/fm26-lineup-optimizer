@@ -27,14 +27,6 @@ extension AppSettings {
         }
     }
 
-    /// The line under the condition floor. Its second sentence gives the engine's higher floor for a player prone to
-    /// injury, which a floor of the owner's own replaces (`AppModel.planParameters`).
-    public static var conditionFloorExplanation: String {
-        let rule = EngineParameters.fm27.injuryProneFloor.value
-        return "Players below this condition are left out of every match unless you pick them yourself. With the engine's "
-            + "floor, a player with Injury Proneness \(rule.fromInjuryProneness) or over is left out below \(percent(rule.floor))%."
-    }
-
     /// The floor in use, in whole percent; setting it keeps it within `conditionFloorPercentRange`.
     public var conditionFloorPercent: Int {
         get { Self.percent(conditionFloor ?? Self.engineConditionFloor) }
@@ -73,6 +65,12 @@ extension AppSettings {
     public var savingPlayers: Double {
         get { plan.savingPlayers }
         set { plan.savingPlayers = (newValue * 10).rounded() / 10 }
+    }
+
+    /// "Off" for 0, else the share of the stability bonus that applies, in whole percent: "50%". A value saved by the
+    /// slider when it had no steps is shown as it is ("37%") and stays until the slider is moved.
+    public static func stabilityText(_ value: Double) -> String {
+        value == 0 ? "Off" : "\(percent(value))%"
     }
 
     /// The line under Saving players for bigger fixtures.
