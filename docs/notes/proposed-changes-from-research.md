@@ -424,6 +424,8 @@ The lab ran the three designs above as its Studies 38, 39 and 40.
 
 **The design:** `docs/superpowers/specs/2026-12-03-fm27-injury-floor-role-share-and-emphasis-design.md`.
 
+**Built on 3 December 2026** (P16, P17 and P21) by `docs/superpowers/plans/2026-12-03-fm27-injury-floor-role-share-and-emphasis.md`. Two things the build added to what was decided: `ratingAbilityOffset` was fitted again, 70 to 90, because its own test (within 10 of the captured squads' fit) failed once the role score's share fell; and the scoring of Study 38 with the new profile, which had no part in choosing the cells, moved from a slope of 0.746 to 0.920. What the comparison showed is in `docs/notes/history.md`.
+
 ### Questions these raise
 
 - **Q3. The app's own ΔR / R̄.** To be worked out from the standard profile on the captured squad before anything else. With it, the present and proposed factors can be set side by side.
