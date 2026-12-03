@@ -15,6 +15,10 @@ import LineupEngine
 //
 //     swift run -c release -q lab-scoring study40 <the lab's runs/study40-tactic-values> <an output folder outside the repository>
 //
+// Study 42 (a man's fit to his role, men and roles drawn): see `Study42.swift`. Read its output with `fit42.py`.
+//
+//     swift run -c release -q lab-scoring study42 <the lab's runs/study42-role-fit> <an output folder outside the repository>
+//
 // The lab's files hold its saves' players and are private to the lab: nothing read here is written into this
 // repository, and the output goes where the second argument says.
 
@@ -86,9 +90,13 @@ if arguments.count == 4, arguments[1] == "study40" {
     try runStudy40(lab: arguments[2], out: arguments[3])
     exit(0)
 }
+if arguments.count == 4, arguments[1] == "study42" {
+    try runStudy42(lab: arguments[2], out: arguments[3])
+    exit(0)
+}
 if arguments.count == 4, arguments[1] == "study38" { arguments.remove(at: 1) }
 guard arguments.count == 3 else {
-    print("usage: lab-scoring [study38] <squads.json> <pieces.json>   or   lab-scoring study40 <the lab's run folder> <output folder>")
+    print("usage: lab-scoring [study38] <squads.json> <pieces.json>   or   lab-scoring study40|study42 <the lab's run folder> <output folder>")
     exit(2)
 }
 let squads = try JSONDecoder().decode(Squads.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1])))
