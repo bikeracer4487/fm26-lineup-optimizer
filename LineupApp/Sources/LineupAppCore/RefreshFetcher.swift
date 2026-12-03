@@ -8,11 +8,26 @@ public struct RefreshRequest: Sendable {
     /// The setting "League's tab in FMRTE"; nil, or a tab that is not open, makes the run search for the league.
     public let leagueTab: String?
     public let opponent: OpponentTarget
+    /// The number of teams when a copy reads as a league table with the club in it, nil when it does not. The league
+    /// search keeps the competition whose table has the most teams, so a cup's group with the club in it is passed over.
+    public let leagueTeams: @Sendable (String) -> Int?
 
-    public init(club: String, leagueTab: String?, opponent: OpponentTarget) {
+    public init(club: String, leagueTab: String?, opponent: OpponentTarget,
+                leagueTeams: @escaping @Sendable (String) -> Int?) {
         self.club = club
         self.leagueTab = leagueTab
         self.opponent = opponent
+        self.leagueTeams = leagueTeams
+    }
+
+    /// The check the app makes: the league table's own importer, with FMRTE's settings file, the club and the parameters
+    /// a paste of the table is read with.
+    public static func leagueTeams(config: Data, club: String,
+                                   parameters: EngineParameters) -> @Sendable (String) -> Int? {
+        { text in
+            (try? LeagueTableImporter.read(clipboard: text, fmrteConfig: config, ownClub: club, parameters: parameters))?
+                .teams.count
+        }
     }
 }
 
@@ -29,13 +44,13 @@ public enum RefreshFetch: Sendable, Equatable {
     case fetched(RefreshCopies)
 }
 
-/// What a run copied. A part has a text or a failure, except the U21s and U18s when the club's tab is missing: the
-/// first team's one sentence says none of the three squads was fetched.
+/// What a run copied. A part has a text or a failure, except the U21s and U18s when the club's tab is missing or shows
+/// no Squads section: the first team's one sentence says none of the three squads was fetched.
 public struct RefreshCopies: Sendable, Equatable {
     public var texts: [RefreshPart: String]
     /// The sentence for each part not copied.
     public var failures: [RefreshPart: String]
-    /// The league's tab, set when the league was found by searching.
+    /// The league's tab, set when the league was found by searching: the competition whose table has the most teams.
     public var foundLeagueTab: String?
     /// True when the owner copied something during the run, so the clipboard was left with their copy.
     public var clipboardLeftAlone: Bool
@@ -95,10 +110,11 @@ private struct Run {
     var startTab: TabIdentity?
     /// Each tab whose section the run changed, with the section it showed before, in the order changed.
     var changedSections: [(tab: TabIdentity, section: String)] = []
-    /// Set when the first team found no club tab: the U21s and U18s are then not tried.
-    var clubTabMissing = false
-    /// Set once a failed step found the window unreadable: every part left fails with the window's sentence.
-    var windowGone = false
+    /// Set when the first team found no club tab, or no Squads section on it: the U21s and U18s are then not tried.
+    var otherSquadsSkipped = false
+    /// Set once a failed step found FMRTE no longer ready, its window gone most often: every part left fails with the
+    /// sentence that would have stopped the run.
+    var stopSentence: String?
 
     private var opponentName: String? {
         if case .fetch(_, let club, _) = request.opponent { club } else { nil }
@@ -108,13 +124,13 @@ private struct Run {
 
     mutating func fetchParts(progress: @Sendable (RefreshPart) -> Void) {
         for part in RefreshPart.allCases {
-            if windowGone {
-                copies.failures[part] = RefreshText.windowNotReadable
+            if let stopSentence {
+                copies.failures[part] = stopSentence
                 continue
             }
             switch part {
             case .firstTeam, .u21, .u18:
-                if clubTabMissing { continue }
+                if otherSquadsSkipped { continue }
                 progress(part)
                 do { copies.texts[part] = try copySquad(part) } catch { fail(part, error.sentence) }
             case .leagueTable:
@@ -132,11 +148,11 @@ private struct Run {
         }
     }
 
-    /// The part's sentence, or the window's when the failure was the window going.
+    /// The part's sentence, or the stop's when the failure was FMRTE no longer being ready (the window going).
     private mutating func fail(_ part: RefreshPart, _ sentence: String) {
-        if window.readiness(askingForPermission: false) != .ready {
-            windowGone = true
-            copies.failures[part] = RefreshText.windowNotReadable
+        if let stop = RefreshText.stop(for: window.readiness(askingForPermission: false)) {
+            stopSentence = stop
+            copies.failures[part] = stop
         } else {
             copies.failures[part] = sentence
         }
@@ -148,11 +164,18 @@ private struct Run {
         // itself.
         let noTab = part == .firstTeam ? RefreshText.noClubTab(club) : RefreshText.clubTabClosed(part, club: club)
         guard let (index, tabName) = firstTab(named: club) else {
-            if part == .firstTeam { clubTabMissing = true }
+            if part == .firstTeam { otherSquadsSkipped = true }
             throw PartFailed(sentence: noTab)
         }
-        try show(tabAt: index, section: RefreshFetcher.squadsSection,
-                 noTab: noTab, noSection: RefreshText.noSection(RefreshFetcher.squadsSection, tab: tabName, part: part, opponent: nil))
+        // As for a missing tab, the first team's one line covers the three when the tab shows no Squads section.
+        let noSection = part == .firstTeam ? RefreshText.noSquadsSection(tab: tabName)
+            : RefreshText.noSection(RefreshFetcher.squadsSection, tab: tabName, part: part, opponent: nil)
+        do throws(PartFailed) {
+            try show(tabAt: index, section: RefreshFetcher.squadsSection, noTab: noTab, noSection: noSection)
+        } catch {
+            if part == .firstTeam, error.sentence == noSection { otherSquadsSkipped = true }
+            throw error
+        }
         try refresh(part)
         let rowName: String
         switch part {
@@ -193,50 +216,49 @@ private struct Run {
         return try searchLeague()
     }
 
-    /// Tries each competition's tab in the strip's order and keeps the first whose standings hold the club.
+    /// Reads every competition's tab in the strip's order and keeps the one whose copy reads as a league table with the
+    /// club in it and has the most teams, the first of them on a tie: a cup's group holds the club too, with fewer.
     private mutating func searchLeague() throws(PartFailed) -> String {
-        let club = PlayerID.normalise(request.club)
+        var best: (tab: String, text: String, teams: Int)?
         var index = 0
         while index < window.tabs().count {
             defer { index += 1 }
             let names = window.tabs()
             guard names.indices.contains(index) else { break }
             guard let identity = identity(ofTabAt: index), window.selectTab(at: index) else {
-                try stopIfWindowGone()
+                if notReady { break }
                 continue
             }
             guard window.sections().contains(RefreshFetcher.competitionSection) else { continue }
             guard switchSection(of: identity, to: RefreshFetcher.informationSection), window.pressRefresh(),
                   let text = window.copyGrid() else {
-                try stopIfWindowGone()
+                if notReady { break }
                 continue
             }
-            if Self.standings(text, include: club) {
-                copies.foundLeagueTab = names[index]
-                return text
+            if let teams = request.leagueTeams(text), teams > best?.teams ?? 0 {
+                best = (names[index], text, teams)
             }
         }
-        try stopIfWindowGone()
+        // A league read before the window went is kept; the next part finds the window gone for itself.
+        if let best {
+            copies.foundLeagueTab = best.tab
+            return best.text
+        }
+        try stopIfNotReady()
         throw PartFailed(sentence: RefreshText.noLeagueTab(club: request.club))
-    }
-
-    /// True when a line of the copy has a field that is the club's normalised name.
-    private static func standings(_ text: String, include club: String) -> Bool {
-        text.split(whereSeparator: \.isNewline).contains { line in
-            line.split(separator: "\t", omittingEmptySubsequences: false).contains { field in
-                let trimmed = field.trimmingCharacters(in: .whitespaces)
-                    .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-                return PlayerID.normalise(trimmed) == club
-            }
-        }
     }
 
     // MARK: Steps
 
-    /// During the league search a failed step moves on to the next tab, unless the window has gone.
-    private func stopIfWindowGone() throws(PartFailed) {
-        if window.readiness(askingForPermission: false) != .ready {
-            throw PartFailed(sentence: RefreshText.windowNotReadable)
+    /// True when FMRTE is no longer ready: its window gone, most often.
+    private var notReady: Bool {
+        window.readiness(askingForPermission: false) != .ready
+    }
+
+    /// During the league search a failed step moves on to the next tab, unless FMRTE is no longer ready.
+    private func stopIfNotReady() throws(PartFailed) {
+        if let stop = RefreshText.stop(for: window.readiness(askingForPermission: false)) {
+            throw PartFailed(sentence: stop)
         }
     }
 
@@ -266,9 +288,15 @@ private struct Run {
         }
     }
 
+    /// The grid's copy, unless it is the same text as an earlier part's: FMRTE's grid may still show the rows before
+    /// (the live window waits only for its first texts to change), and every squad copies to one shape, so the importer
+    /// would take the first team's rows for the U21s.
     private func copy(_ part: RefreshPart) throws(PartFailed) -> String {
         guard let text = window.copyGrid() else {
             throw PartFailed(sentence: RefreshText.copyNeverArrived(part, opponent: opponentName))
+        }
+        if let earlier = RefreshPart.allCases.first(where: { copies.texts[$0] == text }) {
+            throw PartFailed(sentence: RefreshText.notTheGrid(part, sameAs: earlier, opponent: opponentName))
         }
         return text
     }

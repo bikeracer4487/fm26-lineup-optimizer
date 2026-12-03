@@ -62,6 +62,10 @@ public enum RefreshText {
     public static let controlsMissing = "FMRTE's window isn't laid out as this app expects; FMRTE may have changed. "
         + "Use the paste buttons until the app is updated."
     public static let clubUnknown = "The club is not known yet. Import a squad by pasting it first, or set the club in Settings."
+    /// The copy sends Command-A and Command-C by key position, which only a layout typing "a" and "c" there turns into
+    /// those letters: on AZERTY the first is Q, and Command-Q would quit FMRTE.
+    public static let keyboardLayoutUnsupported = "Your keyboard layout isn't one the app can copy with, so nothing was "
+        + "fetched from FMRTE. Switch to a layout with A and C where British and U.S. keyboards have them, then refresh again."
 
     /// The sentence that stops a run for a readiness other than `.ready`; nil for `.ready`.
     public static func stop(for readiness: FMRTEReadiness) -> String? {
@@ -72,6 +76,7 @@ public enum RefreshText {
         case .windowNotReadable: windowNotReadable
         case .noTabs: noTabs
         case .controlsMissing: controlsMissing
+        case .keyboardLayoutUnsupported: keyboardLayoutUnsupported
         }
     }
 
@@ -80,6 +85,11 @@ public enum RefreshText {
     /// One line for the three squad parts, which share the club's tab.
     public static func noClubTab(_ club: String) -> String {
         "No FMRTE tab for \(club) is open, so none of the three squads was fetched. Open the club in FMRTE and refresh again."
+    }
+
+    /// The club's tab has no Squads section: one line for the three squad parts, as for a missing tab.
+    public static func noSquadsSection(tab: String) -> String {
+        "FMRTE's \(tab) tab shows no Squads section, so none of the three squads was fetched."
     }
 
     /// The club's tab has no row for that squad; the row is named as FMRTE names it ("Oxford City U18").
@@ -135,10 +145,11 @@ public enum RefreshText {
         "FMRTE did not copy \(rowsOf(part, opponent: opponent)) rows; they were not fetched."
     }
 
-    /// The clipboard changed, but not to the grid's shape.
-    public static func notTheGrid(_ part: RefreshPart, opponent: String?) -> String {
-        let kind = part == .leagueTable ? "standings" : "squad"
-        return "What was copied for \(the(part, opponent: opponent)) was not FMRTE's \(kind) rows; they were not fetched."
+    /// The copy is the same text as an earlier part's: FMRTE's grid still showed the rows before. Every squad copies to
+    /// one shape, so the importer alone would take the first team's rows for the U21s.
+    public static func notTheGrid(_ part: RefreshPart, sameAs earlier: RefreshPart, opponent: String?) -> String {
+        "FMRTE copied the same rows for \(the(part, opponent: opponent)) as for \(the(earlier, opponent: opponent)), "
+            + "so \(notFetched(part, opponent: opponent))."
     }
 
     /// A copy the importer refuses: the part's name, then the importer's own sentence.

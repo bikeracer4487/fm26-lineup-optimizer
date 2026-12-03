@@ -17,9 +17,25 @@ import LineupEngine
         try ScriptedFMRTE.sample(repositoryRoot: Captures.repositoryRoot)
     }
 
-    private func request(leagueTab: String? = "Sky Bet League One", opponent target: OpponentTarget? = nil) -> RefreshRequest {
-        RefreshRequest(club: club, leagueTab: leagueTab,
-                       opponent: target ?? .fetch(fixture: FixtureID("f1"), club: opponent, date: matchDay))
+    /// The app's own request: the league search reads each copy with the sample's FMRTE settings file.
+    private func request(leagueTab: String? = "Sky Bet League One", opponent target: OpponentTarget? = nil) throws
+        -> RefreshRequest {
+        let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: Captures.repositoryRoot)
+        return RefreshRequest(club: club, leagueTab: leagueTab,
+                              opponent: target ?? .fetch(fixture: FixtureID("f1"), club: opponent, date: matchDay),
+                              leagueTeams: RefreshRequest.leagueTeams(config: config, club: club, parameters: .fm27))
+    }
+
+    /// A cup's group of four with the club in it, in the league capture's columns: the capture's first three teams and
+    /// the club, numbered 1 to 4, with a group's results, so it reads as a table with the club in it.
+    private func cupGroup() throws -> String {
+        let names = try Captures.leagueTable.split(whereSeparator: \.isNewline).map { $0.components(separatedBy: "\t")[1] }
+        let chosen = Array(names.prefix(3)) + names.filter { $0 == "\"\(club)\"" }
+        // Played, won, drawn, lost, scored, conceded, points.
+        let results = [[3, 2, 1, 0, 5, 1, 7], [3, 1, 1, 1, 3, 3, 4], [3, 1, 0, 2, 2, 4, 3], [3, 0, 2, 1, 2, 4, 2]]
+        return chosen.indices.map { index in
+            (["\"\(index + 1)\"", chosen[index]] + results[index].map { "\"\($0)\"" }).joined(separator: "\t")
+        }.joined(separator: "\n") + "\n"
     }
 
     /// The parts reported to `progress`, in order.
@@ -147,6 +163,46 @@ import LineupEngine
         #expect(result.failures.isEmpty)
     }
 
+    @Test func leagueSearchPassesOverACupGroupWithTheClub() throws {
+        var sampleTabs = try tabs()
+        var cup = sampleTabs[1]
+        cup.name = "Emirates FA Cup"
+        cup.standings = try cupGroup()
+        sampleTabs.insert(cup, at: 1)
+        let search = try request(leagueTab: nil)
+        // The cup's group reads as a table with the club in it: only the number of teams tells it from the league.
+        #expect(search.leagueTeams(try cupGroup()) == 4)
+        let fmrte = ScriptedFMRTE(tabs: sampleTabs, selected: 0)
+        let result = try copies(RefreshFetcher.fetch(search, from: fmrte, progress: { _ in }))
+        #expect(result.foundLeagueTab == "Sky Bet League One")
+        #expect(result.texts[.leagueTable] == (try Captures.leagueTable))
+        #expect(result.failures.isEmpty)
+        #expect(fmrte.copiesWithoutRefresh == 0)
+    }
+
+    @Test func leagueSearchKeepsTheFirstOfTwoTablesOfOneSize() throws {
+        var sampleTabs = try tabs()
+        var other = sampleTabs[1]
+        other.name = "Sky Bet League One (copy)"
+        sampleTabs.append(other)
+        let fmrte = ScriptedFMRTE(tabs: sampleTabs, selected: 0)
+        let result = try copies(RefreshFetcher.fetch(request(leagueTab: nil), from: fmrte, progress: { _ in }))
+        #expect(result.foundLeagueTab == "Sky Bet League One")
+    }
+
+    @Test func leagueSearchPassesOverACopyThatIsNoTable() throws {
+        var sampleTabs = try tabs()
+        var other = sampleTabs[1]
+        other.name = "Vanarama National League"
+        // Text with the club's name in a field, which the first search took for a table holding the club.
+        other.standings = "\"1\"\t\"\(club)\"\tnot a table"
+        sampleTabs.insert(other, at: 1)
+        let fmrte = ScriptedFMRTE(tabs: sampleTabs, selected: 0)
+        let result = try copies(RefreshFetcher.fetch(request(leagueTab: nil), from: fmrte, progress: { _ in }))
+        #expect(result.foundLeagueTab == "Sky Bet League One")
+        #expect(result.texts[.leagueTable] == (try Captures.leagueTable))
+    }
+
     @Test func leagueNotFoundBySearching() throws {
         var sampleTabs = try tabs()
         sampleTabs[1].standings = try Captures.leagueTable.replacingOccurrences(of: club, with: "Banbury United")
@@ -218,14 +274,54 @@ import LineupEngine
         #expect(result.texts[.u18] == sampleTabs[0].squads[2].copy)
     }
 
-    @Test func aClubTabWithNoSquadsSection() throws {
+    @Test func aClubTabWithNoSquadsSectionIsOneLine() throws {
         var sampleTabs = try tabs()
         sampleTabs[0].sections = ["Information", "Finances"]
-        let fmrte = ScriptedFMRTE(tabs: sampleTabs, selected: 0)
+        let fmrte = ScriptedFMRTE(tabs: sampleTabs, selected: 3)
         let result = try copies(RefreshFetcher.fetch(request(), from: fmrte, progress: { _ in }))
-        #expect(result.failures[.firstTeam] == "FMRTE's Oxford City tab shows no Squads section; the first team was not fetched.")
-        #expect(result.failures[.u18] == "FMRTE's Oxford City tab shows no Squads section; the U18s were not fetched.")
+        #expect(result.failures[.firstTeam]
+                == "FMRTE's Oxford City tab shows no Squads section, so none of the three squads was fetched.")
+        #expect(result.failures[.u21] == nil && result.failures[.u18] == nil)
+        #expect(result.failures.count == 1)
         #expect(Set(result.texts.keys) == [.leagueTable, .opponent])
+        // The club's tab was tried once, for the first team (the run started on another tab).
+        #expect(fmrte.tabSelections.filter { $0 == 0 }.count == 1)
+    }
+
+    // MARK: A copy of the rows before
+
+    @Test func aSquadCopiedAsTheRowsBeforeIsNotFetched() throws {
+        let fmrte = try sample()
+        fmrte.copyRepeatsPrevious = ["\(club) U21"]
+        let result = try copies(RefreshFetcher.fetch(request(), from: fmrte, progress: { _ in }))
+        #expect(result.texts[.u21] == nil)
+        #expect(result.failures[.u21] == RefreshText.notTheGrid(.u21, sameAs: .firstTeam, opponent: nil))
+        #expect(result.failures[.u21]
+                == "FMRTE copied the same rows for the U21s as for the first team, so the U21s were not fetched.")
+        #expect(result.failures.count == 1)
+        #expect(result.texts[.firstTeam] == (try Captures.firstTeam))
+        #expect(Set(result.texts.keys) == [.firstTeam, .u18, .leagueTable, .opponent])
+    }
+
+    @Test func anOpponentCopiedAsASquadIsNotFetched() throws {
+        let fmrte = try sample()
+        // The league's copy never arrives, so the copy before the opponent's is the U18s'.
+        fmrte.copyNeverArrives = ["standings"]
+        fmrte.copyRepeatsPrevious = [opponent]
+        let result = try copies(RefreshFetcher.fetch(request(), from: fmrte, progress: { _ in }))
+        #expect(result.texts[.opponent] == nil)
+        #expect(result.failures[.opponent]
+                == "FMRTE copied the same rows for Opponent A as for the U18s, so Opponent A's squad was not fetched.")
+        #expect(result.texts.count == 3)
+    }
+
+    @Test func eachCopyDifferentPassesTheCheck() throws {
+        let fmrte = try sample()
+        // A part whose copy repeats nothing earlier passes: the first team's has nothing before it.
+        fmrte.copyRepeatsPrevious = [club]
+        let result = try copies(RefreshFetcher.fetch(request(), from: fmrte, progress: { _ in }))
+        #expect(result.failures.isEmpty)
+        #expect(result.texts.count == 5)
     }
 
     @Test func anOpponentTabWithNoSquad() throws {
@@ -245,6 +341,14 @@ import LineupEngine
         #expect(RefreshText.noSection("Information", tab: "Sky Bet League One", part: .leagueTable, opponent: nil)
                 == "FMRTE's Sky Bet League One tab shows no Information section; the league table was not fetched.")
         #expect(RefreshText.noOpponentSquad("Wycombe") == "FMRTE shows no Wycombe squad; their squad was not fetched.")
+        #expect(RefreshText.noSquadsSection(tab: "Oxford City")
+                == "FMRTE's Oxford City tab shows no Squads section, so none of the three squads was fetched.")
+        #expect(RefreshText.notTheGrid(.opponent, sameAs: .firstTeam, opponent: "Wycombe")
+                == "FMRTE copied the same rows for Wycombe as for the first team, so Wycombe's squad was not fetched.")
+        #expect(RefreshText.stop(for: .keyboardLayoutUnsupported) == RefreshText.keyboardLayoutUnsupported)
+        #expect(RefreshText.keyboardLayoutUnsupported
+                == "Your keyboard layout isn't one the app can copy with, so nothing was fetched from FMRTE. "
+                + "Switch to a layout with A and C where British and U.S. keyboards have them, then refresh again.")
     }
 
     // MARK: The owner or the screen during the run
@@ -304,10 +408,11 @@ import LineupEngine
     }
 
     @Test func stopsBeforeTouching() throws {
-        for readiness in [FMRTEReadiness.notRunning, .noPermission, .windowNotReadable, .noTabs, .controlsMissing] {
+        for readiness in [FMRTEReadiness.notRunning, .noPermission, .windowNotReadable, .noTabs, .controlsMissing,
+                          .keyboardLayoutUnsupported] {
             let fmrte = ScriptedFMRTE(tabs: try tabs(), selected: 0, readiness: readiness)
             let reported = Reported()
-            let result = RefreshFetcher.fetch(request(), from: fmrte, progress: { reported.add($0) })
+            let result = RefreshFetcher.fetch(try request(), from: fmrte, progress: { reported.add($0) })
             #expect(result == .stopped(readiness))
             #expect(!fmrte.clipboardKept)
             #expect(!fmrte.clipboardRestored)

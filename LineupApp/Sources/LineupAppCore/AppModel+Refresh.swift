@@ -31,7 +31,7 @@ extension AppModel {
         } catch {
             return finishRefresh(.stopped(describeConfigFailure(error)))
         }
-        let request = refreshRequest(club: club, next: next, editing: editing())
+        let request = refreshRequest(club: club, next: next, editing: editing(), config: config)
         let window = environment.fmrte
         let opponentName = next?.opponent
         let fetch = await Task.detached {
@@ -43,8 +43,9 @@ extension AppModel {
         finishRefresh(refreshReport(of: fetch, request: request, config: config, editing: editing()))
     }
 
-    /// What a run fetches for `club`: the league's tab as set, and `next`'s opponent unless the editor has it open.
-    func refreshRequest(club: String, next: StoredFixture?, editing: FixtureID?) -> RefreshRequest {
+    /// What a run fetches for `club`: the league's tab as set, and `next`'s opponent unless the editor has it open. The
+    /// league search reads each copy as a paste of the table would be read, with FMRTE's settings file `config`.
+    func refreshRequest(club: String, next: StoredFixture?, editing: FixtureID?, config: Data) -> RefreshRequest {
         let opponent: OpponentTarget
         if let next {
             opponent = next.id == editing
@@ -53,7 +54,8 @@ extension AppModel {
         } else {
             opponent = .skip(reason: RefreshText.noFixture)
         }
-        return RefreshRequest(club: club, leagueTab: settings.fmrteLeagueTab, opponent: opponent)
+        return RefreshRequest(club: club, leagueTab: settings.fmrteLeagueTab, opponent: opponent,
+                              leagueTeams: RefreshRequest.leagueTeams(config: config, club: club, parameters: planParameters))
     }
 
     /// The report on a fetch: the stop's one sentence, or the copies applied.
@@ -85,16 +87,20 @@ extension AppModel {
     /// Applies a run's copies, in order: the three squads, the league table, one replan when either changed, then the
     /// opponent's squad onto its fixture, looked up again since the app may have changed during the run. A fixture
     /// deleted, confirmed, given another opponent or opened in the editor (`editing`) since is left alone. Saves the
-    /// league's tab when the run found it. Returns the report; the caller shows it.
+    /// league's tab when the run found it and its table was read. A sentence given for more than one part, the window's
+    /// when it went, is shown once. Returns the report; the caller shows it.
     func applyRefresh(_ copies: RefreshCopies, request: RefreshRequest, config: Data, editing: FixtureID?) -> RefreshReport {
         var fetched: [String] = []
         var notFetched: [String] = []
         var warnings: [String] = []
         var changed = false
-        /// The fetcher's sentence for a part not copied. The U21s and U18s have none when the club's tab was missing:
-        /// the first team's one sentence covers the three.
+        func addNotFetched(_ sentence: String) {
+            if !notFetched.contains(sentence) { notFetched.append(sentence) }
+        }
+        /// The fetcher's sentence for a part not copied. The U21s and U18s have none when the club's tab was missing or
+        /// showed no Squads section: the first team's one sentence covers the three.
         func notCopied(_ part: RefreshPart) {
-            if let sentence = copies.failures[part] { notFetched.append(sentence) }
+            if let sentence = copies.failures[part] { addNotFetched(sentence) }
         }
 
         for (part, squad) in RefreshPart.allCases.compactMap({ part in part.squad.map { (part, $0) } }) {
@@ -108,14 +114,16 @@ extension AppModel {
                 fetched.append(RefreshText.fetchedSquad(part, players: summary.playerCount, onLoan: summary.onLoan.count))
                 for warning in summary.warnings where !warnings.contains(warning) { warnings.append(warning) }
             case .failed(_, let reason):
-                notFetched.append(RefreshText.notReadable(part, reason: reason))
+                addNotFetched(RefreshText.notReadable(part, reason: reason))
             }
         }
 
+        var leagueRead = false
         if let text = copies.texts[.leagueTable] {
             if let reason = readLeagueTable(text: text, config: config) {
-                notFetched.append(RefreshText.notReadable(.leagueTable, reason: reason))
+                addNotFetched(RefreshText.notReadable(.leagueTable, reason: reason))
             } else if let table = league.table {
+                leagueRead = true
                 changed = true
                 fetched.append(RefreshText.fetchedLeague(teams: table.teams.count))
             }
@@ -129,14 +137,15 @@ extension AppModel {
         if case .fetch(let id, let club, _) = request.opponent, let text = copies.texts[.opponent] {
             switch readRefreshedOpponent(text, onto: id, club: club, config: config, editing: editing) {
             case .success(let line): fetched.append(line)
-            case .failure(let failure): notFetched.append(failure.reason)
+            case .failure(let failure): addNotFetched(failure.reason)
             }
         } else {
             notCopied(.opponent)
         }
 
         var notes: [String] = []
-        if let tab = copies.foundLeagueTab {
+        // A tab whose copy the table's importer refused is not kept, so the next run searches again.
+        if let tab = copies.foundLeagueTab, leagueRead {
             notes.append(RefreshText.foundLeague(tab))
             if settings.fmrteLeagueTab != tab {
                 var changedSettings = settings

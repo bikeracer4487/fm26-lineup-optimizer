@@ -73,6 +73,19 @@ import LineupEngine
         #expect(u18 == lines.suffix(2).joined(separator: "\r\n") + "\r\n")
     }
 
+    @Test func aCopyThatRepeatsGivesThePreviousCopy() throws {
+        let fmrte = try sample()
+        fmrte.copyRepeatsPrevious = ["\(SampleData.clubName) U21"]
+        #expect(fmrte.selectTab(at: 0))
+        #expect(fmrte.selectSection("Squads"))
+        let firstTeam = try #require(fmrte.copyGrid())
+        #expect(firstTeam == (try Captures.firstTeam))
+        #expect(fmrte.selectSquadRow("\(SampleData.clubName) U21"))
+        #expect(fmrte.copyGrid() == firstTeam)
+        #expect(fmrte.selectSquadRow("\(SampleData.clubName) U18"))
+        #expect(fmrte.copyGrid() != firstTeam)
+    }
+
     @Test func aCopyThatNeverArrivesGivesNil() throws {
         let fmrte = try sample()
         fmrte.copyNeverArrives = ["standings"]

@@ -1,8 +1,9 @@
 import Foundation
 
-/// Whether FMRTE's window can be driven.
+/// Whether FMRTE's window can be driven. `keyboardLayoutUnsupported`: the keyboard layout in use does not type "a" and
+/// "c" on the keys the copy sends.
 public enum FMRTEReadiness: Equatable, Sendable {
-    case ready, notRunning, noPermission, windowNotReadable, noTabs, controlsMissing
+    case ready, notRunning, noPermission, windowNotReadable, noTabs, controlsMissing, keyboardLayoutUnsupported
 }
 
 /// FMRTE's window as the refresh drives it. Every call blocks; none is made on the main actor.

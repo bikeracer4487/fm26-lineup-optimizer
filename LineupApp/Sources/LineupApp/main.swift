@@ -23,9 +23,11 @@
 //                                              none, whether the clipboard was put back, which tab and section
 //                                              FMRTE showed before and after, and how long it took.
 //                                              Without --league-tab it searches the open tabs for the league;
-//                                              without --opponent it fetches no opponent. It imports nothing,
-//                                              opens no window, reads none of the app's files and prints no
-//                                              row. It exits 0 when it ran and 1 when it was stopped.
+//                                              without --opponent it fetches no opponent. It reads FMRTE's
+//                                              settings file, to tell the league's table from a cup's in the
+//                                              search, imports nothing, opens no window, reads none of the
+//                                              app's files and prints no row. It exits 0 when it ran and 1
+//                                              when it was stopped or FMRTE's settings file could not be read.
 //   LineupApp --pictures <directory>           draws every screen, light and dark, to PNG files in
 //                                              <directory>, then exits (0 on success, 1 on a problem).
 //                                              Without --sample-data it draws an empty model; with it,
@@ -1131,7 +1133,16 @@ func runFMRTEDryRun(_ dryRun: FMRTEDryRun) -> Int32 {
     let opponent: OpponentTarget = dryRun.opponent.map {
         .fetch(fixture: FixtureID("dry-run"), club: $0, date: LiveEnvironment.today())
     } ?? .skip(reason: "No --opponent was given, so no opponent was fetched.")
-    let request = RefreshRequest(club: dryRun.club, leagueTab: dryRun.leagueTab, opponent: opponent)
+    let config: Data
+    do {
+        config = try Data(contentsOf: LiveEnvironment.fmrteConfigFile)
+    } catch {
+        print("Stopped: FMRTE's settings file \(LiveEnvironment.fmrteConfigFileForDisplay) could not be read.")
+        return 1
+    }
+    let request = RefreshRequest(club: dryRun.club, leagueTab: dryRun.leagueTab, opponent: opponent,
+                                 leagueTeams: RefreshRequest.leagueTeams(config: config, club: dryRun.club,
+                                                                         parameters: .fm27))
     let start = ContinuousClock.now
     @Sendable func seconds() -> String {
         let elapsed = (ContinuousClock.now - start).components

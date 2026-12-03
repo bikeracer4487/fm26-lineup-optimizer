@@ -136,6 +136,27 @@ import LineupEngine
         #expect(report.notFetched.first?.hasPrefix("U21s: ") == true)
     }
 
+    @Test func aSquadCopiedAsTheRowsBeforeIsNotImported() async throws {
+        let (t, fmrte, _) = try model()
+        fmrte.copyRepeatsPrevious = ["\(club) U21"]
+        let before = t.model.players.filter { $0.squad == .u21 }.map(\.id)
+        await t.model.refreshFromFMRTE(editing: { nil })
+        // The first team's rows are not read as the U21s: nobody moved squads.
+        #expect(t.model.squad.importedOn[.u21] == nil)
+        #expect(t.model.players.filter { $0.squad == .u21 }.map(\.id) == before)
+        #expect(t.model.lastRefresh?.notFetched == [RefreshText.notTheGrid(.u21, sameAs: .firstTeam, opponent: nil)])
+    }
+
+    @Test func aSentenceForSeveralPartsIsShownOnce() async throws {
+        let (t, fmrte, _) = try model()
+        fmrte.windowGoesAfterCopies = 2
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let report = try #require(t.model.lastRefresh)
+        // The U18s, the league table and the opponent each failed with the window's sentence.
+        #expect(report.notFetched == [RefreshText.windowNotReadable])
+        #expect(report.fetched.count == 2)
+    }
+
     @Test func noClubTabIsOneLine() async throws {
         var tabs = try sampleTabs()
         tabs.removeFirst()
@@ -167,6 +188,10 @@ import LineupEngine
 
     @Test func openFixtureSkipped() async throws {
         let (t, fmrte, ids) = try model()
+        // The league's tab named, so the league search, which reads every tab, does not run.
+        var settings = t.model.settings
+        settings.fmrteLeagueTab = "Sky Bet League One"
+        t.model.update(settings)
         let before = try fixture(ids[0], in: t)
         await t.model.refreshFromFMRTE(editing: { ids[0] })
         #expect(try fixture(ids[0], in: t) == before)
@@ -182,7 +207,8 @@ import LineupEngine
     }
 
     private func opponentRequest(_ id: FixtureID, on day: Day) -> RefreshRequest {
-        RefreshRequest(club: club, leagueTab: nil, opponent: .fetch(fixture: id, club: opponent, date: day))
+        RefreshRequest(club: club, leagueTab: nil, opponent: .fetch(fixture: id, club: opponent, date: day),
+                       leagueTeams: { _ in nil })
     }
 
     @Test func fixtureConfirmedDuringRunIsLeftAlone() throws {
@@ -312,6 +338,36 @@ import LineupEngine
         #expect(t.model.lastRefresh?.notes == [])
     }
 
+    @Test func leagueSearchSavesTheLeagueNotACupGroup() async throws {
+        var tabs = try sampleTabs()
+        var cup = tabs[1]
+        cup.name = "Emirates FA Cup"
+        let names = try Captures.leagueTable.split(whereSeparator: \.isNewline).map { $0.components(separatedBy: "\t")[1] }
+        let chosen = Array(names.prefix(3)) + names.filter { $0 == "\"\(club)\"" }
+        let results = [[3, 2, 1, 0, 5, 1, 7], [3, 1, 1, 1, 3, 3, 4], [3, 1, 0, 2, 2, 4, 3], [3, 0, 2, 1, 2, 4, 2]]
+        cup.standings = chosen.indices.map { index in
+            (["\"\(index + 1)\"", chosen[index]] + results[index].map { "\"\($0)\"" }).joined(separator: "\t")
+        }.joined(separator: "\n") + "\n"
+        tabs.insert(cup, at: 1)
+        let (t, _, _) = try model(tabs: tabs)
+        await t.model.refreshFromFMRTE(editing: { nil })
+        #expect(t.model.settings.fmrteLeagueTab == "Sky Bet League One")
+        #expect(t.model.league.table?.teams.count == 24)
+        #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One")])
+    }
+
+    @Test func aFoundTabWhoseTableIsRefusedIsNotKept() throws {
+        let (t, _, _) = try model()
+        let copies = RefreshCopies(texts: [.leagueTable: "not a table"], foundLeagueTab: "Sky Bet League One")
+        let request = RefreshRequest(club: club, leagueTab: nil, opponent: .skip(reason: RefreshText.noFixture),
+                                     leagueTeams: { _ in nil })
+        let report = t.model.applyRefresh(copies, request: request, config: try sampleConfig(), editing: nil)
+        #expect(t.model.settings.fmrteLeagueTab == nil)
+        #expect(t.model.league.table == nil)
+        #expect(report.notes.isEmpty)
+        #expect(report.notFetched.first?.hasPrefix("League table: ") == true)
+    }
+
     @Test func clipboardLeftAloneIsNoted() async throws {
         let (t, fmrte, _) = try model()
         fmrte.ownerCopiesDuringRun = true
@@ -340,6 +396,11 @@ import LineupEngine
         let untouched = draft
         t.model.pasteOpponentSquad(into: &draft)
         #expect(draft == untouched)
+        t.input.clipboard = try Captures.scoutingSearch
+        t.input.config = .data(try Captures.scoutingSearchGrids)
+        t.model.pasteCandidates()
+        #expect(t.model.scoutingPaste == nil)
+        #expect(t.model.scoutingPasteProblem == nil)
         // A second press does nothing either.
         await t.model.refreshFromFMRTE(editing: { nil })
         #expect(fmrte.tabSelections.isEmpty)

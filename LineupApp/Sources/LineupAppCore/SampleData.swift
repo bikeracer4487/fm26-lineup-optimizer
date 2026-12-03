@@ -184,9 +184,9 @@ public enum SampleData {
         guard let club = model.ownClub else {
             throw SampleDataError(description: "The sample's club is not known, so no refresh can be run.")
         }
-        let request = model.refreshRequest(club: club, next: model.nextFixtureToCome, editing: nil)
-        let fetch = RefreshFetcher.fetch(request, from: fmrte) { _ in }
         let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)
+        let request = model.refreshRequest(club: club, next: model.nextFixtureToCome, editing: nil, config: config)
+        let fetch = RefreshFetcher.fetch(request, from: fmrte) { _ in }
         model.finishRefresh(model.refreshReport(of: fetch, request: request, config: config, editing: nil))
         return model
     }

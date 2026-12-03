@@ -29,6 +29,9 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
         var clipboardKept = false
         var clipboardRestored = false
         var copyNeverArrives: Set<String> = []
+        var copyRepeatsPrevious: Set<String> = []
+        /// The text the last copy returned.
+        var lastCopy: String?
         var ownerCopiesDuringRun = false
         var closeTab: (named: String, afterCopies: Int)?
         var windowGoesAfterCopies: Int?
@@ -52,6 +55,12 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
     var copyNeverArrives: Set<String> {
         get { state.withLock { $0.copyNeverArrives } }
         set { state.withLock { $0.copyNeverArrives = newValue } }
+    }
+    /// Squad titles, or "standings", whose copy returns the previous copy's text again, as FMRTE's grid would if it still
+    /// showed the rows before.
+    var copyRepeatsPrevious: Set<String> {
+        get { state.withLock { $0.copyRepeatsPrevious } }
+        set { state.withLock { $0.copyRepeatsPrevious = newValue } }
     }
     /// Makes `restoreClipboard` return false.
     var ownerCopiesDuringRun: Bool {
@@ -175,7 +184,9 @@ final class ScriptedFMRTE: FMRTEWindow, Sendable {
                 state.closeTab = nil
             }
             guard let key, !state.copyNeverArrives.contains(key) else { return nil }
-            return text
+            let copied = state.copyRepeatsPrevious.contains(key) ? state.lastCopy ?? text : text
+            state.lastCopy = copied
+            return copied
         }
     }
 
