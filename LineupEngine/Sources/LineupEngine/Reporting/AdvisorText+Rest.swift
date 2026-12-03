@@ -121,6 +121,10 @@ extension AdvisorText {
                 + "days. They are not a reason for a holiday. (this tool's reading of the wording)",
             "The game calls a player jaded above \(parameters.jadedThreshold.value). No test in any version shows a "
                 + "cost below that; above 0, condition comes back more slowly. (FM27 tests)",
+            // What was measured (FM27 Match Lab, Study 39), so the figure is the engine's own floor and not the owner's.
+            "In a match, a player is injured more often when he kicks off tired, and steeply so below "
+                + "\(Display.percent(EngineParameters.fm27.conditionFloor.value)) condition; jadedness barely moves the risk. "
+                + "(FM27 measured)",
             "A holiday costs about \(percent)% of sharpness a day and the matches missed. A full rest day after each "
                 + "match, and lighter training below full condition, cost less. (FM27 tests; the holiday's effect is "
                 + "carried over from FM24)",

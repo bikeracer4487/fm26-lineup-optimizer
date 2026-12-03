@@ -299,6 +299,8 @@ extension RestTrend {
                 + "days. They are not a reason for a holiday. (this tool's reading of the wording)",
             "The game calls a player jaded above 400. No test in any version shows a cost below that; above 0, condition "
                 + "comes back more slowly. (FM27 tests)",
+            "In a match, a player is injured more often when he kicks off tired, and steeply so below 70% condition; "
+                + "jadedness barely moves the risk. (FM27 measured)",
             "A holiday costs about 0.5% of sharpness a day and the matches missed. A full rest day after each match, and "
                 + "lighter training below full condition, cost less. (FM27 tests; the holiday's effect is carried over "
                 + "from FM24)",
@@ -311,7 +313,11 @@ extension RestTrend {
         q.sharpnessDecayPerDay = Parameter(0.01, .derived, source: "test")
         let messages = AdvisorText.gameMessages(parameters: q)
         #expect(messages[1].hasPrefix("The game calls a player jaded above 450."))
-        #expect(messages[2].hasPrefix("A holiday costs about 1% of sharpness a day"))
+        #expect(messages[3].hasPrefix("A holiday costs about 1% of sharpness a day"))
+        // The injury line states what was measured, so the owner's own floor does not move its figure.
+        q.conditionFloor = Parameter(0.85, .derived, source: "the owner's setting in the app")
+        #expect(AdvisorText.gameMessages(parameters: q)[2].contains("steeply so below 70% condition"))
+        #expect(AdvisorText.gameMessages(parameters: q).count == 4)
     }
 
     // MARK: Squads

@@ -623,9 +623,14 @@ import Testing
         #expect(slot.firstChoice == nil && slot.results == nil)
     }
 
+    /// Left attacking midfield in the sample tactic is M (L) out of possession, which no test had a player at. (Left
+    /// back was the untested slot until 3 December 2026, when the lab's rows gave the full backs a figure.)
     @Test func anUntestedSlotIsNotMeasured() throws {
-        let slot = try #require(today(candidate(.D_L, level: 16), players: try PlannerFixture.squad()).first { $0.slot == .D_L })
+        let slot = try #require(today(candidate(.AM_L, level: 16), players: try PlannerFixture.squad()).first { $0.slot == .AM_L })
         #expect(slot.results?.figure == .notMeasured)
+        let back = try #require(today(candidate(.D_L, level: 16), players: try PlannerFixture.squad()).first { $0.slot == .D_L })
+        guard case .points(let points)? = back.results?.figure else { Issue.record("left back is not measured"); return }
+        #expect(points > 0)
     }
 
     @Test func theFigureDoesNotChangeHisLevelOrTheOrder() throws {

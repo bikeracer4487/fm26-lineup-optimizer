@@ -359,6 +359,12 @@ import Testing
         #expect(p.holidayMargin.value == 200)
         #expect(p.holidayJadednessRecoveryPerDay.value == 50)
         #expect(p.restLimitRules.source.contains("_get_adjusted_fatigue_threshold"))
+        // What Study 39 found is added after the old source, which is not reworded.
+        #expect(p.restLimitRules.source.contains("_get_adjusted_fatigue_threshold; no FM27 evidence beyond the 400 line"))
+        #expect(p.restLimitRules.source.contains("Study 39") && p.restLimitRules.source.contains("the owner's word of 3 December 2026"))
+        #expect(p.restLimitRules.evidence == .carriedOverFM26)
+        #expect(p.jadedThreshold.value == 400)
+        #expect(p.jadedThreshold.source.contains("Study 39") && p.jadedThreshold.source.contains("not on injury"))
         #expect(p.restLimitRules.value.lowest == 200 && p.restLimitRules.value.highest == 550)
         #expect(p.restConditionEstimateDays.value == 14)
         #expect(p.restConditionEstimateDays.source == "this design's choice: an estimate is given up to two weeks ahead")

@@ -883,7 +883,10 @@ public struct EngineParameters: Sendable {
             jadedThreshold: Parameter(
                 400, .fm27Observation,
                 source: "\(fitnessSource); FM Lens labels players \"Jaded\" above 400; FM27 Match Lab, Study 32, found no cost in a match up to 400; "
-                    + "Study 34 found that the drop in sharpness at kick-off starts at about 383 (the kickOffSharpness rule)"),
+                    + "Study 34 found that the drop in sharpness at kick-off starts at about 383 (the kickOffSharpness rule); "
+                    + "Study 39 found injury risk in a match x1.03 at 400 to 599 and x1.12 at 800 to 1,000, so the line rests on "
+                    + "the cost in the match and on recovery, not on injury; kept as a hard rule at the owner's word of "
+                    + "3 December 2026 (docs/Research/fm27-injuries-in-a-match.md)"),
             matchConditionCost: Parameter(
                 0.237, .fm27Measured,
                 source: "FM27 Match Lab, Study 36: the average outfield starter loses 29.7 points of condition over a whole match in the "
@@ -1047,7 +1050,10 @@ public struct EngineParameters: Sendable {
                     injuryPronenessFrom: 15, injuryPronenessHighChange: -100, injuryPronenessUpTo: 8, injuryPronenessLowChange: 50,
                     lowest: 200, highest: 550),
                 .carriedOverFM26,
-                source: "\(readySelectorSource) _get_adjusted_fatigue_threshold; no FM27 evidence beyond the 400 line"),
+                source: "\(readySelectorSource) _get_adjusted_fatigue_threshold; no FM27 evidence beyond the 400 line. "
+                    + "FM27 Match Lab, Study 39, found no basis in a match for its Injury Proneness and age steps (jadedness moves "
+                    + "injury risk by x1.12 at most, and older players were hurt less); kept at the owner's word of 3 December "
+                    + "2026, since training and recovery are out of the lab's reach (docs/Research/fm27-injuries-in-a-match.md)"),
             restWatchShare: Parameter(
                 0.8, .carriedOverFM26, source: "ui/api/api_rest_advisor.py (branch customizable-tactics): a warning at 80% of the limit"),
             holidayMargin: Parameter(
@@ -1388,16 +1394,29 @@ public struct EngineParameters: Sendable {
                     + "estimate, with no test in any version behind them"),
             resultsWorthRules: Parameter(
                 ResultsWorthRules(pointsPerLevel: [
-            .striker: [.acceleration: 0.48, .pace: 0.60, .jumpingReach: 0.49, .stamina: 0.25, .anticipation: 0.24, .concentration: 0.18, .balance: 0.17, .finishing: 0.22, .pressure: 0.10],
+            // FM27 Match Lab, Study 40, at the app's positions.
+            .striker: [.pace: 0.28, .jumpingReach: 0.24, .acceleration: 0.20, .stamina: 0.14, .anticipation: 0.11, .balance: 0.10, .concentration: 0.10, .finishing: 0.22],
+            .attackingMidLeft: [.pace: 0.27, .stamina: 0.20, .acceleration: 0.20, .dribbling: 0.11, .jumpingReach: 0.08, .finishing: 0.22],
+            .attackingMidRight: [.pace: 0.27, .stamina: 0.20, .acceleration: 0.20, .dribbling: 0.11, .jumpingReach: 0.08, .finishing: 0.22],
+            .defenderLeft: [.pace: 0.24, .acceleration: 0.17, .stamina: 0.16, .jumpingReach: 0.15, .balance: 0.10, .anticipation: 0.08, .dribbling: 0.07, .composure: 0.06],
+            .defenderRight: [.pace: 0.24, .acceleration: 0.17, .stamina: 0.16, .jumpingReach: 0.15, .balance: 0.10, .anticipation: 0.08, .dribbling: 0.07, .composure: 0.06],
+            .defenderCentral: [.jumpingReach: 0.24, .acceleration: 0.20, .pace: 0.13, .balance: 0.09],
+            .defensiveMidfielder: [.pace: 0.22, .acceleration: 0.19, .stamina: 0.14, .anticipation: 0.10],
+            .midfielderCentral: [.pace: 0.22, .acceleration: 0.19, .stamina: 0.14, .anticipation: 0.10],
+            // Purity's, where the lab had no player or too few.
             .attackingMidCentral: [.acceleration: 0.21, .pace: 0.29, .stamina: 0.13, .anticipation: 0.12, .strength: 0.18, .dribbling: 0.09, .balance: 0.08, .finishing: 0.08],
             .wingBackLeft: [.acceleration: 0.24, .pace: 0.29, .jumpingReach: 0.09, .stamina: 0.19, .anticipation: 0.12, .strength: 0.11],
             .wingBackRight: [.acceleration: 0.24, .pace: 0.29, .jumpingReach: 0.09, .stamina: 0.19, .anticipation: 0.12, .strength: 0.11],
-            .defenderCentral: [.acceleration: 0.24, .pace: 0.15, .jumpingReach: 0.25, .stamina: 0.10, .anticipation: 0.09, .determination: 0.04],
-            .defensiveMidfielder: [.acceleration: 0.17],
             .goalkeeper: [.agility: 0.50, .reflexes: 0.45, .aerialReach: 0.19, .concentration: 0.13]
                 ]),
                 .fm27Measured,
-                source: "Purity's real-points table for the effects confirmed in his goals table "
+                source: "FM27 Match Lab, Study 40 (39,960 replays of the owner's two saves, one tactic each), fitted at the app's "
+                    + "positions with the rating's phase weights (tools/lab_scoring/worth40.py): the striker, the centre back, "
+                    + "D (L), D (R), AM (L), AM (R), and one row for DM and M (C); a cell from 3 standard errors above 0, "
+                    + "Finishing in real points, the rest in expected points a 38-match season; "
+                    + "docs/Research/fm27-attribute-values-in-the-saved-tactic.md. For the central attacking midfielder, the "
+                    + "wing backs and the goalkeeper, where the lab had too few players or none: "
+                    + "Purity's real-points table for the effects confirmed in his goals table "
                     + "(docs/Research/fm27-attribute-value-by-position.md, section 2) and his goalkeeper campaign "
                     + "(docs/Research/fm27-goalkeeper-attributes.md): one club, one tactic, so a guide to the size of an "
                     + "effect and not a promise"),
