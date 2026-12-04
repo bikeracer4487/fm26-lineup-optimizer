@@ -2,8 +2,9 @@ import Foundation
 import LineupEngine
 
 extension AppModel {
-    /// True while a Refresh from FMRTE is going: the Refresh button and the paste buttons do nothing until it ends.
-    public var isRefreshing: Bool { refreshProgress != nil }
+    /// True while a Refresh from FMRTE or a fetch of the next opponents is going: the Refresh button, the fetch buttons
+    /// and the paste buttons do nothing until it ends.
+    public var isRefreshing: Bool { refreshProgress != nil || opponentsProgress != nil }
 
     /// Clears what the last refresh said.
     public func dismissRefresh() {
@@ -112,6 +113,7 @@ extension AppModel {
         lastRefresh = report
         lastImport = nil
         refreshProgress = nil
+        opponentsProgress = nil
     }
 
     /// Applies a run's copies, in order: the three squads, the league table, one replan when either changed, then the
@@ -196,9 +198,11 @@ extension AppModel {
     }
 
     /// Reads the opponent's copied squad onto the fixture and saves it, as a paste into its editor and "Save changes"
-    /// would; the fetched line, or why the fixture was left alone.
-    private func readRefreshedOpponent(_ text: String, onto id: FixtureID, club: String, config: Data,
-                                       editing: FixtureID?) -> Result<String, ReadFailure> {
+    /// would; the fetched line, or why the fixture was left alone. A fetch of the next opponents keeps a hand-set
+    /// importance and saves without replanning, to replan once when every fixture is read.
+    func readRefreshedOpponent(_ text: String, onto id: FixtureID, club: String, config: Data, editing: FixtureID?,
+                               keepingHandSetImportance: Bool = false,
+                               replanning: Bool = true) -> Result<String, ReadFailure> {
         guard let fixture = fixtures.first(where: { $0.id == id }) else {
             return .failure(ReadFailure(reason: RefreshText.opponentGone(club)))
         }
@@ -213,11 +217,11 @@ extension AppModel {
             return .failure(ReadFailure(reason: RefreshText.opponentChanged(club)))
         }
         var draft = fixtureDraft(for: fixture)
-        readOpponentSquad(text: text, config: config, into: &draft)
+        readOpponentSquad(text: text, config: config, into: &draft, keepingHandSetImportance: keepingHandSetImportance)
         if let problem = draft.pasteProblem {
             return .failure(ReadFailure(reason: RefreshText.notReadable(.opponent, reason: problem, opponent: club)))
         }
-        guard save(draft) != nil else {
+        guard save(draft, replanning: replanning) != nil else {
             // The fixture is still saved (looked up above), so the draft's own problem is why.
             let reason = draft.problem ?? RefreshText.opponentGone(club)
             return .failure(ReadFailure(reason: RefreshText.notReadable(.opponent, reason: reason, opponent: club)))

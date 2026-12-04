@@ -87,6 +87,8 @@ public struct AppEnvironment: Sendable {
     /// The part a Refresh from FMRTE is fetching; nil when no run is going. Set before the run's first wait, so the
     /// buttons it disables are disabled at once.
     public internal(set) var refreshProgress: RefreshProgress? = nil
+    /// The club a fetch of the next opponents is copying, and its place; nil when none is going.
+    public internal(set) var opponentsProgress: RefreshProgress? = nil
     /// What the last refresh brought in and what it did not; nil until one has run, and after a paste or "Dismiss".
     public internal(set) var lastRefresh: RefreshReport? = nil
     /// What Refresh is asking before it runs: set when the button is pressed on a date that already has an import of a

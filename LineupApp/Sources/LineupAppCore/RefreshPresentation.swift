@@ -121,8 +121,20 @@ extension AppModel {
     /// The fixture whose opponent a refresh fetches: the earliest saved on or after today in the game with no confirmed
     /// lineup, the one Match Selection opens on. Worked out from the saved fixtures, so it does not wait on the plan.
     var nextFixtureToCome: StoredFixture? {
+        fixturesToCome(1).first
+    }
+
+    /// The first `count` saved fixtures on or after today in the game with no confirmed lineup, in date order: those
+    /// whose opponents "Fetch next 5 opponents" and "Fetch next 10 opponents" fetch.
+    func fixturesToCome(_ count: Int) -> [StoredFixture] {
         let confirmed = Set(history.map(\.lineup.fixture))
+        let today = settings.currentDate
         // `fixtures` is in date order, then by id.
-        return fixtures.first { $0.date >= settings.currentDate && !confirmed.contains($0.id) }
+        return Array(fixtures.filter { $0.date >= today && !confirmed.contains($0.id) }.prefix(count))
+    }
+
+    /// The line beside the fetch buttons: the club being fetched while a fetch goes, otherwise what the buttons fetch.
+    public var opponentsLine: String {
+        opponentsProgress?.line ?? RefreshText.opponentsFetchesLine
     }
 }

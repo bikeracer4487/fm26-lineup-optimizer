@@ -293,7 +293,7 @@ extension AppModel {
     /// Saves the draft as a new fixture, or over the fixture it was made from, keeping that fixture's choices of
     /// players. The opponent is saved without spaces around it. Nil, with nothing saved, when the draft has a
     /// problem, judged against the fixtures saved now, or its fixture has been deleted.
-    @discardableResult public func save(_ draft: FixtureDraft) -> FixtureID? {
+    @discardableResult public func save(_ draft: FixtureDraft, replanning: Bool = true) -> FixtureID? {
         var checked = draft
         checked.otherMatches = matches(besides: draft.id)
         guard checked.problem == nil else { return nil }
@@ -306,7 +306,7 @@ extension AppModel {
                                           opponentReading: draft.opponentReading, venue: draft.venue))
             fixtures.sort(by: Self.dateOrder)
             save(.fixtures)
-            replan()
+            if replanning { replan() }
             return id
         }
         guard var fixture = fixtures.first(where: { $0.id == id }) else { return nil }
@@ -318,7 +318,7 @@ extension AppModel {
         fixture.opponentStrength = draft.opponentStrength
         fixture.venue = draft.venue
         fixture.opponentReading = draft.opponentReading
-        update(fixture)
+        update(fixture, replanning: replanning)
         return id
     }
 

@@ -15,7 +15,7 @@ extension AppModel {
     /// Replaces the saved fixture with the same id, keeping the list in date order; a fixture no longer saved is
     /// left out. A lineup confirmed for the fixture moves to its new date, so the history's dates stay those of
     /// its fixtures; its starters, names and tactic name stay as confirmed, being what was played.
-    public func update(_ fixture: StoredFixture) {
+    public func update(_ fixture: StoredFixture, replanning: Bool = true) {
         guard let index = fixtures.firstIndex(where: { $0.id == fixture.id }) else { return }
         let moved = fixtures[index].date != fixture.date
         fixtures[index] = fixture
@@ -25,7 +25,7 @@ extension AppModel {
             history[record].lineup.date = fixture.date
             save(.history)
         }
-        replan()
+        if replanning { replan() }
     }
 
     /// How soon after one suggestion has been taken from the table another is ignored. Taking one replans before the

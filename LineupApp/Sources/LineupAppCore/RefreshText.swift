@@ -212,6 +212,25 @@ public enum RefreshText {
 
     /// The report's heading after a run that was stopped or fetched nothing.
     public static let notRefreshedHeading = "Not refreshed"
+
+    // MARK: Fetching the next opponents
+
+    /// "Fetch next 5 opponents".
+    public static func fetchNextOpponentsTitle(_ count: Int) -> String {
+        "Fetch next \(count) opponents"
+    }
+
+    /// What the fetch buttons do, beside them.
+    public static let opponentsFetchesLine = "Fetches the squads of the coming opponents from their tabs open in FMRTE. "
+        + "Open each club's tab in FMRTE first."
+
+    /// The note's heading after a fetch of opponents that read at least one.
+    public static func opponentsFetchedHeading(_ day: Day) -> String {
+        "Opponents fetched from FMRTE, dated \(DayText.short(day))"
+    }
+
+    /// The note's heading after a fetch of opponents that read none.
+    public static let opponentsNotFetchedHeading = "Not fetched"
     /// Above the lines of the parts that did not come in.
     public static let notFetchedHeading = "Not fetched"
 

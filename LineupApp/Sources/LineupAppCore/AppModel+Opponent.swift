@@ -20,18 +20,25 @@ extension AppModel {
         readOpponentSquad(text: text, config: config, into: &draft)
     }
 
-    /// Reads the opponent's squad from the rows and layouts in hand; the outcome is on the draft.
-    func readOpponentSquad(text: String, config: Data, into draft: inout FixtureDraft) {
+    /// Reads the opponent's squad from the rows and layouts in hand; the outcome is on the draft. With
+    /// `keepingHandSetImportance` (a fetch of the next opponents), the importance takes the new suggestion only when it
+    /// was the suggestion before the reading: one the owner chose stays.
+    func readOpponentSquad(text: String, config: Data, into draft: inout FixtureDraft,
+                           keepingHandSetImportance: Bool = false) {
         do {
             // The importer needs a squad to read for; the opponent's rows are only the first team's shape.
             let result = try Importer.importPlayers(clipboard: text, fmrteConfig: config, squad: .firstTeam)
+            let suggestedBefore = keepingHandSetImportance ? suggestion(for: draft)?.importance : nil
             let reading = try OpponentAdvisor.read(
                 theirs: result.players, named: draft.opponent, own: squad.book.allPlayers, ownClub: ownClub,
                 on: settings.currentDate, parameters: planParameters)
             draft.opponentStrength = reading.strength
             draft.opponentReading = reading
             draft.pasteProblem = nil
-            if let suggestion = suggestion(for: draft) { draft.importance = suggestion.importance }
+            if let suggestion = suggestion(for: draft),
+               !keepingHandSetImportance || draft.importance == suggestedBefore {
+                draft.importance = suggestion.importance
+            }
         } catch {
             draft.pasteProblem = ErrorDescriptions.describe(error)
         }
