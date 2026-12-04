@@ -9,7 +9,7 @@ import LineupEngine
 
     private func rows(_ snapshots: [SquadSnapshot], lineups: [ConfirmedLineup] = [], files: StudyFiles = StudyFiles(),
                       schedules: Bool = false) throws -> [IntervalRow] {
-        try intervals(snapshots: snapshots, lineups: lineups, files: files, intensity: .high, parameters: .fm27, requireSchedules: schedules,
+        try intervals(snapshots: snapshots, lineups: lineups, files: files, training: .standard, parameters: .fm27, requireSchedules: schedules,
                       requireMatches: false)
     }
 
@@ -147,16 +147,16 @@ import LineupEngine
         let (snapshots, _) = weekend()
         let lineup = ConfirmedLineup(fixture: FixtureID("mansfield"), date: sat, starters: [.ST_C: a])
         #expect(throws: StudyError("matches.json has no first-team match on Sat 26 Jan, where the app has a confirmed lineup.")) {
-            try intervals(snapshots: snapshots, lineups: [lineup], files: StudyFiles(), intensity: .high, parameters: .fm27,
+            try intervals(snapshots: snapshots, lineups: [lineup], files: StudyFiles(), training: .standard, parameters: .fm27,
                           requireSchedules: false)
         }
         // A squad that looks to have played stops it too.
         let five = (11...15).map { Made.player($0, squad: .u21) }, tired = (11...15).map { Made.player($0, squad: .u21, condition: 0.75) }
         let youth = [Made.snapshot(.u21, day: sat, five), Made.snapshot(.u21, day: sun, minutesLater: 10, tired)]
         #expect(throws: StudyError.self) {
-            try intervals(snapshots: youth, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27, requireSchedules: false)
+            try intervals(snapshots: youth, lineups: [], files: StudyFiles(), training: .standard, parameters: .fm27, requireSchedules: false)
         }
-        #expect(try intervals(snapshots: youth, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27,
+        #expect(try intervals(snapshots: youth, lineups: [], files: StudyFiles(), training: .standard, parameters: .fm27,
                               requireSchedules: false, requireMatches: false).count == 5)
     }
 
@@ -166,7 +166,7 @@ import LineupEngine
         let lineups = [ConfirmedLineup(fixture: FixtureID("mansfield"), date: sat, starters: [.ST_C: a]),
                        ConfirmedLineup(fixture: FixtureID("long ago"), date: Made.day(19), starters: [.ST_C: a]),
                        ConfirmedLineup(fixture: FixtureID("to come"), date: Made.day(2, month: 2), starters: [.ST_C: a])]
-        let rows = try intervals(snapshots: snapshots, lineups: lineups, files: files, intensity: .high, parameters: .fm27, requireSchedules: false)
+        let rows = try intervals(snapshots: snapshots, lineups: lineups, files: files, training: .standard, parameters: .fm27, requireSchedules: false)
         #expect(rows.count == 6)
     }
 
@@ -177,7 +177,7 @@ import LineupEngine
              Made.player(3, condition: condition)]
         }
         let snapshots = [Made.snapshot(day: sat, squad(0.9)), Made.snapshot(day: sun, minutesLater: 10, squad(0.95))]
-        let rows = try intervals(snapshots: snapshots, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27,
+        let rows = try intervals(snapshots: snapshots, lineups: [], files: StudyFiles(), training: .standard, parameters: .fm27,
                                  requireSchedules: false, requireMatches: false, ownClub: "Made Up FC")
         #expect(rows.map(\.loanedOut) == [true, false, false])
         // With the club not known, any loan is taken as a loan out, as the engine takes it.

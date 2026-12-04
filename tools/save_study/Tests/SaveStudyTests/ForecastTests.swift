@@ -9,7 +9,7 @@ import LineupEngine
     private let fixture = FixtureID("mansfield")
 
     private func rows(_ snapshots: [SquadSnapshot], lineups: [ConfirmedLineup] = [], matches: [Match] = []) throws -> [IntervalRow] {
-        try intervals(snapshots: snapshots, lineups: lineups, files: StudyFiles(matches: matches), intensity: .high,
+        try intervals(snapshots: snapshots, lineups: lineups, files: StudyFiles(matches: matches), training: .standard,
                       parameters: parameters, requireSchedules: false, requireMatches: false)
     }
 
@@ -24,7 +24,7 @@ import LineupEngine
     }
 
     private func days(_ count: Int, _ fitness: ProjectedFitness, _ player: Player) throws -> ProjectedFitness {
-        try FitnessProjection.afterDays(count, fitness, player: player, intensity: .high, parameters: parameters)
+        try FitnessProjection.afterDays(count, fitness, player: player, training: .standard, parameters: parameters)
     }
 
     private func same(_ row: Forecast?, _ expected: ProjectedFitness, sourceLocation: SourceLocation = #_sourceLocation) {

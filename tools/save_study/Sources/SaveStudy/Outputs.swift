@@ -1,11 +1,12 @@
 import Foundation
 import LineupEngine
 
-/// The training intensity the app's plan is set to, from its `settings.json`: what its forecast uses.
-public func loadIntensity(from appDirectory: URL) throws -> TrainingIntensity {
+/// The training table the app's plan is set to, from its `settings.json`: what its forecast uses. A file from before
+/// the table, with one `trainingIntensity`, reads as the owner's table, as the app reads it.
+public func loadTraining(from appDirectory: URL) throws -> TrainingTable {
     struct File: Decodable {
         struct Value: Decodable {
-            struct Plan: Decodable { var trainingIntensity: TrainingIntensity }
+            struct Plan: Decodable { var training: TrainingTable?; var trainingIntensity: String? }
             var plan: Plan
         }
         var value: Value
@@ -13,11 +14,15 @@ public func loadIntensity(from appDirectory: URL) throws -> TrainingIntensity {
     guard let data = try? Data(contentsOf: appDirectory.appendingPathComponent("settings.json")) else {
         throw StudyError("settings.json is missing from \(appDirectory.path).")
     }
+    let plan: File.Value.Plan
     do {
-        return try JSONDecoder().decode(File.self, from: data).value.plan.trainingIntensity
+        plan = try JSONDecoder().decode(File.self, from: data).value.plan
     } catch {
         throw StudyError("settings.json could not be read: \(plain(error))")
     }
+    if let training = plan.training { return training }
+    if plan.trainingIntensity != nil { return .standard }
+    throw StudyError("settings.json holds no training table.")
 }
 
 /// The owner's club as the app's `settings.json` names it, which tells a player loaned in from one out on loan; nil

@@ -45,7 +45,7 @@ struct PlayedMatch {
 /// Without it he starts as the app's plan has him after an import: a match the import already holds is not counted
 /// again, so the plan starts with no match played.
 func forecast(from start: Reading, to end: Reading, matches: [PlayedMatch], knowingEarlierMatches: Bool,
-              intensity: TrainingIntensity, parameters: EngineParameters) throws -> Forecast {
+              training: TrainingTable, parameters: EngineParameters) throws -> Forecast {
     var state = ProjectedFitness(start.player)
     if knowingEarlierMatches {
         state.daysSinceMatch = matches.filter { $0.isBefore(start.day, start.order) }.map(\.day).max().map { $0.days(to: start.day) }
@@ -58,7 +58,7 @@ func forecast(from start: Reading, to end: Reading, matches: [PlayedMatch], know
             state = try FitnessProjection.afterMatch(state, player: start.player, position: position, parameters: parameters)
         }
         if day < end.day {
-            state = try FitnessProjection.afterDays(1, state, player: start.player, intensity: intensity, parameters: parameters)
+            state = try FitnessProjection.afterDays(1, state, player: start.player, training: training, parameters: parameters)
         }
         day = day.adding(days: 1)
     }

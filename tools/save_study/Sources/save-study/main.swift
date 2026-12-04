@@ -70,7 +70,7 @@ do {
         let snapshots = try loadSnapshots(from: app.appendingPathComponent("snapshots"))
         let files = try StudyFiles.load(from: URL(fileURLWithPath: rest[1]))
         let rows = try intervals(snapshots: snapshots, lineups: try loadLineups(from: app), files: files,
-                                 intensity: try loadIntensity(from: app), parameters: .fm27, requireSchedules: !withoutSchedules,
+                                 training: try loadTraining(from: app), parameters: .fm27, requireSchedules: !withoutSchedules,
                                  requireMatches: !withoutMatches, ownClub: try loadClub(from: app))
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         try Data(csv(rows).utf8).write(to: out.appendingPathComponent("intervals.csv"))

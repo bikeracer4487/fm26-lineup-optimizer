@@ -73,7 +73,7 @@ public struct IntervalRow: Equatable, Sendable {
 /// his squad, unless `requireSchedules` is false, when the sessions of such a day are left out. A match the files do
 /// not hold (a confirmed lineup with no first-team entry, or a squad that looks to have played with none) stops it too,
 /// unless `requireMatches` is false: its rows would be read as days with no match.
-public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, intensity: TrainingIntensity,
+public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, training: TrainingTable,
                       parameters: EngineParameters, requireSchedules: Bool = true, requireMatches: Bool = true,
                       ownClub: String? = nil) throws -> [IntervalRow] {
     let roster = Roster(snapshots)
@@ -168,7 +168,7 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
             }
             let band = lines.band(at: start.player.condition)
             let known: Forecast? = between.contains { $0.position == nil } ? nil
-                : try forecast(from: start, to: end, matches: played, knowingEarlierMatches: true, intensity: intensity, parameters: parameters)
+                : try forecast(from: start, to: end, matches: played, knowingEarlierMatches: true, training: training, parameters: parameters)
             rows.append(IntervalRow(
                 player: id, name: start.player.name, squad: start.squad, age: start.player.age,
                 naturalFitness: try attribute(.naturalFitness), stamina: try attribute(.stamina),
@@ -183,7 +183,7 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
                 event: (events[id] ?? []).sorted { $0.from < $1.from }.first { $0.from <= end.day && $0.to >= start.day }?.kind,
                 band: band, intensityGiven: lines.intensity(at: start.player.condition), sessionCounts: counts,
                 sessions: named.joined(separator: "|"),
-                plan: try forecast(from: start, to: end, matches: starts[id] ?? [], knowingEarlierMatches: false, intensity: intensity,
+                plan: try forecast(from: start, to: end, matches: starts[id] ?? [], knowingEarlierMatches: false, training: training,
                                    parameters: parameters),
                 known: known))
         }
