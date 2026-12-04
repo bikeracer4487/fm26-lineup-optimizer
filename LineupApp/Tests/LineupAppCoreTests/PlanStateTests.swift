@@ -233,9 +233,13 @@ import Testing
         #expect(model.fixtures[0].rejected == [player])
         #expect(t.reopened().fixtures[0].rejected == [player])
         #expect(lineup(plan(model, ids[0]))?.picks.contains { $0.player == player } == false)
-        // He starts the second match all the same. (Until 3 December 2026 this looked for him at the slot he held; rested
-        // from the first match he now starts the second at another, since players' ratings across slots are closer.)
-        #expect(lineup(plan(model, ids[1]))?.picks.contains { $0.player == player } == true)
+        // The second match is not one he is rejected for. (He started it until 3 December 2026. Since a match's sharpness
+        // gain was taken from the owner's save, rested from the first match he is left out of the second for the
+        // sharpness the others gained in it, not for the rejection.)
+        let second = lineup(plan(model, ids[1]))
+        let reason = second?.omissions.first { $0.player == player }?.reason
+        #expect(second?.picks.contains { $0.player == player } == true || reason?.contains("sharpness") == true)
+        #expect(reason?.contains("rejected") != true)
         #expect(model.fixtures[1].rejected.isEmpty)
     }
 
@@ -933,11 +937,11 @@ import Testing
 
         // Confirming moved the game's date up to the match's, so the import after it is dated that day.
         #expect(model.settings.currentDate == model.fixtures[0].date)
-        func rested(_ id: PlayerID, from day: Day) throws -> ProjectedFitness {
+        func rested(_ id: PlayerID, from day: Day, justPlayed: Bool = false) throws -> ProjectedFitness {
             let player = try #require(model.players.first { $0.id == id })
             return try FitnessProjection.afterDays(
-                day.days(to: model.fixtures[1].date), ProjectedFitness(player), player: player,
-                intensity: model.settings.plan.trainingIntensity, parameters: model.planParameters)
+                day.days(to: model.fixtures[1].date), ProjectedFitness(player, justPlayed: justPlayed), player: player,
+                training: model.settings.plan.training, parameters: model.planParameters)
         }
         #expect(try #require(fitness(plan(model, ids[1]))[senior.player]).condition
             < rested(senior.player, from: TestModel.today).condition)
@@ -954,7 +958,9 @@ import Testing
 
         try t.importU21()
         #expect(model.history.first?.awaitingImport == [])
-        #expect(fitness(plan(model, ids[1]))[youngster.player] == restedYoungster)
+        // Both squads now hold the match: its starters start the plan as having just played, the night after it first.
+        #expect(fitness(plan(model, ids[1]))[youngster.player]
+            == (try rested(youngster.player, from: model.fixtures[0].date, justPlayed: true)))
         #expect(model.fitnessNote == nil)
     }
 

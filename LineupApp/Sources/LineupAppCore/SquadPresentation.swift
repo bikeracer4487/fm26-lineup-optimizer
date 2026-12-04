@@ -31,6 +31,8 @@ public enum PlayerStatus: Equatable, Sendable {
     case injured
     case banned
     case outOfContract
+    /// Rest puts him at the holiday level (the Squad screen's holiday note names him).
+    case needsHoliday
 
     public var text: String {
         switch self {
@@ -40,6 +42,7 @@ public enum PlayerStatus: Equatable, Sendable {
         case .injured: "injured"
         case .banned: "banned"
         case .outOfContract: "out of contract"
+        case .needsHoliday: AdvisorText.needsHolidayStatus.prefix(1).lowercased() + AdvisorText.needsHolidayStatus.dropFirst()
         }
     }
 
@@ -47,12 +50,13 @@ public enum PlayerStatus: Equatable, Sendable {
     var keepsHimOut: Bool {
         switch self {
         case .outOnLoan, .injured, .banned: true
-        case .onLoan, .outOfContract: false
+        case .onLoan, .outOfContract, .needsHoliday: false
         }
     }
 
-    /// The player's statuses: where he is on loan first, then injured, banned and out of contract.
-    public static func of(_ player: Player, loan: LoanStatus) -> [PlayerStatus] {
+    /// The player's statuses: where he is on loan first, then injured, banned and out of contract, and last whether he
+    /// needs a holiday.
+    public static func of(_ player: Player, loan: LoanStatus, needsHoliday: Bool = false) -> [PlayerStatus] {
         var statuses: [PlayerStatus] = []
         switch loan {
         case .own: break
@@ -65,6 +69,7 @@ public enum PlayerStatus: Equatable, Sendable {
         case .outOfContract: statuses.append(.outOfContract)
         case .fullTime, .youth, .other: break
         }
+        if needsHoliday { statuses.append(.needsHoliday) }
         return statuses
     }
 
@@ -107,7 +112,7 @@ public struct SquadRow: Identifiable, Equatable, Sendable {
     /// His statuses as stamps.
     public let stamps: [StatusStamp]
 
-    init(_ player: Player, loan: LoanStatus) {
+    init(_ player: Player, loan: LoanStatus, needsHoliday: Bool = false) {
         id = player.id
         name = player.name
         squad = player.squad
@@ -123,7 +128,7 @@ public struct SquadRow: Identifiable, Equatable, Sendable {
         sharpnessText = Self.percent(player.sharpness)
         jadedness = player.jadedness
         jadednessText = BoardText.signed(player.jadedness)
-        statuses = PlayerStatus.of(player, loan: loan)
+        statuses = PlayerStatus.of(player, loan: loan, needsHoliday: needsHoliday)
         statusText = PlayerStatus.text(statuses)
         isOut = PlayerStatus.isOut(statuses)
         line = PitchLine.main(familiarity: player.familiarity)
@@ -238,10 +243,12 @@ extension AppModel {
     /// accents and spacing at its ends; in `players` order.
     public func squadRows(in squad: Squad?, matching search: String) -> [SquadRow] {
         let wanted = PlayerID.normalise(search)
+        let holiday = needsHoliday
         return players
             .filter { squad == nil || $0.squad == squad }
             .filter { wanted.isEmpty || PlayerID.normalise($0.name).contains(wanted) }
-            .map { SquadRow($0, loan: self.squad.book.loanStatus(of: $0, override: settings.clubOverride)) }
+            .map { SquadRow($0, loan: self.squad.book.loanStatus(of: $0, override: settings.clubOverride),
+                            needsHoliday: holiday.contains($0.id)) }
     }
 
     /// "Imported 13 Nov, 18 players", or "Not imported yet".

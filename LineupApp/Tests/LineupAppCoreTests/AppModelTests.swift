@@ -62,7 +62,7 @@ import LineupEngine
         settings.clubName = "Oxford City"
         settings.conditionFloor = 0.8
         settings.fmrteConfigPath = "/tmp/config.json"
-        settings.plan.trainingIntensity = .high
+        settings.plan.training[.good] = .half
         settings.plan.stability = 0.4
         settings.plan.savingPlayers = 1.5
         settings.plan.horizon = 3

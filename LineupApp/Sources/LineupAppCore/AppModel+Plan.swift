@@ -297,7 +297,7 @@ extension AppModel {
             fixtures: withinReach.compactMap(fixtureForPlanner),   // every one has a tactic: checked above
             players: players, ownClub: ownClub, asOf: asOf, confirmed: history.map(\.lineup),
             played: countedSinceImport(players).map(\.lineup), retraining: retrainingForPlan, marks: marks,
-            advisedToLeave: advisedToLeaveForPlan, rates: fitnessTrends.pairs, settings: settings.plan,
+            advisedToLeave: advisedToLeaveForPlan, rates: fitnessTrends.pairs, justPlayed: justPlayed, settings: settings.plan,
             growth: growthContext)
         let plan: Plan
         do {

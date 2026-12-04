@@ -136,4 +136,14 @@ extension AppModel {
         save(.squad)
         replan()
     }
+
+    /// Changes the players of `squad` as `change` says, as an import of them would, then plans again.
+    @MainActor func changePlayers(of target: Squad, _ change: (inout [Player]) -> Void) {
+        guard var players = squad.book.current[target] else { return }
+        change(&players)
+        _ = squad.book.apply(ImportResult(grid: "test", players: players, warnings: [], money: squad.book.money ?? .weeklyPounds),
+                             to: target)
+        save(.squad)
+        replan()
+    }
 }

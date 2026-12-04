@@ -5,9 +5,8 @@ import Testing
 @testable import LineupAppCore
 
 @Suite struct FixtureWordsTests {
-    @Test func eachImportanceAndIntensityHasItsName() {
+    @Test func eachImportanceHasItsName() {
         #expect(Importance.allCases.map(\.displayName) == ["High", "Medium", "Low", "Sharpness"])
-        #expect(TrainingIntensity.allCases.map(\.displayName) == ["Half or less", "Normal", "Double"])
     }
 
     @Test func eachStateHasItsWords() {

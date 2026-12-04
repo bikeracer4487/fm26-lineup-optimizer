@@ -17,7 +17,7 @@ public struct SettingsScreen: View {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Theme.Spacing.xl,
                      verticalSpacing: Theme.Spacing.l) {
                     heading("Planning")
-                    trainingIntensity
+                    trainingTable
                     stability
                     savingPlayers
                     development
@@ -56,11 +56,26 @@ public struct SettingsScreen: View {
         }
     }
 
-    private var trainingIntensity: some View {
-        SettingRow("Training intensity", AdvisorText.trainingIntensityHelp) {
-            BoardTabs(choices: TrainingIntensity.allCases.map { ($0, $0.displayName) },
-                      selection: setting(\.plan.trainingIntensity))
-                .accessibilityLabel("Training intensity")
+    /// The game's Team Intensity panel: each condition band and a menu of its four choices.
+    private var trainingTable: some View {
+        SettingRow("Training by condition", AdvisorText.trainingTableHelp) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Theme.Spacing.m, verticalSpacing: Theme.Spacing.s) {
+                ForEach(ConditionBand.allCases, id: \.self) { band in
+                    GridRow {
+                        Text(AdvisorText.conditionBandName(band))
+                            .font(Theme.Typeface.text(Theme.TypeSize.body))
+                        Picker(AdvisorText.conditionBandName(band), selection: Binding(
+                            get: { model.settings.plan.training[band] },
+                            set: { model.setTraining($0, for: band) })) {
+                            ForEach(TrainingChoice.allCases, id: \.self) { choice in
+                                Text(AdvisorText.trainingChoiceName(choice)).tag(choice)
+                            }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                }
+            }
         }
     }
 

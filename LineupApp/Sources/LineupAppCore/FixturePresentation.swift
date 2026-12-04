@@ -6,11 +6,6 @@ extension Importance {
     public var displayName: String { AdvisorText.name(self) }
 }
 
-extension TrainingIntensity {
-    /// The game's own word for the intensity, as the engine's sentence under the setting uses it.
-    public var displayName: String { AdvisorText.trainingIntensityName(self) }
-}
-
 /// Where a fixture stands on the game's current date.
 public enum FixtureState: Equatable, Sendable {
     /// On or after today, with no lineup confirmed.

@@ -35,7 +35,7 @@ import LineupEngine
             primary: try #require(model.primaryTactic).tactic, tactics: tactics ?? model.tactics.map(\.tactic),
             players: model.squad.book.allPlayers, ownClub: model.ownClub,
             history: StartHistory(model.history.map(\.lineup)), asOf: try #require(model.squad.importedOn.values.max()),
-            intensity: model.settings.plan.trainingIntensity, accepted: model.retrainingForPlan,
+            training: model.settings.plan.training, accepted: model.retrainingForPlan,
             rejected: model.training.rejected, trends: model.fitnessTrends)
         return try Advisors.report(request, money: model.squad.book.moneyStyle, catalog: model.catalog,
                                    profile: model.profile, parameters: model.planParameters)
@@ -246,7 +246,7 @@ import LineupEngine
         workedOut("an accepted retraining", changed: true)
 
         settings = model.settings
-        settings.plan.trainingIntensity = settings.plan.trainingIntensity == .high ? .low : .high
+        settings.plan.training[.excellent] = settings.plan.training[.excellent] == .double ? .half : .double
         model.update(settings)
         workedOut("a change of training intensity", changed: nil)
 
@@ -268,26 +268,30 @@ import LineupEngine
         #expect(model.timesAdvised == count + 1)
     }
 
-    @Test func aChangeOfTrainingIntensityChangesRestsDayEstimates() throws {
+    @Test func aChangeOfTrainingChangesRestsJadednessDaysAndNotItsConditionDays() throws {
         let model = try sample()
-        // Players short of condition: nobody on the captured squads is below the floor of 70% as captured. At 41 to 47%
-        // they are several days short of it, so the intensity of training shows in the count.
+        // A first-team player jaded over his limit, and the U21s short of condition (41 to 47%).
         model.tireTheU21(by: 0.35)
-        func days(_ intensity: TrainingIntensity) throws -> [PlayerID: Int?] {
+        let jaded = try #require(model.squad.book.current[.firstTeam]?.first { !$0.isInjured && $0.loanedTo == nil }).id
+        model.changePlayers(of: .firstTeam) { players in
+            if let index = players.firstIndex(where: { $0.id == jaded }) { players[index].jadedness = 450 }
+        }
+        func days(_ training: TrainingTable) throws -> [PlayerID: Int?] {
             var settings = model.settings
-            settings.plan.trainingIntensity = intensity
+            settings.plan.training = training
             model.update(settings)
             let rest = try #require(report(model)?.rest)
             return Dictionary(uniqueKeysWithValues: rest.map { ($0.player, $0.days) })
         }
-        let low = try days(.low)
-        let high = try days(.high)
-        #expect(Set(low.keys) == Set(high.keys))
-        let changed = low.keys.filter { low[$0]! != high[$0]! }
-        #expect(!changed.isEmpty, "a player short of condition clears it sooner with lighter training")
-        for player in changed {
-            if let l = low[player]!, let h = high[player]! { #expect(l < h) }
-        }
+        let none = try days(TrainingTable(Dictionary(uniqueKeysWithValues: ConditionBand.allCases.map { ($0, .none) })))
+        let double = try days(TrainingTable(Dictionary(uniqueKeysWithValues: ConditionBand.allCases.map { ($0, .double) })))
+        #expect(Set(none.keys) == Set(double.keys))
+        // The jaded player clears sooner with no training.
+        let rested = try #require(none[jaded] ?? nil), trained = try #require(double[jaded] ?? nil)
+        #expect(rested < trained)
+        // Those short only of condition take as long either way.
+        let u21 = Set(model.squad.book.current[.u21]?.map(\.id) ?? [])
+        for player in none.keys where u21.contains(player) { #expect(none[player]! == double[player]!) }
     }
 
     @Test func unlockingAConfirmedFixtureWorksTheAdviceOutAgain() throws {
@@ -397,7 +401,7 @@ import LineupEngine
         _ = model.elevens(for: other)
         #expect(model.timesElevensWorkedOut == count, "a change that does not replan keeps them")
         settings = model.settings
-        settings.plan.trainingIntensity = settings.plan.trainingIntensity == .high ? .low : .high
+        settings.plan.training[.excellent] = settings.plan.training[.excellent] == .double ? .half : .double
         model.update(settings)
         _ = model.elevens(for: other)
         #expect(model.timesElevensWorkedOut == count + 1)

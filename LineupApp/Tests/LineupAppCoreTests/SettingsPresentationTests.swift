@@ -62,11 +62,11 @@ import LineupEngine
         #expect(draft.shown == nil)
     }
 
-    @Test func theIntensityChoicesAreTheEngines() {
-        #expect(TrainingIntensity.allCases.map(\.displayName) == ["Half or less", "Normal", "Double"])
-        #expect(TrainingIntensity.allCases.map(\.displayName) == TrainingIntensity.allCases.map(AdvisorText.trainingIntensityName))
-        // What is saved does not change, so no saved setting moves.
-        #expect(TrainingIntensity.allCases.map(\.rawValue) == ["low", "medium", "high"])
+    @Test func theTrainingChoicesAreTheGamesAndAreSavedByTheirNames() {
+        #expect(TrainingChoice.allCases.map(AdvisorText.trainingChoiceName)
+            == ["No pitch or gym work", "Half Intensity", "Normal Intensity", "Double Intensity"])
+        #expect(TrainingChoice.allCases.map(\.rawValue) == ["none", "half", "normal", "double"])
+        #expect(ConditionBand.allCases.map(\.rawValue) == ["veryPoor", "poor", "fair", "good", "excellent"])
     }
 
     @Test func theButtonNamesTheEnginesSeventyPercent() {

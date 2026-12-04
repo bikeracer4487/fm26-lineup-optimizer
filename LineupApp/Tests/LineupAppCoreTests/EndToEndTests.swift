@@ -113,7 +113,7 @@ import LineupEngine
             let start = try #require(model.planStartDay)
             return try FitnessProjection.afterDays(
                 start.days(to: model.fixtures[1].date), ProjectedFitness(player), player: player,
-                intensity: model.settings.plan.trainingIntensity, parameters: model.planParameters)
+                training: model.settings.plan.training, parameters: model.planParameters)
         }
         let squadOf = Dictionary(uniqueKeysWithValues: model.players.map { ($0.id, $0.squad) })
         let starter = try #require(first.picks.first { squadOf[$0.player] == .firstTeam && $0.player != striker.player })
@@ -168,7 +168,7 @@ import LineupEngine
         let request = AdvisorsRequest(
             primary: primary.tactic, tactics: model.tactics.map(\.tactic), players: model.squad.book.allPlayers,
             ownClub: model.ownClub, history: StartHistory(model.history.map(\.lineup)), asOf: try #require(model.planStartDay),
-            intensity: model.settings.plan.trainingIntensity, accepted: model.training.accepted,
+            training: model.settings.plan.training, accepted: model.training.accepted,
             rejected: model.training.rejected, trends: model.fitnessTrends)
         return try Advisors.report(request, money: model.squad.book.moneyStyle, catalog: model.catalog,
                                    profile: model.profile, parameters: model.planParameters)

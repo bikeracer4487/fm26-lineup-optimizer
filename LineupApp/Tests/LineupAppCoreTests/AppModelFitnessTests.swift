@@ -259,7 +259,7 @@ import LineupEngine
             primary: try #require(model.primaryTactic).tactic, tactics: model.tactics.map(\.tactic),
             players: model.squad.book.allPlayers, ownClub: model.ownClub,
             history: StartHistory(model.history.map(\.lineup)), asOf: try #require(model.planStartDay),
-            intensity: model.settings.plan.trainingIntensity, accepted: model.retrainingForPlan,
+            training: model.settings.plan.training, accepted: model.retrainingForPlan,
             rejected: model.training.rejected)
         let unmeasured = try Advisors.report(request, money: model.squad.book.moneyStyle, catalog: model.catalog,
                                              profile: model.profile, parameters: model.planParameters)

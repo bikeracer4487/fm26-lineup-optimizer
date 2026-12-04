@@ -161,6 +161,8 @@ public struct AppEnvironment: Sendable {
     /// The mentoring advice by squad, with the game's date it was worked out for; cleared by every replan and every
     /// change to the mentoring state (see `mentoringAdvice(for:)`).
     @ObservationIgnored var mentoringCache: [Squad: (asOf: Day, advice: MentoringAdvice)] = [:]
+    /// The holiday-level Rest advice and the `adviceGeneration` it was worked out for (see `holidayAdvice`).
+    @ObservationIgnored var holidayCache: (generation: Int, advice: [RestAdvice]?)?
     /// The players of the last paste on the Scouting screen, held in memory only: never saved, so gone when the app
     /// quits. Changed only through `hold(_:)`, which `pasteCandidates()`, `clearCandidates()` and the sample data call.
     public internal(set) var scoutingPaste: ScoutingPaste?
