@@ -13,17 +13,31 @@ struct RefreshPanel: View {
             Button(RefreshText.buttonTitle) {
                 // The editor's fixture is read when asked, at the press and again when the copies are applied, never
                 // kept from the press: the owner may open a fixture during the run.
-                Task { await model.refreshFromFMRTE(editing: { navigation.fixtureEditing?.draft.id }) }
+                Task { await model.pressRefresh(editing: { navigation.fixtureEditing?.draft.id }) }
             }
             .buttonStyle(.primary)
             .fixedSize()
             .disabled(model.isRefreshing)
+            // On a date that already has a refresh the model asks first; each answer goes back to it.
+            .alert(model.refreshDateQuestion?.question ?? "", isPresented: Binding(
+                get: { model.refreshDateQuestion != nil },
+                set: { asking in if !asking { answer(.cancel) } })) {
+                Button(model.refreshDateQuestion?.moveOnTitle ?? "") { answer(.moveOn) }
+                Button(model.refreshDateQuestion?.sameDayTitle ?? "") { answer(.sameDay) }
+                Button(RefreshText.cancelRefresh, role: .cancel) { answer(.cancel) }
+            }
             Text(model.refreshLine)
                 .font(Theme.Typeface.text(Theme.TypeSize.caption))
                 .foregroundStyle(Theme.Colour.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: Theme.Layout.readingWidth, alignment: .leading)
         }
+    }
+}
+
+extension RefreshPanel {
+    private func answer(_ answer: RefreshDateAnswer) {
+        Task { await model.answerRefreshDate(answer, editing: { navigation.fixtureEditing?.draft.id }) }
     }
 }
 

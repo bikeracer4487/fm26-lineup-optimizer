@@ -10,6 +10,36 @@ extension AppModel {
         lastRefresh = nil
     }
 
+    /// The Refresh button. On a date no squad was imported with, it runs the refresh. On a date already used it fetches
+    /// nothing and asks (`refreshDateQuestion`): a refresh dated a day too early writes the next day's figures over that
+    /// day's reading, and the only right second refresh of a date is the one at full time. The owner forgot to move the
+    /// date three times in the first ten days of daily refreshing (3 December 2026).
+    public func pressRefresh(editing: @escaping @MainActor () -> FixtureID?) async {
+        guard !isRefreshing, refreshDateQuestion == nil else { return }
+        let today = settings.currentDate
+        guard squad.importedOn.values.contains(today) else { return await refreshFromFMRTE(editing: editing) }
+        refreshDateQuestion = RefreshDateQuestion(
+            question: RefreshText.dateUsedQuestion(today),
+            moveOnTitle: RefreshText.moveOnAndRefresh(to: today.adding(days: 1)),
+            sameDayTitle: RefreshText.refreshSameDay(today))
+    }
+
+    /// The owner's answer to `refreshDateQuestion`: move today on a day and refresh, refresh under the same date, or
+    /// leave it. Nothing happens when nothing was asked.
+    public func answerRefreshDate(_ answer: RefreshDateAnswer, editing: @escaping @MainActor () -> FixtureID?) async {
+        guard refreshDateQuestion != nil else { return }
+        refreshDateQuestion = nil
+        switch answer {
+        case .moveOn:
+            moveToday(by: 1)
+            await refreshFromFMRTE(editing: editing)
+        case .sameDay:
+            await refreshFromFMRTE(editing: editing)
+        case .cancel:
+            break
+        }
+    }
+
     /// Copies the three squads, the league table and the next fixture's opponent from FMRTE's open tabs, then applies
     /// the copies together through the paste's own code and reports each part (design, sections 6.1 to 6.6). Everything
     /// but the copying runs on the main actor; the copying runs off it, since FMRTE's window blocks. `editing` says which

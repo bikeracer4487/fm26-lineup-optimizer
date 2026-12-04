@@ -192,6 +192,14 @@ public enum RefreshText {
         return refreshOfDate > 1 ? "\(dated) (refresh \(refreshOfDate) of that date)" : dated
     }
 
+    // MARK: Asking before a date is used again
+
+    /// Asked when Refresh is pressed on a date that already has a refresh: the date was not moved on, or it is full time.
+    public static func dateUsedQuestion(_ day: Day) -> String { "\(DayText.short(day)) already has a refresh." }
+    public static func moveOnAndRefresh(to day: Day) -> String { "Move to \(DayText.short(day)) and refresh" }
+    public static func refreshSameDay(_ day: Day) -> String { "Refresh as \(DayText.short(day)) (full time)" }
+    public static let cancelRefresh = "Cancel"
+
     /// The note under a heading that says the date was used before.
     public static let repeatedDate = "An earlier refresh has this date. At full time of a match that is as it should be; "
         + "otherwise move the date on and refresh again."

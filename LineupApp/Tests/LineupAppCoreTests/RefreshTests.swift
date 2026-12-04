@@ -140,6 +140,86 @@ import LineupEngine
         #expect(report.notes.contains(RefreshText.repeatedDate))
     }
 
+    // MARK: Asking before a date is used again
+
+    /// A model whose three squads were refreshed today, so today already has a refresh.
+    private func refreshedToday() async throws -> TestModel {
+        let (t, _, _) = try model()
+        await t.model.refreshFromFMRTE(editing: { nil })
+        t.model.dismissRefresh()
+        return t
+    }
+
+    @Test func aNewDateRefreshesWithoutAsking() async throws {
+        let (t, _, _) = try model(pasteFirstTeam: false)
+        var settings = t.model.settings
+        settings.clubName = club
+        t.model.update(settings)
+        await t.model.pressRefresh(editing: { nil })
+        #expect(t.model.refreshDateQuestion == nil)
+        #expect(t.model.lastRefresh?.heading == "Refreshed from FMRTE, dated Fri 13 Nov")
+    }
+
+    @Test func aDateThatHasARefreshAsksFirstAndFetchesNothing() async throws {
+        let t = try await refreshedToday()
+        let planned = t.model.timesPlanned
+        await t.model.pressRefresh(editing: { nil })
+        #expect(t.model.refreshDateQuestion == RefreshDateQuestion(
+            question: "Fri 13 Nov already has a refresh.",
+            moveOnTitle: "Move to Sat 14 Nov and refresh",
+            sameDayTitle: "Refresh as Fri 13 Nov (full time)"))
+        #expect(t.model.lastRefresh == nil)
+        #expect(!t.model.isRefreshing)
+        #expect(t.model.timesPlanned == planned)
+        #expect(t.model.settings.currentDate == TestModel.today)
+    }
+
+    @Test func movingOnRefreshesUnderTheNextDay() async throws {
+        let t = try await refreshedToday()
+        await t.model.pressRefresh(editing: { nil })
+        await t.model.answerRefreshDate(.moveOn, editing: { nil })
+        let next = TestModel.today.adding(days: 1)
+        #expect(t.model.refreshDateQuestion == nil)
+        #expect(t.model.settings.currentDate == next)
+        for squad in Squad.allCases { #expect(t.model.squad.importedOn[squad] == next, "\(squad)") }
+        #expect(t.model.lastRefresh?.heading == "Refreshed from FMRTE, dated Sat 14 Nov")
+        #expect(t.model.lastRefresh?.notes.contains(RefreshText.repeatedDate) == false)
+    }
+
+    @Test func theSameDayRefreshesAsTheSecondOfItsDate() async throws {
+        let t = try await refreshedToday()
+        await t.model.pressRefresh(editing: { nil })
+        await t.model.answerRefreshDate(.sameDay, editing: { nil })
+        #expect(t.model.refreshDateQuestion == nil)
+        #expect(t.model.settings.currentDate == TestModel.today)
+        #expect(t.model.lastRefresh?.heading.hasSuffix("of that date)") == true)
+        #expect(t.model.lastRefresh?.notes.contains(RefreshText.repeatedDate) == true)
+    }
+
+    @Test func cancellingFetchesNothing() async throws {
+        let t = try await refreshedToday()
+        await t.model.pressRefresh(editing: { nil })
+        await t.model.answerRefreshDate(.cancel, editing: { nil })
+        #expect(t.model.refreshDateQuestion == nil)
+        #expect(t.model.lastRefresh == nil)
+        #expect(t.model.settings.currentDate == TestModel.today)
+    }
+
+    @Test func anAnswerWithNoQuestionDoesNothing() async throws {
+        let t = try await refreshedToday()
+        await t.model.answerRefreshDate(.moveOn, editing: { nil })
+        #expect(t.model.settings.currentDate == TestModel.today)
+        #expect(t.model.lastRefresh == nil)
+    }
+
+    @Test func aSquadPastedTodayIsADateUsedToo() async throws {
+        // Only the first team was pasted today: its date is used, so the refresh asks.
+        let (t, _, _) = try model()
+        await t.model.pressRefresh(editing: { nil })
+        #expect(t.model.refreshDateQuestion != nil)
+        #expect(t.model.lastRefresh == nil)
+    }
+
     @Test func progressLineIsTheSentence() {
         let progress = RefreshProgress(part: .u21, index: 2, count: 5, opponent: nil)
         #expect(progress.line == RefreshText.progressLine(.u21, index: 2, of: 5))

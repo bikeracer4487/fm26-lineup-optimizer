@@ -89,6 +89,9 @@ public struct AppEnvironment: Sendable {
     public internal(set) var refreshProgress: RefreshProgress? = nil
     /// What the last refresh brought in and what it did not; nil until one has run, and after a paste or "Dismiss".
     public internal(set) var lastRefresh: RefreshReport? = nil
+    /// What Refresh is asking before it runs: set when the button is pressed on a date that already has an import of a
+    /// squad, and cleared by the answer. Nil at every other time.
+    public internal(set) var refreshDateQuestion: RefreshDateQuestion? = nil
     /// Counts the refreshes started, so a run's progress is shown only while that run is going.
     @ObservationIgnored var refreshRun = 0
     /// The plan for the saved fixtures, worked out again by every action that changes what it depends on.

@@ -1,6 +1,22 @@
 import Foundation
 import LineupEngine
 
+/// What Refresh asks before it runs on a date that already has a refresh, in the words of its three buttons' first two.
+public struct RefreshDateQuestion: Equatable, Sendable {
+    public let question: String
+    public let moveOnTitle: String
+    public let sameDayTitle: String
+
+    public init(question: String, moveOnTitle: String, sameDayTitle: String) {
+        self.question = question; self.moveOnTitle = moveOnTitle; self.sameDayTitle = sameDayTitle
+    }
+}
+
+/// The owner's answer to it.
+public enum RefreshDateAnswer: Sendable {
+    case moveOn, sameDay, cancel
+}
+
 /// The part a run is fetching, `index` of `count` from 1: the part's place among the five. A run may skip parts (a
 /// skipped opponent, the U21s and U18s with no club tab), so the index can jump.
 public struct RefreshProgress: Equatable, Sendable {
