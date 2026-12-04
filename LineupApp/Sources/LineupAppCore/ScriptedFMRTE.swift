@@ -224,6 +224,22 @@ extension ScriptedFMRTE {
         ScriptedFMRTE(tabs: try sampleTabs(repositoryRoot: repositoryRoot), selected: 0)
     }
 
+    /// The sample's tabs with a tab for each sample fixture's opponent after the first, but the fourth's, so the window
+    /// on the sample data can fetch the next opponents and show one not fetched.
+    static func sampleTabsWithOpponents(repositoryRoot: URL) throws -> [Tab] {
+        struct SampleFixture: Decodable { let opponent: String }
+        let url = repositoryRoot
+            .appendingPathComponent("LineupEngine/Tests/LineupEngineTests/Fixtures/plans/sample-fixtures-with-competitions.json")
+        guard let data = FileManager.default.contents(atPath: url.path),
+              let opponents = (try? JSONDecoder().decode([SampleFixture].self, from: data))?.map(\.opponent) else {
+            throw SampleDataError(description: "The sample fixtures could not be read from \(url.path).")
+        }
+        // The first opponent's tabs are among the sample's already.
+        let others = opponents.enumerated().filter { $0.offset != 0 && $0.offset != 3 }.map(\.element)
+        return try sampleTabs(repositoryRoot: repositoryRoot)
+            + others.map { try opponentTab($0, repositoryRoot: repositoryRoot) }
+    }
+
     /// A club tab for `club` showing Information, with one squad: the first-team capture with the club's name in place
     /// of the sample's and each man's name suffixed with the club's, so each club copies a text of its own and no man is
     /// the owner's.

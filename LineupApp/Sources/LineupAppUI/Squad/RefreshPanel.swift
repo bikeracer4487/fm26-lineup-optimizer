@@ -3,12 +3,20 @@ import LineupAppCore
 import SwiftUI
 
 /// "Refresh from FMRTE" above the import cards, with what it fetches beside it; while a run goes the button is disabled
-/// and the line says which part is being fetched (design, section 6.6).
+/// and the line says which part is being fetched (design, section 6.6). Under it, "Fetch next 5 opponents" and "Fetch
+/// next 10 opponents", with their own line, which names the club being fetched while a fetch goes.
 struct RefreshPanel: View {
     let model: AppModel
     let navigation: Navigation
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            refreshRow
+            opponentsRow
+        }
+    }
+
+    private var refreshRow: some View {
         HStack(alignment: .center, spacing: Theme.Spacing.l) {
             Button(RefreshText.buttonTitle) {
                 // The editor's fixture is read when asked, at the press and again when the copies are applied, never
@@ -33,6 +41,30 @@ struct RefreshPanel: View {
                 .frame(maxWidth: Theme.Layout.readingWidth, alignment: .leading)
         }
     }
+
+    private var opponentsRow: some View {
+        HStack(alignment: .center, spacing: Theme.Spacing.l) {
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach(Self.opponentCounts, id: \.self) { count in
+                    Button(RefreshText.fetchNextOpponentsTitle(count)) {
+                        // As for Refresh, the editor's fixture is read when asked, never kept from the press.
+                        Task { await model.fetchNextOpponents(count, editing: { navigation.fixtureEditing?.draft.id }) }
+                    }
+                    .buttonStyle(.secondary)
+                    .fixedSize()
+                    .disabled(model.isRefreshing)
+                }
+            }
+            Text(model.opponentsLine)
+                .font(Theme.Typeface.text(Theme.TypeSize.caption))
+                .foregroundStyle(Theme.Colour.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Theme.Layout.readingWidth, alignment: .leading)
+        }
+    }
+
+    /// The fetch buttons' counts: the owner's request of 4 December 2026.
+    private static let opponentCounts = [5, 10]
 }
 
 extension RefreshPanel {

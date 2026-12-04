@@ -127,11 +127,13 @@ public enum SampleData {
     /// scripted clock, which moves a second at each reading. It holds the sample candidates, so the Scouting screen has
     /// players to show before anything is pasted. Its FMRTE is the sample's scripted one, with FMRTE's settings file the
     /// sample's one file for every grid, so Refresh from FMRTE can be tried in the window without the real FMRTE or the
-    /// real clipboard (design, section 6.7).
+    /// real clipboard (design, section 6.7); it has a tab for each sample opponent but the fourth's, for the fetch of the
+    /// next opponents.
     @MainActor public static func interactiveModel(repositoryRoot: URL) throws -> AppModel {
         let model = try build(repositoryRoot: repositoryRoot, usesRealClock: true,
                               config: .data(try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)),
-                              fmrte: try ScriptedFMRTE.sample(repositoryRoot: repositoryRoot)).model
+                              fmrte: ScriptedFMRTE(tabs: try ScriptedFMRTE.sampleTabsWithOpponents(repositoryRoot: repositoryRoot),
+                                                   selected: 0)).model
         model.hold(try sampleCandidates(repositoryRoot: repositoryRoot))
         return model
     }
@@ -176,6 +178,32 @@ public enum SampleData {
         // Every club's tab but the owner's is the opponent's.
         tabs.removeAll { $0.name != clubName && $0.standings == nil }
         return try modelAfterRefresh(from: ScriptedFMRTE(tabs: tabs, selected: 0), repositoryRoot: repositoryRoot)
+    }
+
+    /// The sample model while a fetch of the next five opponents copies the second of them.
+    @MainActor public static func modelDuringOpponentsFetch(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        let clubs = model.opponentsRequest(5, editing: nil).clubs
+        guard clubs.count > 1 else {
+            throw SampleDataError(description: "The sample has fewer than two opponents to come.")
+        }
+        model.opponentsProgress = RefreshProgress(part: .opponent, index: 2, count: clubs.count, opponent: clubs[1].club)
+        return model
+    }
+
+    /// The sample model after a fetch of the next five opponents on the sample's FMRTE with a tab for each but the
+    /// fourth's: four read, one not fetched. Fetched and applied as `fetchNextOpponents` does but with no await, so the
+    /// pictures can draw it.
+    @MainActor public static func modelAfterOpponentsFetch(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        let fmrte = ScriptedFMRTE(tabs: try ScriptedFMRTE.sampleTabsWithOpponents(repositoryRoot: repositoryRoot),
+                                  selected: 0)
+        let config = try ScriptedFMRTE.sampleConfig(repositoryRoot: repositoryRoot)
+        let request = model.opponentsRequest(5, editing: nil)
+        guard case .fetched(let copies) = RefreshFetcher.fetchOpponents(request.clubs, from: fmrte, progress: { _, _ in })
+        else { throw SampleDataError(description: "The sample's FMRTE stopped the fetch of opponents.") }
+        model.finishRefresh(model.applyOpponents(copies, request: request, config: config, editing: nil))
+        return model
     }
 
     /// The sample model after a Refresh from FMRTE stopped for want of the Accessibility permission.

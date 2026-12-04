@@ -337,6 +337,40 @@ import LineupEngine
         #expect(t.model.opponentsProgress == nil)
     }
 
+    // MARK: The sample
+
+    /// The window on the sample data fetches from the sample's scripted FMRTE, which has a tab for each sample opponent
+    /// but the fourth's.
+    @Test func theSampleWindowFetchesOpponentsFromTheScriptedFMRTE() async throws {
+        let model = try SampleData.interactiveModel(repositoryRoot: Captures.repositoryRoot)
+        await model.fetchNextOpponents(5, editing: { nil })
+        let report = try #require(model.lastRefresh)
+        #expect(report.fetched.count == 4)
+        #expect(report.notFetched.count == 1)
+        #expect(report.notFetched.first?.hasPrefix("No FMRTE tab for Opponent D is open") == true)
+    }
+
+    @Test func sampleAfterOpponentsFetchReadsFourAndMissesOne() throws {
+        let model = try SampleData.modelAfterOpponentsFetch(repositoryRoot: Captures.repositoryRoot)
+        let report = try #require(model.lastRefresh)
+        #expect(!model.isRefreshing)
+        #expect(report.heading == "Opponents fetched from FMRTE, dated Fri 13 Nov")
+        #expect(report.fetched == ["Opponent A: their squad read for Sat 14 Nov",
+                                   "Opponent B: their squad read for Tue 17 Nov",
+                                   "Opponent C: their squad read for Sat 21 Nov",
+                                   "Opponent E: their squad read for Sat 28 Nov"])
+        #expect(report.notFetched == [RefreshText.noOpponentTab("Opponent D", on: Day(iso: "2026-11-24")!)])
+        #expect(report.notFetchedHeading == "Not fetched")
+    }
+
+    @Test func sampleDuringOpponentsFetchShowsProgress() throws {
+        let model = try SampleData.modelDuringOpponentsFetch(repositoryRoot: Captures.repositoryRoot)
+        #expect(model.isRefreshing)
+        #expect(model.opponentsLine.hasPrefix("Fetching Opponent B's squad from FMRTE (2 of 5). "))
+        #expect(model.refreshLine == model.refreshFetchesLine)
+        #expect(model.lastRefresh == nil)
+    }
+
     @Test func theWords() {
         #expect(RefreshText.fetchNextOpponentsTitle(5) == "Fetch next 5 opponents")
         #expect(RefreshText.fetchNextOpponentsTitle(10) == "Fetch next 10 opponents")
