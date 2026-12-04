@@ -179,6 +179,39 @@ import LineupEngine
         #expect(after.importance != before)
     }
 
+    /// A fixture's suggestion depends on the next fixture's strength too (a bigger match following cuts it): every
+    /// suggestion is worked out once all the new strengths are in place, not in date order as each is read (the final
+    /// review's finding of 4 December 2026).
+    @Test func suggestionsAreWorkedOutWithEveryNewStrength() async throws {
+        let (t, _, ids) = try model(tactic: true)
+        // League matches two days apart, so a strong enough side in the second makes it the bigger match (from 80)
+        // and cuts the first's 80 to 48, Low.
+        for id in ids.prefix(2) {
+            var league = try fixture(id, in: t)
+            league.competition = .league
+            if id == ids[0] { league.date = TestModel.today.adding(days: 2) }
+            t.model.update(league)
+        }
+        await t.model.fetchNextOpponents(5, editing: { nil })
+        let readA = try #require(try fixture(ids[0], in: t).opponentStrength)
+        let fromReading = try #require(t.model.suggestions[ids[0]]?.importance)
+        // A strength for B, set by hand, that moves A's suggestion.
+        var other: OpponentStrength?
+        for strength in OpponentStrength.allCases {
+            _ = try prepare(ids[1], in: t, strength: strength)
+            if t.model.suggestions[ids[0]]?.importance != fromReading { other = strength; break }
+        }
+        let strengthB = try #require(other, "A read \(readA), from reading \(fromReading); \(String(describing: t.model.suggestions[ids[0]]))")
+        _ = try prepare(ids[1], in: t, strength: strengthB)
+        let before = try prepare(ids[0], in: t, strength: readA)
+        #expect(before != fromReading)
+        await t.model.fetchNextOpponents(5, editing: { nil })
+        let after = try fixture(ids[0], in: t)
+        #expect(after.importance == fromReading)
+        #expect(after.importance == t.model.suggestions[ids[0]]?.importance)
+        #expect(try fixture(ids[1], in: t).importance == t.model.suggestions[ids[1]]?.importance)
+    }
+
     @Test func handSetImportanceKept() async throws {
         let (t, _, ids) = try model(tactic: true)
         let suggested = try prepare(ids[1], in: t, strength: .muchStronger)

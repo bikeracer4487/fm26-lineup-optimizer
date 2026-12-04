@@ -84,15 +84,27 @@ extension AppModel {
     }
 
     /// Reads each copy onto its fixtures in date order, with the refresh's checks (a fixture gone, confirmed, given
-    /// another opponent or open in the editor is left alone), then replans once if any was written. A club not copied
-    /// is said once. Returns the report; the caller shows it.
+    /// another opponent or open in the editor is left alone), then moves the importances and replans once if any was
+    /// written. A club not copied is said once. Returns the report; the caller shows it.
+    ///
+    /// The importance rule (the owner's, 4 December 2026): a fixture read whose importance was its suggestion before
+    /// the fetch takes its suggestion after it; one he chose stays. A suggestion depends on the next match's strength
+    /// too (a bigger match following cuts it), so every "before" is worked out before anything is written and every
+    /// "after" once all the new strengths are in place (the final review's finding of 4 December 2026).
     func applyOpponents(_ copies: OpponentCopies, request: OpponentsRequest, config: Data,
                         editing: FixtureID?) -> RefreshReport {
         var fetched: [String] = []
         var notFetched: [String] = []
-        var written = false
+        var written: [FixtureID] = []
         func addNotFetched(_ sentence: String) {
             if !notFetched.contains(sentence) { notFetched.append(sentence) }
+        }
+        var suggestedBefore: [FixtureID: Importance] = [:]
+        for entry in request.entries where entry.skip == nil && copies.texts[entry.club] != nil {
+            if let fixture = fixtures.first(where: { $0.id == entry.fixture }),
+               let importance = suggestion(for: fixtureDraft(for: fixture))?.importance {
+                suggestedBefore[entry.fixture] = importance
+            }
         }
         for entry in request.entries {
             if let skip = entry.skip {
@@ -104,15 +116,23 @@ extension AppModel {
                 continue
             }
             switch readRefreshedOpponent(text, onto: entry.fixture, club: entry.club, config: config, editing: editing,
-                                         keepingHandSetImportance: true, replanning: false) {
+                                         keepingImportance: true, replanning: false) {
             case .success(let line):
                 fetched.append(line)
-                written = true
+                written.append(entry.fixture)
             case .failure(let failure):
                 addNotFetched(failure.reason)
             }
         }
-        if written { replan() }
+        // A suggestion does not read the other fixtures' importances, so the order of this pass does not matter.
+        for id in written {
+            guard var fixture = fixtures.first(where: { $0.id == id }), fixture.importance == suggestedBefore[id],
+                  let after = suggestion(for: fixtureDraft(for: fixture))?.importance, after != fixture.importance
+            else { continue }
+            fixture.importance = after
+            update(fixture, replanning: false)
+        }
+        if !written.isEmpty { replan() }
         return RefreshReport(
             heading: fetched.isEmpty ? RefreshText.opponentsNotFetchedHeading
                 : RefreshText.opponentsFetchedHeading(settings.currentDate),

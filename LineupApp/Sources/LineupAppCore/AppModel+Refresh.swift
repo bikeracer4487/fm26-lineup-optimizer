@@ -198,10 +198,10 @@ extension AppModel {
     }
 
     /// Reads the opponent's copied squad onto the fixture and saves it, as a paste into its editor and "Save changes"
-    /// would; the fetched line, or why the fixture was left alone. A fetch of the next opponents keeps a hand-set
-    /// importance and saves without replanning, to replan once when every fixture is read.
+    /// would; the fetched line, or why the fixture was left alone. A fetch of the next opponents keeps the importance,
+    /// to move it when every fixture is read, and saves without replanning, to replan once.
     func readRefreshedOpponent(_ text: String, onto id: FixtureID, club: String, config: Data, editing: FixtureID?,
-                               keepingHandSetImportance: Bool = false,
+                               keepingImportance: Bool = false,
                                replanning: Bool = true) -> Result<String, ReadFailure> {
         guard let fixture = fixtures.first(where: { $0.id == id }) else {
             return .failure(ReadFailure(reason: RefreshText.opponentGone(club)))
@@ -217,7 +217,7 @@ extension AppModel {
             return .failure(ReadFailure(reason: RefreshText.opponentChanged(club)))
         }
         var draft = fixtureDraft(for: fixture)
-        readOpponentSquad(text: text, config: config, into: &draft, keepingHandSetImportance: keepingHandSetImportance)
+        readOpponentSquad(text: text, config: config, into: &draft, keepingImportance: keepingImportance)
         if let problem = draft.pasteProblem {
             return .failure(ReadFailure(reason: RefreshText.notReadable(.opponent, reason: problem, opponent: club)))
         }
