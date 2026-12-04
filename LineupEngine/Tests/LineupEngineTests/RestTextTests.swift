@@ -326,4 +326,23 @@ extension RestTrend {
         #expect(Squad.allCases.map { AdvisorText.name($0) } == ["First team", "U21s", "U18s"])
         #expect(Squad.allCases.map { AdvisorText.possessive($0) } == ["the first team's", "the U21s'", "the U18s'"])
     }
+
+    // MARK: The Squad screen's holiday note (3 December 2026)
+
+    @Test func theHolidayNoteIsWordedForTheSquadScreen() {
+        #expect(AdvisorText.holidayNoteHeading == "Send on a week's holiday")
+        #expect(AdvisorText.needsHolidayStatus == "Needs a holiday")
+        #expect(AdvisorText.holidayLine(name: "Alfie Potter", jadedness: 640, limit: 400,
+                                        reason: "Rest from matches alone is too slow.")
+            == "Alfie Potter: jadedness 640, his limit 400. Rest from matches alone is too slow.")
+        #expect(AdvisorText.holidayLine(name: "Alfie Potter", jadedness: 640, limit: 400, reason: nil)
+            == "Alfie Potter: jadedness 640, his limit 400.")
+    }
+
+    @Test func theHolidayLineTakesRestsReasonWithAFullStop() {
+        // Rest's reasons have no full stop; the note's line ends each sentence with one.
+        #expect(AdvisorText.holidayLine(name: "A", jadedness: 700, limit: 450,
+                                        reason: "Jadedness 700 is more than 200 above his limit of 450: a holiday clears it fastest")
+            == "A: jadedness 700, his limit 450. Jadedness 700 is more than 200 above his limit of 450: a holiday clears it fastest.")
+    }
 }

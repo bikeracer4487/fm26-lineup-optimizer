@@ -159,4 +159,20 @@ extension AdvisorText {
         }
         return " (" + parts.joined(separator: "; ") + ")"
     }
+
+    // MARK: The Squad screen's holiday note
+
+    /// The heading of the note naming the players Rest puts at holiday.
+    public static let holidayNoteHeading = "Send on a week's holiday"
+
+    /// The status shown in such a player's row.
+    public static let needsHolidayStatus = "Needs a holiday"
+
+    /// One player's line on the note: his jadedness and his limit, then Rest's reason for him when there is one. Rest's
+    /// reasons have no full stop; each sentence here ends with one.
+    public static func holidayLine(name: String, jadedness: Int, limit: Int, reason: String?) -> String {
+        let line = "\(name): jadedness \(jadedness), his limit \(limit)."
+        guard let reason, !reason.isEmpty else { return line }
+        return line + " " + (reason.hasSuffix(".") ? reason : reason + ".")
+    }
 }
