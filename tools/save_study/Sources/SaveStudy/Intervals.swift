@@ -78,8 +78,11 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
                       ownClub: String? = nil) throws -> [IntervalRow] {
     let roster = Roster(snapshots)
     if let problem = nameProblems(in: files, roster: roster).first { throw StudyError(problem) }
-    if requireMatches, let problem = unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, ownClub: ownClub,
-                                                         inRange: { _ in true }).first {
+    // Only over the days the snapshots cover: the app's history holds every confirmed lineup of the save.
+    let read = snapshots.map(\.day)
+    if requireMatches, let first = read.min(), let last = read.max(),
+       let problem = unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, ownClub: ownClub,
+                                         inRange: { $0 >= first && $0 <= last }).first {
         throw StudyError(problem)
     }
     let lines = try bandLines(sheets: files.bands, snapshots: snapshots, roster: roster)

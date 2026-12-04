@@ -160,6 +160,16 @@ import LineupEngine
                               requireSchedules: false, requireMatches: false).count == 5)
     }
 
+    @Test func aLineupFromBeforeOrAfterTheSnapshotsDoesNotStopIt() throws {
+        // The app's history holds every confirmed lineup of the save; only those of the days read can be missing a match.
+        let (snapshots, files) = weekend()
+        let lineups = [ConfirmedLineup(fixture: FixtureID("mansfield"), date: sat, starters: [.ST_C: a]),
+                       ConfirmedLineup(fixture: FixtureID("long ago"), date: Made.day(19), starters: [.ST_C: a]),
+                       ConfirmedLineup(fixture: FixtureID("to come"), date: Made.day(2, month: 2), starters: [.ST_C: a])]
+        let rows = try intervals(snapshots: snapshots, lineups: lineups, files: files, intensity: .high, parameters: .fm27, requireSchedules: false)
+        #expect(rows.count == 6)
+    }
+
     @Test func aPlayerOutOnLoanIsMarked() throws {
         // A is away at another club, B is here on loan from one, C is the club's own.
         func squad(_ condition: Double) -> [Player] {
