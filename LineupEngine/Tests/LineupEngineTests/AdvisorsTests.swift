@@ -63,7 +63,7 @@ import Testing
                  accepted: [Retraining] = [], rejected: Set<RetrainingChoice> = [],
                  trends: FitnessTrends = .none, growth: GrowthContext = .unknown) -> AdvisorsRequest {
         AdvisorsRequest(primary: tactic, tactics: tactics ?? [tactic], players: players, ownClub: ownClub,
-                        history: StartHistory(history), asOf: asOf, intensity: .medium, accepted: accepted,
+                        history: StartHistory(history), asOf: asOf, training: .standard, accepted: accepted,
                         rejected: rejected, trends: trends, growth: growth)
     }
 
@@ -80,7 +80,7 @@ import Testing
         let depth = try Depth.report(tactic: r.primary, players: r.players, ownClub: r.ownClub, catalog: catalog,
                                      profile: profile, parameters: parameters)
         let rest = try Rest.advice(players: r.players, ownClub: r.ownClub, history: r.history, asOf: r.asOf,
-                                   intensity: r.intensity, trends: r.trends, parameters: parameters)
+                                   training: r.training, trends: r.trends, parameters: parameters)
         let removal = try Removal.report(tactic: r.primary, players: r.players, ownClub: r.ownClub, money: money,
                                          history: r.history, asOf: r.asOf, retraining: r.accepted,
                                          catalog: catalog, profile: profile, parameters: parameters)
@@ -238,7 +238,7 @@ import Testing
         // With the other shape as primary, its own elevens and depth are reported.
         let swapped = try Advisors.report(
             AdvisorsRequest(primary: other, tactics: [tactic], players: players, ownClub: ownClub, history: StartHistory([]),
-                            asOf: asOf, intensity: .medium, accepted: [], rejected: []),
+                            asOf: asOf, training: .standard, accepted: [], rejected: []),
             money: .weeklyPounds, catalog: catalog, profile: profile, parameters: .fm27OnTheOldLines)
         #expect(swapped.depth == otherDepth)
         #expect(swapped.elevens.first.map(\.slot).contains(.ST_L))

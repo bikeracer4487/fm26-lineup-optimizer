@@ -8,10 +8,25 @@ import Foundation
         #expect(stored == #"["toSell","toLoanOut"]"#)
     }
 
+    @Test func anOldSettingsFileReadsWithTheOwnersTable() throws {
+        let old = Data(#"{"trainingIntensity":"low","stability":0.3,"savingPlayers":2,"horizon":8,"development":1}"#.utf8)
+        let read = try JSONDecoder().decode(PlanSettings.self, from: old)
+        #expect(read.training == .standard)
+        let written = String(decoding: try JSONEncoder().encode(read), as: UTF8.self)
+        #expect(!written.contains("trainingIntensity"))
+        #expect(written.contains("\"training\""))
+    }
+
+    @Test func aSettingsFileWithATableKeepsIt() throws {
+        let table = TrainingTable([.veryPoor: .none, .poor: .half, .fair: .normal, .good: .normal, .excellent: .normal])
+        let data = try JSONEncoder().encode(PlanSettings(training: table))
+        #expect(try JSONDecoder().decode(PlanSettings.self, from: data).training == table)
+    }
+
     @Test func standardSettingsHaveNoProblems() {
         let s = PlanSettings.standard
         #expect(s.problems().isEmpty)
-        #expect(s.trainingIntensity == .medium)
+        #expect(s.training == .standard)
         #expect(s.stability == 0.5)
         #expect(s.savingPlayers == 1)
         #expect(s.horizon == 5)
@@ -49,16 +64,16 @@ import Foundation
     }
 
     @Test func settingsSavedBeforeDevelopmentReadAsOne() throws {
-        let old = Data(#"{"trainingIntensity":"high","stability":0.3,"savingPlayers":2,"horizon":8}"#.utf8)
+        let old = Data(#"{"training":{"veryPoor":"none","poor":"none","fair":"none","good":"normal","excellent":"double"},"stability":0.3,"savingPlayers":2,"horizon":8}"#.utf8)
         let read = try JSONDecoder().decode(PlanSettings.self, from: old)
-        #expect(read == PlanSettings(trainingIntensity: .high, stability: 0.3, savingPlayers: 2, horizon: 8, development: 1))
+        #expect(read == PlanSettings(training: .standard, stability: 0.3, savingPlayers: 2, horizon: 8, development: 1))
         // Encoding writes the key, and it reads back as written.
         let written = try JSONEncoder().encode(PlanSettings(development: 0.4))
         let object = try #require(try JSONSerialization.jsonObject(with: written) as? [String: Any])
         #expect(object["development"] as? Double == 0.4)
         #expect(try JSONDecoder().decode(PlanSettings.self, from: written).development == 0.4)
         // Only development may be missing: any of the four older keys missing is still an error.
-        for key in ["trainingIntensity", "stability", "savingPlayers", "horizon"] {
+        for key in ["training", "stability", "savingPlayers", "horizon"] {
             var fields = try #require(try JSONSerialization.jsonObject(with: old) as? [String: Any])
             fields[key] = nil
             let data = try JSONSerialization.data(withJSONObject: fields)
@@ -96,7 +111,8 @@ import Foundation
         let data2 = try JSONEncoder().encode(retraining)
         #expect(try JSONDecoder().decode(Retraining.self, from: data2) == retraining)
 
-        let settings = PlanSettings(trainingIntensity: .high, stability: 0.3, savingPlayers: 2, horizon: 8, development: 0.6)
+        let settings = PlanSettings(training: TrainingTable([.veryPoor: .none, .poor: .half, .fair: .half, .good: .normal, .excellent: .double]),
+                                    stability: 0.3, savingPlayers: 2, horizon: 8, development: 0.6)
         let data3 = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(PlanSettings.self, from: data3) == settings)
     }

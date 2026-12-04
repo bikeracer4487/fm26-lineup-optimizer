@@ -101,10 +101,9 @@ public struct Retraining: Equatable, Codable, Sendable {
     }
 }
 
-public enum TrainingIntensity: String, Codable, CaseIterable, Sendable { case low, medium, high }
-
 public struct PlanSettings: Equatable, Codable, Sendable {
-    public var trainingIntensity: TrainingIntensity
+    /// What each condition band trains at, as the game's Team Intensity table has it.
+    public var training: TrainingTable
     /// 0...1: how strongly the plan prefers repeating the previous lineup.
     public var stability: Double
     /// 0 turns saving players for later fixtures off.
@@ -115,26 +114,42 @@ public struct PlanSettings: Equatable, Codable, Sendable {
     public var development: Double
 
     public init(
-        trainingIntensity: TrainingIntensity = .medium, stability: Double = 0.5,
+        training: TrainingTable = .standard, stability: Double = 0.5,
         savingPlayers: Double = 1, horizon: Int = 5, development: Double = 1
     ) {
-        self.trainingIntensity = trainingIntensity; self.stability = stability
+        self.training = training; self.stability = stability
         self.savingPlayers = savingPlayers; self.horizon = horizon; self.development = development
     }
 
     private enum CodingKeys: String, CodingKey {
-        case trainingIntensity, stability, savingPlayers, horizon, development
+        case training, stability, savingPlayers, horizon, development
+        /// The one intensity settings held before the table (3 December 2026); read only to know the file is that old.
+        case trainingIntensity
     }
 
     /// Settings saved before Development existed have no `development` and read it as 1, so nobody's favour shrinks
-    /// unasked. Every other key is required, as before.
+    /// unasked. Settings saved before the training table have `trainingIntensity` in its place and read the owner's
+    /// table (`TrainingTable.standard`): the old figure has no meaning per band. Every other key is required.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        trainingIntensity = try container.decode(TrainingIntensity.self, forKey: .trainingIntensity)
+        if container.contains(.training) || !container.contains(.trainingIntensity) {
+            training = try container.decode(TrainingTable.self, forKey: .training)
+        } else {
+            training = .standard
+        }
         stability = try container.decode(Double.self, forKey: .stability)
         savingPlayers = try container.decode(Double.self, forKey: .savingPlayers)
         horizon = try container.decode(Int.self, forKey: .horizon)
         development = try container.decodeIfPresent(Double.self, forKey: .development) ?? 1
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(training, forKey: .training)
+        try container.encode(stability, forKey: .stability)
+        try container.encode(savingPlayers, forKey: .savingPlayers)
+        try container.encode(horizon, forKey: .horizon)
+        try container.encode(development, forKey: .development)
     }
 
     public static let standard = PlanSettings()

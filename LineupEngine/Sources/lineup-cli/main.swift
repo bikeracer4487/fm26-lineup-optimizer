@@ -12,12 +12,12 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        lineup-cli plan   --grids <fmrte config or grids snapshot> --tactic <tactic.json>
                          --fixtures <fixtures.json> --as-of <YYYY-MM-DD>
                          [--first-team <paste.tsv>] [--u21 <paste.tsv>] [--u18 <paste.tsv>] [--own-club <name>]
-                         [--history <confirmed.json>] [--intensity low|medium|high] [--stability <0...1>]
+                         [--history <confirmed.json>] [--training <5 choices>] [--stability <0...1>]
                          [--saving <0...10>] [--horizon <n>] [--development <0...1>] [--profile fm27|four-tactic|carried-over]
                          [--fitness-readings <readings.json>]
        lineup-cli advise --grids <fmrte config or grids snapshot> --tactic <tactic.json> --as-of <YYYY-MM-DD>
                          [--first-team <paste.tsv>] [--u21 <paste.tsv>] [--u18 <paste.tsv>] [--own-club <name>]
-                         [--history <confirmed.json>] [--fixtures <fixtures.json>] [--intensity low|medium|high]
+                         [--history <confirmed.json>] [--fixtures <fixtures.json>] [--training <5 choices>]
                          [--profile fm27|four-tactic|carried-over] [--standings <standings.json>]
                          [--fitness-readings <readings.json>]
                          [--league-situation title-race|in-contention|mid-table|nothing-to-play-for]
@@ -74,7 +74,9 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        required, [] for none; the two abilities are optional and read as not known when left out). With it, plan
        and advise measure each player's jadedness trend from the readings and --history's lineups, as of --as-of, and use
        it; advise prints the trend in its Rest part. Without it the fixed figures are used and no trend is printed.
-       Unless given, training intensity is medium, stability 0.5, saving players 1 (0 turns it off), horizon 5 and
+       --training gives what each condition band trains at, very poor to excellent, as none, half, normal or double with
+       commas between (none,none,none,normal,double is the owner's table and the standard).
+       Unless given, training is the owner's table, stability 0.5, saving players 1 (0 turns it off), horizon 5 and
        development 1 (how much of the favour to young players in lesser fixtures applies; 0 turns it off).
 """
 
@@ -125,9 +127,9 @@ func parse(_ arguments: [String]) throws -> Options {
     let shared = ["--grids", "--tactic", "--own-club", "--profile"]
     let allowed = switch command {
     case .select: shared + ["--importance"]
-    case .plan: shared + ["--fixtures", "--history", "--as-of", "--intensity", "--stability", "--saving", "--horizon", "--development", "--fitness-readings"]
-    case .advise: shared + ["--fixtures", "--history", "--as-of", "--intensity", "--standings", "--league-situation", "--league-table", "--league-format", "--fitness-readings"]
-    case .scout: shared + ["--fixtures", "--history", "--as-of", "--intensity", "--standings", "--league-situation", "--candidates"]
+    case .plan: shared + ["--fixtures", "--history", "--as-of", "--training", "--stability", "--saving", "--horizon", "--development", "--fitness-readings"]
+    case .advise: shared + ["--fixtures", "--history", "--as-of", "--training", "--standings", "--league-situation", "--league-table", "--league-format", "--fitness-readings"]
+    case .scout: shared + ["--fixtures", "--history", "--as-of", "--training", "--standings", "--league-situation", "--candidates"]
     }
     let name = command.rawValue
     while let flag = args.popFirst() {
@@ -174,11 +176,13 @@ func parse(_ arguments: [String]) throws -> Options {
         case "--as-of":
             guard let day = Day(iso: value) else { throw UsageError(reason: "--as-of needs a date in the form YYYY-MM-DD, not '\(value)'") }
             options.asOf = day
-        case "--intensity":
-            guard let intensity = TrainingIntensity(rawValue: value) else {
-                throw UsageError(reason: "unknown intensity '\(value)' (use low, medium or high)")
+        case "--training":
+            let choices = value.split(separator: ",").map { TrainingChoice(rawValue: String($0)) }
+            guard choices.count == ConditionBand.allCases.count, choices.allSatisfy({ $0 != nil }) else {
+                throw UsageError(reason: "--training needs five choices, very poor to excellent, each none, half, normal or "
+                    + "double, with commas between, not '\(value)'")
             }
-            options.settings.trainingIntensity = intensity
+            options.settings.training = TrainingTable(Dictionary(uniqueKeysWithValues: zip(ConditionBand.allCases, choices.map { $0! })))
         case "--stability": options.settings.stability = try number(value)
         case "--saving": options.settings.savingPlayers = try number(value)
         case "--development": options.settings.development = try number(value)
@@ -378,7 +382,7 @@ do {
         let players = book.allPlayers
         let advisors = try Advisors.report(AdvisorsRequest(
             primary: tactic, tactics: [tactic], players: players, ownClub: ownClub, history: StartHistory(history),
-            asOf: options.asOf!, intensity: options.settings.trainingIntensity, accepted: [], rejected: [],
+            asOf: options.asOf!, training: options.settings.training, accepted: [], rejected: [],
             trends: measuredTrends(players, parameters: parameters)),
             // Money is shown as the squads given wrote it; of several, the last one given decides the period.
             money: book.moneyStyle, catalog: catalog, profile: profile, parameters: parameters)
@@ -433,7 +437,7 @@ do {
                 tactic: tactic, players: players, ownClub: ownClub, elevens: advisors.elevens, accepted: [],
                 catalog: catalog, training: try TrainingCatalog.fm27(), profile: profile, parameters: parameters)
             output = Report.render(header, advice: Report.Advice(
-                asOf: options.asOf!, profile: profile, intensity: options.settings.trainingIntensity, history: history,
+                asOf: options.asOf!, profile: profile, trainingTable: options.settings.training, history: history,
                 elevens: advisors.elevens, depth: advisors.depth, rest: advisors.rest,
                 trends: fitnessReadings == nil ? nil : advisors.trends, training: advisors.training,
                 individual: individual, removal: advisors.removal, scouting: scouting, league: leagueLines, suggestions: suggestions, mentoring: mentoring),
@@ -444,7 +448,7 @@ do {
             let report = try Scouting.candidates(pasted: paste.players, held: players, ownClub: ownClub, tactic: tactic,
                                                  needs: scouting, catalog: catalog, profile: profile, parameters: parameters)
             output = Report.render(header, scouting: scouting, asOf: options.asOf!, profile: profile,
-                                   intensity: options.settings.trainingIntensity, history: history, parameters: parameters)
+                                   training: options.settings.training, history: history, parameters: parameters)
             if report.candidates.isEmpty && !report.leftOut.isEmpty {
                 // Nobody to judge: say so after the needs, each on its own line, and fail.
                 print(output + ["", "=== Candidates ===", AdvisorText.playersRead(paste.players.count),

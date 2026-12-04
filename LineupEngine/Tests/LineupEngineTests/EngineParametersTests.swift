@@ -123,12 +123,14 @@ import Testing
         q.positionConditionLoad = Parameter(load, .derived, source: "test")
         q.conditionRecoveryPerDay = Parameter([], .derived, source: "test")
         q.sharpnessGainTaper = Parameter([], .derived, source: "test")
-        q.trainingIntensityRecovery = Parameter([.low: 1.2, .medium: 1.0], .derived, source: "test")
+        var missing = q.trainingRecovery.value
+        missing.jadednessByChoice[.double] = nil
+        q.trainingRecovery = Parameter(missing, .derived, source: "test")
         let found = FitnessModel.problems(in: q)
         #expect(found.contains { $0.contains("positionConditionLoad") && $0.contains("ST (C)") })
         #expect(found.contains { $0.contains("conditionRecoveryPerDay is empty") })
         #expect(found.contains { $0.contains("sharpnessGainTaper is empty") })
-        #expect(found.contains { $0.contains("trainingIntensityRecovery") && $0.contains("high") })
+        #expect(found.contains("trainingRecovery has no jadedness for double"))
     }
 
     @Test func theCostCurvesAreListedWithEvidenceAndSource() {
@@ -584,11 +586,13 @@ import Testing
         var q = EngineParameters.fm27
         q.restWatchShare = Parameter(1.2, .derived, source: "test")
         q.holidayJadednessRecoveryPerDay = Parameter(0, .derived, source: "test")
-        q.jadednessRecoveryPerDay = Parameter(-1, .derived, source: "test")
+        var afterMatch = q.trainingRecovery.value
+        afterMatch.jadednessAfterMatch = -1
+        q.trainingRecovery = Parameter(afterMatch, .derived, source: "test")
         let found = FitnessModel.problems(in: q)
         #expect(found.contains("restWatchShare is 1.2, not between 0 and 1"))
         #expect(found.contains("holidayJadednessRecoveryPerDay is 0.0, not a finite number above 0"))
-        #expect(found.contains("jadednessRecoveryPerDay is -1.0, not a finite number above 0"))
+        #expect(found.contains("trainingRecovery's jadedness after a match is -1.0, not a finite number above 0"))
         var r = EngineParameters.fm27
         r.restWatchShare = Parameter(-0.1, .derived, source: "test")
         #expect(FitnessModel.problems(in: r) == ["restWatchShare is -0.1, not between 0 and 1"])
@@ -1087,5 +1091,28 @@ import Testing
         #expect(entry?.evidence == .derived)
         #expect(entry?.source.isEmpty == false)
         #expect(MemoryLayout<EngineParameters>.size <= 1024)
+    }
+
+    @Test func theSaveStudysFiguresAreMeasuredWithTheirSource() throws {
+        let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
+        for name in ["trainingRecovery", "conditionRecoveryPerDay", "jadednessPerMatch", "assumedMinutes", "sharpnessGainTaper",
+                     "sharpnessDecayHigh"] {
+            let entry = try #require(listed[name], "\(name)")
+            #expect(entry.evidence == .fm27Measured, "\(name)")
+            #expect(entry.source.contains("the owner's save") && entry.source.contains("fm27-training-and-recovery-in-the-save.md"),
+                    "\(name)")
+        }
+        // Replaced by the table and its figures.
+        #expect(listed["jadednessRecoveryPerDay"] == nil && listed["trainingIntensityRecovery"] == nil)
+        // Unchanged, with what the save and Study 44 said.
+        #expect(listed["staminaCostPerPoint"]?.source.contains("The owner's save found no Stamina effect") == true)
+        #expect(listed["positionConditionLoad"]?.source.contains("goalkeepers lost 10.0") == true)
+        #expect(listed["holidayJadednessRecoveryPerDay"]?.source.contains("Unconfirmed") == true)
+        #expect(listed["familiarityCost"]?.source.contains("Study 44") == true)
+        let profile = try RatingProfile.standard()
+        #expect(profile.evidence.first { $0.name == "labEmphasis" }?.source.contains("Study 44") == true)
+        let values = EngineParameters.fm27
+        #expect(values.jadednessPerMatch.value == 80 && values.assumedMinutes.value == 96)
+        #expect(values.sharpnessDecayHigh.value == SharpnessDecayStep(from: 0.90, perDay: 0.003))
     }
 }

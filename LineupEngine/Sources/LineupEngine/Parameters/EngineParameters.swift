@@ -561,12 +561,11 @@ public struct EngineParameters: Sendable {
     public var staminaCostPerPoint: Parameter<Double>
     /// Multiplies the match condition cost by position; every position is listed.
     public var positionConditionLoad: Parameter<[Position: Double]>
-    /// Condition regained on a rest day at average Natural Fitness and medium training, by current condition.
+    /// Condition regained on a day without a match at average Natural Fitness, by current condition; the same whatever
+    /// the day's training.
     public var conditionRecoveryPerDay: Parameter<[CurvePoint]>
     /// Each Natural Fitness point above 10 raises daily condition recovery by this fraction (below 10 it lowers it).
     public var naturalFitnessRecoveryPerPoint: Parameter<Double>
-    /// Multiplies daily condition and jadedness recovery by training intensity.
-    public var trainingIntensityRecovery: Parameter<[TrainingIntensity: Double]>
     /// Match sharpness gained per minute played before the taper.
     public var sharpnessGainPerMinute: Parameter<Double>
     /// Multiplies the sharpness gain by current sharpness.
@@ -575,12 +574,15 @@ public struct EngineParameters: Sendable {
     public var sharpnessDecayPerDay: Parameter<Double>
     /// Each Natural Fitness point above 10 cuts sharpness decay by this fraction.
     public var sharpnessDecayNaturalFitnessPerPoint: Parameter<Double>
+    /// Above `from`, a day's sharpness loss is `perDay` in place of `sharpnessDecayPerDay`; Natural Fitness cuts both.
+    public var sharpnessDecayHigh: Parameter<SharpnessDecayStep>
     /// Sharpness does not decay below this.
     public var sharpnessFloor: Parameter<Double>
     /// Jadedness gained per match.
     public var jadednessPerMatch: Parameter<Double>
-    /// Jadedness lost per rest day at medium training.
-    public var jadednessRecoveryPerDay: Parameter<Double>
+    /// Training by condition band: where each band starts, and the jadedness a night takes off by the day's training
+    /// and the night after a match, for a player whose own rate is not measured.
+    public var trainingRecovery: Parameter<TrainingRecovery>
     /// Jadedness does not fall below this.
     public var jadednessFloor: Parameter<Double>
     /// Minutes a starter is assumed to play.
@@ -831,7 +833,8 @@ public struct EngineParameters: Sendable {
                 source: "FM27 Match Lab, Studies 35 and 38: a position rating costs the same from 5 down, and Study 35's rule holds on real "
                     + "squads at 0.62 of its size with its terms for the ratings around the slot; the app's own fit of Study 38's 39,927 "
                     + "replays with the slot's rating alone (tools/lab_scoring) gives 0.047 to 0.051 attribute points a rating point "
-                    + "below 20 (SE 0.005); docs/notes/proposed-changes-from-research.md"),
+                    + "below 20 (SE 0.005); docs/notes/proposed-changes-from-research.md. Study 44, in play: any size from 0.0375 "
+                    + "to 0.075 plays the same, and smaller sizes lose (0.025 by 0.012 expected points a game, none by 0.062)"),
             defensivePhaseWeightIP: carried(0.5),
             otherPhaseWeightIP: carried(0.7),
             outOfPositionBelow: Parameter(10, .derived, source: "the Competent step of the familiarity table: below it a player is out of position"),
@@ -894,7 +897,9 @@ public struct EngineParameters: Sendable {
                     + "match played in the game); a number of points, not a share of the condition at kick-off"),
             staminaCostPerPoint: Parameter(
                 0.025, .fm27Measured,
-                source: "FM27 Match Lab, Study 36: each level of Stamina moves the loss by 0.60 points, 2.5% of the stored loss"),
+                source: "FM27 Match Lab, Study 36: each level of Stamina moves the loss by 0.60 points, 2.5% of the stored loss. "
+                    + "The owner's save found no Stamina effect in a whole match (-0.18 points a level, SE 0.23, 50 rows), too "
+                    + "few rows to change it (docs/Research/fm27-training-and-recovery-in-the-save.md)"),
             positionConditionLoad: Parameter(
                 Dictionary(uniqueKeysWithValues: Position.allCases.map { position in
                     switch position {
@@ -908,35 +913,63 @@ public struct EngineParameters: Sendable {
                 .fm27Measured,
                 source: "FM27 Match Lab, Study 36: the stored loss by position over the outfield average: goalkeeper 0.21, centre back 0.92, "
                     + "striker 0.90, full backs, wing backs and the defensive midfielder 1.00 to 1.11, the rest 0.96 to 1.10; wide "
-                    + "midfielders are taken as the rest, the saved tactics having none"),
+                    + "midfielders are taken as the rest, the saved tactics having none. In the owner's save goalkeepers lost 10.0 "
+                    + "points a whole match against the 4.9 this gives (5 rows, one man), too few to change it "
+                    + "(docs/Research/fm27-training-and-recovery-in-the-save.md)"),
             conditionRecoveryPerDay: Parameter(
-                [CurvePoint(x: 0.70, factor: 0.124), CurvePoint(x: 0.80, factor: 0.0813),
-                 CurvePoint(x: 0.90, factor: 0.0275), CurvePoint(x: 1.00, factor: 0)],
-                .carriedOverFM26,
-                source: "fm-arena rest-day test quoted in \(fitnessSource) (7,000 to 8,240; 8,000 to 8,813; 9,000 to 9,275)"),
+                [CurvePoint(x: 0.70, factor: 0.0992), CurvePoint(x: 0.80, factor: 0.06504),
+                 CurvePoint(x: 0.90, factor: 0.022), CurvePoint(x: 1.00, factor: 0)],
+                .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md: the fm-arena rest-day curve "
+                    + "carried over from FM26 (7,000 to 8,240; 8,000 to 8,813; 9,000 to 9,275, quoted in \(fitnessSource)) times "
+                    + "0.8, the factor the owner's training setting applied, is off by 0.0 a day on average over 696 days, at "
+                    + "Normal and Double Intensity alike"),
             naturalFitnessRecoveryPerPoint: Parameter(
                 0.0167, .carriedOverFM26,
                 source: "state_simulation.py (0.5 + NF/100, relative to Natural Fitness 10), branch customizable-tactics"),
-            trainingIntensityRecovery: Parameter(
-                [.low: 1.2, .medium: 1.0, .high: 0.8], .carriedOverFM26,
-                source: "scoring_parameters.py, branch customizable-tactics; FM27 testers report the same direction without numbers"),
             sharpnessGainPerMinute: Parameter(
                 0.001, .fm27Measured, source: "ZaZ, \(fitnessSource)"),
             sharpnessGainTaper: Parameter(
-                [CurvePoint(x: 0.65, factor: 1.0), CurvePoint(x: 0.80, factor: 0.667), CurvePoint(x: 0.90, factor: 0.222)],
-                .carriedOverFM26,
-                source: "docs/Research/physical-condition-claude.md: 9%, 6% and 2% per 90 minutes; FM27 did not test high sharpness"),
+                [CurvePoint(x: 0.50, factor: 2.28), CurvePoint(x: 0.65, factor: 1.66), CurvePoint(x: 0.80, factor: 1.04),
+                 CurvePoint(x: 0.90, factor: 0.63), CurvePoint(x: 1.00, factor: 0.22)],
+                .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md: a match's gain a minute fitted as 0.434 - 0.412 x the starting sharpness "
+                    + "points (SEs 0.025 and 0.031, 75 rows), which over sharpnessGainPerMinute is 4.34 - 4.12 x sharpness; "
+                    + "13 points for 90 minutes from 60% to 80%, 6.8 from 80% to 90%, 3.2 from 90%"),
             sharpnessDecayPerDay: Parameter(
                 0.005, .fm27Measured, source: "ZaZ, \(fitnessSource); none on the day after a match"),
             sharpnessDecayNaturalFitnessPerPoint: Parameter(
                 0.08, .carriedOverFM26,
                 source: "docs/Research/physical-condition-claude.md: Natural Fitness 20 loses about a fifth of what 10 loses"),
+            sharpnessDecayHigh: Parameter(
+                SharpnessDecayStep(from: 0.90, perDay: 0.003), .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md: a day without a match above 90% sharpness lost 0.28 points (SE 0.03, "
+                    + "189 rows); at 90% and below 0.44 to 0.61, as sharpnessDecayPerDay has it"),
             sharpnessFloor: Parameter(0.35, .fm27Observation, source: fitnessSource),
-            jadednessPerMatch: Parameter(60, .carriedOverFM26, source: "fm-arena, +50 to +70 per match"),
-            jadednessRecoveryPerDay: Parameter(20, .carriedOverFM26, source: "fm-arena, one rest day removes about 20"),
+            jadednessPerMatch: Parameter(
+                80, .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md: +78 (SE 3, 32 rows) for an outfield first-team player who played 84 "
+                    + "minutes or more; youth matches added less to young players (+28, 41 rows), not modelled"),
+            trainingRecovery: Parameter(
+                TrainingRecovery(
+                    lines: ConditionBandLines(poor: 0.55, fair: 0.655, good: 0.757, excellent: 0.860),
+                    jadednessByChoice: [.none: 13, .half: 9.9, .normal: 6.7, .double: 4.4],
+                    jadednessAfterMatch: 8),
+                .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md. The bands: the condition "
+                    + "hearts read against the stored condition at five refreshes, about 60 players, no overlap (poor up to 65%, "
+                    + "fair 66% to 75%, good 76% to 85%, excellent from 87%); the line between very poor and poor, 0.55, is this "
+                    + "tool's guess, no heart below poor having been read. A night without a match: 13 off with no pitch or gym "
+                    + "work (6 rows), 6.7 at Normal (40) and 4.4 at Double Intensity (631); Half, never set in the save, is midway "
+                    + "between none and Normal, this tool's estimate. The night after a match: 8.0 off (SE 0.2, 93 rows), at "
+                    + "every training"),
             jadednessFloor: Parameter(
                 -500, .fm27Observation, source: "editor range; rested players sit at exactly -500 (\(fitnessSource))"),
-            assumedMinutes: Parameter(90, .derived, source: "the planner does not model substitutions"),
+            assumedMinutes: Parameter(
+                96, .fm27Measured,
+                source: "the owner's save, docs/Research/fm27-training-and-recovery-in-the-save.md: second-half stoppage of 4 to 8 minutes in five first-team matches, "
+                    + "estimated from the substitutes' distances; FM27 Match Lab, Study 31: a starter at full condition plays "
+                    + "93.8 minutes. The planner does not model substitutions"),
             consecutiveStartWindowDays: Parameter(
                 4, .derived,
                 source: "docs/Research/player-rotation-guide.md: one match a week needs little rotation; rotation matters when matches come two or three a week"),
@@ -1061,7 +1094,9 @@ public struct EngineParameters: Sendable {
                 source: "docs/Research/physical-condition-claude.md: warnings at 400 to 500, the rest icon near 600"),
             holidayJadednessRecoveryPerDay: Parameter(
                 50, .carriedOverFM26,
-                source: "docs/Research/jadedness-fatigue.md: rest sessions with a holiday recovered 152 in three days"),
+                source: "docs/Research/jadedness-fatigue.md: rest sessions with a holiday recovered 152 in three days. Unconfirmed: "
+                    + "the owner's save measured no holiday, and a day with no pitch or gym work there took 13 off "
+                    + "(docs/Research/fm27-training-and-recovery-in-the-save.md)"),
             restConditionEstimateDays: Parameter(
                 14, .derived, source: "this design's choice: an estimate is given up to two weeks ahead"),
             learnabilityRules: Parameter(
@@ -1446,5 +1481,15 @@ public struct EngineParameters: Sendable {
             guard let label = child.label, let parameter = child.value as? any ParameterProtocol else { return nil }
             return (label, parameter.evidence, parameter.source)
         }
+    }
+}
+
+/// A day's sharpness loss above a level, in place of the usual one.
+public struct SharpnessDecayStep: Equatable, Sendable {
+    public var from: Double
+    public var perDay: Double
+
+    public init(from: Double, perDay: Double) {
+        self.from = from; self.perDay = perDay
     }
 }

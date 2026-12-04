@@ -56,7 +56,7 @@ import Testing
     @Test func aRegularStarterIsWatchedAsOnCourseFromHisPastedJadedness() throws {
         let book = try book()
         let advice = try Rest.advice(players: book.allPlayers, ownClub: book.ownClub(override: "Oxford City"),
-                                     history: StartHistory(history()), asOf: asOf, intensity: .medium,
+                                     history: StartHistory(history()), asOf: asOf, training: .standard,
                                      trends: measured(book), parameters: .fm27)
         let tetek = try #require(advice.first { $0.name == "Dejan Tetek" })
         #expect(tetek.level == .watch)

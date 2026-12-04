@@ -55,7 +55,7 @@ public enum Rest {
     /// Throws `PlanError.badParameters` when `FitnessModel.problems(in:)` finds problems, and
     /// `RatingError.missingAttribute` for a player without Natural Fitness, Stamina or Injury Proneness.
     public static func advice(players: [Player], ownClub: String?, history: StartHistory, asOf: Day,
-                              intensity: TrainingIntensity, trends: FitnessTrends = .none,
+                              training: TrainingTable, trends: FitnessTrends = .none, justPlayed: Set<PlayerID> = [],
                               parameters: EngineParameters) throws -> [RestAdvice] {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
@@ -64,7 +64,8 @@ public enum Rest {
         for player in players.sorted(by: { $0.id.key < $1.id.key }) {
             if case .loanedOut = LoanStatus.of(player, ownClub: ownClub) { continue }
             guard !player.isInjured else { continue }
-            if let advice = try advice(for: player, history: history, asOf: asOf, intensity: intensity,
+            if let advice = try advice(for: player, history: history, asOf: asOf, training: training,
+                                       justPlayed: justPlayed.contains(player.id),
                                        trend: trends.players[player.id], parameters: parameters) {
                 found.append(advice)
             }
@@ -77,7 +78,8 @@ public enum Rest {
         }
     }
 
-    private static func advice(for player: Player, history: StartHistory, asOf: Day, intensity: TrainingIntensity,
+    private static func advice(for player: Player, history: StartHistory, asOf: Day, training: TrainingTable,
+                               justPlayed: Bool,
                                trend: PlayerTrend?, parameters: EngineParameters) throws -> RestAdvice? {
         let (limit, notes) = try Self.limit(of: player, parameters: parameters)
         let trendRules = parameters.jadednessTrendRules.value
@@ -146,12 +148,17 @@ public enum Rest {
             if tooJaded && !restWillNotClear {
                 // He is clear once under both his watch line and the lineup's line.
                 let line = min(watchLine, Double(lineupLine))
-                let perDay = needsHoliday ? parameters.holidayJadednessRecoveryPerDay.value
-                                          : fallingDrift ?? parameters.jadednessRecoveryPerDay.value
-                let count = daysDown(from: jadedness, to: line, perDay: perDay)
-                // A drift just under 0 would give a count of years: beyond `passDateWithinDays` it gives no estimate.
-                let measuredBeyond = !needsHoliday && fallingDrift != nil && count > trendRules.passDateWithinDays
-                jadednessDays = measuredBeyond ? nil : count
+                if needsHoliday || fallingDrift != nil {
+                    let perDay = needsHoliday ? parameters.holidayJadednessRecoveryPerDay.value : fallingDrift!
+                    let count = daysDown(from: jadedness, to: line, perDay: perDay)
+                    // A drift just under 0 would give a count of years: beyond `passDateWithinDays` it gives no estimate.
+                    let measuredBeyond = !needsHoliday && count > trendRules.passDateWithinDays
+                    jadednessDays = measuredBeyond ? nil : count
+                } else {
+                    // Resting from matches, he trains as the table has it: the days follow his band day by day.
+                    jadednessDays = try daysToClear(player, line: line, training: training, justPlayed: justPlayed,
+                                                    parameters: parameters)
+                }
             }
             var conditionDays: Int?
             if lowCondition {
@@ -159,7 +166,8 @@ public enum Rest {
                                + (ownFloor.injuryProne ? ErrorDescriptions.injuryProneClause(parameters) : ""))
                 evidence.append(parameters.conditionFloor.evidence)
                 if ownFloor.injuryProne { evidence.append(parameters.injuryProneFloor.evidence) }
-                conditionDays = try daysToFloor(player, floor: floor, intensity: intensity, rates: trend?.pair,
+                conditionDays = try daysToFloor(player, floor: floor, training: training, justPlayed: justPlayed,
+                                                rates: trend?.pair,
                                                 parameters: parameters)
             }
             switch (tooJaded, lowCondition) {
@@ -173,13 +181,13 @@ public enum Rest {
                 if tooJaded {
                     let rate = needsHoliday ? parameters.holidayJadednessRecoveryPerDay.evidence
                              : fallingDrift != nil ? parameters.jadednessTrendRules.evidence
-                             : parameters.jadednessRecoveryPerDay.evidence
+                             : parameters.trainingRecovery.evidence
                     evidence += [parameters.restWatchShare.evidence, rate]
                 }
                 if lowCondition {
                     evidence += [parameters.conditionRecoveryPerDay.evidence,
                                  parameters.naturalFitnessRecoveryPerPoint.evidence,
-                                 parameters.trainingIntensityRecovery.evidence]
+                                 parameters.trainingRecovery.evidence]
                     if trend?.pair != nil { evidence.append(parameters.jadednessTrendRules.evidence) }
                 }
             }
@@ -268,13 +276,28 @@ public enum Rest {
         Int(((Double(jadedness) - line) / perDay - roundingNoise).rounded(.up))
     }
 
+    /// Days without a match until his projected jadedness is at or under `line`, training as `training` has it, with
+    /// the fixed figures. Nil if a night stops bringing it down first, which the figures' checks rule out.
+    private static func daysToClear(_ player: Player, line: Double, training: TrainingTable, justPlayed: Bool,
+                                    parameters: EngineParameters) throws -> Int? {
+        var fitness = ProjectedFitness(player, justPlayed: justPlayed)
+        var day = 0
+        while fitness.jadedness > line + roundingNoise {
+            let next = try FitnessProjection.afterDays(1, fitness, player: player, training: training, parameters: parameters)
+            guard next.jadedness < fitness.jadedness else { return nil }
+            fitness = next
+            day += 1
+        }
+        return day
+    }
+
     /// Rest days until his projected condition reaches `floor`, his own; nil beyond `restConditionEstimateDays`. His
     /// measured pair, when he has one, moves his jadedness, which slows the return of condition above 0.
-    private static func daysToFloor(_ player: Player, floor: Double, intensity: TrainingIntensity, rates: JadednessRates?,
-                                    parameters: EngineParameters) throws -> Int? {
-        var fitness = ProjectedFitness(player)
+    private static func daysToFloor(_ player: Player, floor: Double, training: TrainingTable, justPlayed: Bool,
+                                    rates: JadednessRates?, parameters: EngineParameters) throws -> Int? {
+        var fitness = ProjectedFitness(player, justPlayed: justPlayed)
         for day in 1...parameters.restConditionEstimateDays.value {
-            fitness = try FitnessProjection.afterDays(1, fitness, player: player, intensity: intensity, rates: rates,
+            fitness = try FitnessProjection.afterDays(1, fitness, player: player, training: training, rates: rates,
                                                       parameters: parameters)
             if fitness.condition >= floor { return day }
         }

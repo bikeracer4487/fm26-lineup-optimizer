@@ -312,12 +312,12 @@ import Testing
 
         // By hand: one day from the snapshot, the match at ST, three days to the next fixture.
         let player = try #require(players.first { $0.id == starter })
-        let atFirst = try FitnessProjection.afterDays(1, ProjectedFitness(player), player: player, intensity: .medium,
+        let atFirst = try FitnessProjection.afterDays(1, ProjectedFitness(player), player: player, training: .standard,
                                                       parameters: parameters)
         #expect(first.fitness[starter] == atFirst)
         let played = try FitnessProjection.afterMatch(atFirst, player: player, position: try assignment(.ST_C).ipPosition,
                                                       parameters: parameters)
-        let byHand = try FitnessProjection.afterDays(3, played, player: player, intensity: .medium, parameters: parameters)
+        let byHand = try FitnessProjection.afterDays(3, played, player: player, training: .standard, parameters: parameters)
         #expect(abs(starterAfter.condition - byHand.condition) < 1e-9)
         #expect(abs(starterAfter.sharpness - byHand.sharpness) < 1e-9)
         #expect(abs(starterAfter.jadedness - byHand.jadedness) < 1e-9)
@@ -327,13 +327,15 @@ import Testing
         #expect(plan.fixtures.allSatisfy { Set($0.fitness.keys) == Set(players.map(\.id)) })
     }
 
-    @Test func theTrainingIntensityScalesRecovery() throws {
-        let players = try PlannerFixture.squad(first: 14, second: 6)
+    @Test func theTrainingTableMovesJadednessNotCondition() throws {
+        let players = jaded(try PlannerFixture.squad(first: 14, second: 6), [.ST_C], to: 300)
         let fixtures = [fixture("a", day: 0), fixture("b", day: 2)]
-        let low = try planner.plan(request(fixtures, players: players, settings: PlanSettings(trainingIntensity: .low)))
-        let high = try planner.plan(request(fixtures, players: players, settings: PlanSettings(trainingIntensity: .high)))
+        let none = try planner.plan(request(fixtures, players: players, settings: PlanSettings(training: .every(.none))))
+        let double = try planner.plan(request(fixtures, players: players, settings: PlanSettings(training: .every(.double))))
         let st = id(.ST_C)
-        #expect(try #require(low.fixtures[1].fitness[st]).condition > #require(high.fixtures[1].fitness[st]).condition)
+        let rested = try #require(none.fixtures[1].fitness[st]), trained = try #require(double.fixtures[1].fitness[st])
+        #expect(rested.condition == trained.condition)
+        #expect(rested.jadedness < trained.jadedness)
     }
 
     @Test func daysBetweenTheSnapshotAndTheFirstFixtureAreProjected() throws {
@@ -354,9 +356,11 @@ import Testing
     }
 
     @Test func projectedJadednessIsRoundedForTheSelector() throws {
-        // 7 rest days from 401 at 20 a day is 261; a fractional rate would give a fraction.
+        // 7 rest days from 401 at 20.4 a day; a fractional rate would give a fraction.
         var params = EngineParameters.fm27
-        params.jadednessRecoveryPerDay = Parameter(20.4, .derived, source: "test")
+        var recovery = params.trainingRecovery.value
+        recovery.jadednessByChoice = Dictionary(uniqueKeysWithValues: TrainingChoice.allCases.map { ($0, 20.4) })
+        params.trainingRecovery = Parameter(recovery, .derived, source: "test")
         params.kickOffSharpness = EngineParameters.withAKickOffDropFrom200.kickOffSharpness  // a drop above 0 at 258: 11.6 points
         let custom = Planner(catalog: try RoleCatalog.fm27(), profile: try RatingProfile.standard(), parameters: params)
         let players = changing(.AM_C, in: try PlannerFixture.squad(first: 14, second: 6)) { $0.jadedness = 401 }
@@ -454,7 +458,7 @@ import Testing
         let player = try #require(players.first { $0.id == id(.ST_C, "second") })
         let atFirst = try #require(first.fitness[player.id])
         let played = try FitnessProjection.afterMatch(atFirst, player: player, position: .striker, parameters: parameters)
-        let byHand = try FitnessProjection.afterDays(7, played, player: player, intensity: .medium, parameters: parameters)
+        let byHand = try FitnessProjection.afterDays(7, played, player: player, training: .standard, parameters: parameters)
         #expect(second.fitness[player.id] == byHand)
         #expect(second.fitness[player.id]?.daysSinceMatch == 7)
         // The rejected playmaker started nothing. (The first-choice striker, overridden out of his slot, is worth a
@@ -470,7 +474,7 @@ import Testing
         let players = try PlannerFixture.squad(first: 14, second: 6)
         let fixtures = [fixture("a", day: 1), fixture("b", day: 3), fixture("c", day: 5)]
         return try planner.plan(request(fixtures, players: players, confirmed: confirmed,
-                                        settings: PlanSettings(trainingIntensity: .low)))
+                                        settings: PlanSettings()))
     }
 
     func consecutive(_ planned: PlannedFixture, _ slot: SlotID) throws -> Adjustment? {
@@ -573,10 +577,10 @@ import Testing
 
         // By hand: one day from the import, the match at the slot's position, three days to the fixture.
         let player = try #require(players.first { $0.id == starter })
-        let before = try FitnessProjection.afterDays(1, ProjectedFitness(player), player: player, intensity: .medium,
+        let before = try FitnessProjection.afterDays(1, ProjectedFitness(player), player: player, training: .standard,
                                                      parameters: parameters)
         let after = try FitnessProjection.afterMatch(before, player: player, position: SlotID.ST_C.position, parameters: parameters)
-        let byHand = try FitnessProjection.afterDays(3, after, player: player, intensity: .medium, parameters: parameters)
+        let byHand = try FitnessProjection.afterDays(3, after, player: player, training: .standard, parameters: parameters)
         expectClose(plan.fixtures[0].fitness[starter], byHand)
         #expect(byHand.daysSinceMatch == 3)
         #expect(try #require(plan.fixtures[0].fitness[starter]).condition
@@ -598,7 +602,7 @@ import Testing
         let without = try planner.plan(request([fixture("a", day: 2)], players: players))
 
         func days(_ n: Int, _ fitness: ProjectedFitness, _ player: Player) throws -> ProjectedFitness {
-            try FitnessProjection.afterDays(n, fitness, player: player, intensity: .medium, parameters: parameters)
+            try FitnessProjection.afterDays(n, fitness, player: player, training: .standard, parameters: parameters)
         }
         func match(_ fitness: ProjectedFitness, _ player: Player, _ slot: SlotID) throws -> ProjectedFitness {
             try FitnessProjection.afterMatch(fitness, player: player, position: slot.position, parameters: parameters)
@@ -630,7 +634,7 @@ import Testing
         let plan = try planner.plan(request([fixture("a", day: 2), fixture("b", day: 5)], players: players,
                                             played: [played("p", day: 2, [.D_L: starter])]))
         let player = try #require(players.first { $0.id == starter })
-        let before = try FitnessProjection.afterDays(2, ProjectedFitness(player), player: player, intensity: .medium,
+        let before = try FitnessProjection.afterDays(2, ProjectedFitness(player), player: player, training: .standard,
                                                      parameters: parameters)
         let after = try FitnessProjection.afterMatch(before, player: player, position: SlotID.D_L.position, parameters: parameters)
         // The fixture's figure is from before its own match, so it already includes the played one.
@@ -658,13 +662,13 @@ import Testing
         let players = try PlannerFixture.squad(first: 14, second: 6)
         let fixtures = [fixture("a", day: 1), fixture("b", day: 3), fixture("c", day: 5)]
         let plan = try planner.plan(request(fixtures, players: players, played: [played("p", day: 0, [.D_L: id(.D_L)])],
-                                            settings: PlanSettings(trainingIntensity: .low)))
+                                            settings: PlanSettings()))
         #expect(try consecutive(plan.fixtures[0], .D_L) == nil)
         #expect(try consecutive(plan.fixtures[1], .D_L) == nil)
         #expect(try consecutive(plan.fixtures[2], .D_L)?.factor == 0.90)
         // The same lineup confirmed does start the run.
         let confirmed = try planner.plan(request(fixtures, players: players, confirmed: [played("p", day: 0, [.D_L: id(.D_L)])],
-                                                 settings: PlanSettings(trainingIntensity: .low)))
+                                                 settings: PlanSettings()))
         #expect(try consecutive(confirmed.fixtures[1], .D_L)?.factor == 0.90)
     }
 
@@ -784,10 +788,39 @@ import Testing
 
     @Test func aPlayerWithNoRatesIsProjectedWithTheFixedFigures() throws {
         let plan = try jadednessPlan(rates: [id(.ST_C): measured])
-        let scale = parameters.trainingIntensityRecovery.value[PlanSettings.standard.trainingIntensity] ?? 1
-        let fixed = 100 + parameters.jadednessPerMatch.value - 7 * parameters.jadednessRecoveryPerDay.value * scale
+        // A start, then seven nights at the standard table: the night after the match, then his band's each night.
+        let player = try #require(jaded(squad, [.ST_C, .AM_C], to: 100).first { $0.id == id(.AM_C) })
+        let afterStart = try FitnessProjection.afterMatch(ProjectedFitness(player), player: player,
+                                                          position: SlotID.AM_C.position, parameters: parameters)
+        let fixed = try FitnessProjection.afterDays(7, afterStart, player: player, training: .standard,
+                                                    parameters: parameters).jadedness
         #expect(plan.fixtures[1].fitness[id(.AM_C)]?.jadedness == fixed)
         #expect(try jadednessPlan(rates: [:]).fixtures[1].fitness[id(.AM_C)]?.jadedness == fixed)
+    }
+
+    // MARK: - A match played on the import day (3 December 2026)
+
+    @Test func aStarterWhoPlayedTodayTakesTheNightAfter() throws {
+        // At 70% condition he is fair: no pitch or gym work would take 13 off. Having just played, the night takes 8,
+        // and his sharpness does not fall that night.
+        let players = changing(.ST_C) { $0.condition = 0.70; $0.jadedness = 300; $0.sharpness = 0.80 }
+        var r = request([fixture("a", day: 1)], players: players)
+        r.justPlayed = [id(.ST_C)]
+        let after = try #require(try planner.plan(r).fixtures[0].fitness[id(.ST_C)])
+        #expect(abs(after.jadedness - 292) < 1e-9)
+        #expect(after.sharpness == 0.80)
+        let fresh = try #require(try planner.plan(request([fixture("a", day: 1)], players: players)).fixtures[0].fitness[id(.ST_C)])
+        #expect(abs(fresh.jadedness - 287) < 1e-9)
+        #expect(fresh.sharpness < 0.80)
+    }
+
+    @Test func aMatchStillAwaitingItsImportIsPlayedNotJustPlayed() throws {
+        // The same match in `played`, dated the import day: he takes the match in the projection, then the night after.
+        let players = changing(.ST_C) { $0.condition = 0.95; $0.jadedness = 300 }
+        let r = request([fixture("a", day: 1)], players: players, played: [played("p", day: 0, [.ST_C: id(.ST_C)])])
+        let after = try #require(try planner.plan(r).fixtures[0].fitness[id(.ST_C)])
+        #expect(after.jadedness > 300)
+        #expect(after.condition < 0.95)
     }
 
     @Test func aMatchPlayedBeforeTheImportUsesHisMeasuredRates() throws {

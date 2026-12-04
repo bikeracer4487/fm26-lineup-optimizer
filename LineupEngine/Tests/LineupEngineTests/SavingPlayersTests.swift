@@ -56,16 +56,16 @@ import Testing
     /// Worked by hand: his rating in his slot times the fall in the product of his fitness factors at a fixture
     /// `days` ahead, and his advantage there. No risk rules and no cap.
     func byHand(_ player: Player, at slot: SlotID, days: Int, tiers: SquadTiers? = nil,
-                intensity: TrainingIntensity = .medium, scale: PointScale = .tenth) throws -> (ratingTimesDrop: Double, advantage: Double) {
+                training: TrainingTable = .standard, scale: PointScale = .tenth) throws -> (ratingTimesDrop: Double, advantage: Double) {
         let t = tiers ?? self.tiers
         func product(_ f: ProjectedFitness) -> Double {
             FitnessModel.factors(condition: f.condition, sharpness: f.sharpness, jadedness: Int(f.jadedness.rounded()),
                                  scale: scale, parameters: parameters).product
         }
         let now = ProjectedFitness(player)
-        let rest = try FitnessProjection.afterDays(days, now, player: player, intensity: intensity, parameters: parameters)
+        let rest = try FitnessProjection.afterDays(days, now, player: player, training: training, parameters: parameters)
         let played = try FitnessProjection.afterMatch(now, player: player, position: position(slot), parameters: parameters)
-        let play = try FitnessProjection.afterDays(days, played, player: player, intensity: intensity, parameters: parameters)
+        let play = try FitnessProjection.afterDays(days, played, player: player, training: training, parameters: parameters)
         let drop = max(0, product(rest) - product(play))
         let rating = try #require(t.ratings[player.id]?[slot])
         let advantage = try #require(t.advantage(of: player.id))
@@ -207,7 +207,7 @@ import Testing
         func after(_ condition: Double) throws -> Double {
             let p = player(.D_L, in: wide) { $0.condition = condition }
             let played = try FitnessProjection.afterMatch(ProjectedFitness(p), player: p, position: position(.D_L), parameters: parameters)
-            return try FitnessProjection.afterDays(1, played, player: p, intensity: .medium, parameters: parameters).condition
+            return try FitnessProjection.afterDays(1, played, player: p, training: .standard, parameters: parameters).condition
         }
         while try after(start) >= 0.745 { start -= 0.005 }
         let landed = try after(start)
@@ -238,7 +238,7 @@ import Testing
         let wideTiers = try Self.tiers(of: wide, tactic: tactic)
         // Resting a day from 50% leaves him still below the floor of 70%.
         let p = player(.D_L, in: wide) { $0.condition = 0.50 }
-        let rested = try FitnessProjection.afterDays(1, ProjectedFitness(p), player: p, intensity: .medium, parameters: parameters)
+        let rested = try FitnessProjection.afterDays(1, ProjectedFitness(p), player: p, training: .standard, parameters: parameters)
         try #require(rested.condition < parameters.conditionFloor.value)
         let hand = try byHand(p, at: .D_L, days: 1, tiers: wideTiers)
         try #require(hand.ratingTimesDrop > 0 && hand.ratingTimesDrop < hand.advantage)
@@ -275,15 +275,17 @@ import Testing
         #expect(with.cost != without.cost)
     }
 
-    @Test func theTrainingIntensityIsTheSettingsOne() throws {
-        let p = player(.ST_C)
-        let lowTraining = PlanSettings(trainingIntensity: .low)
-        let hand = try byHand(p, at: .ST_C, days: 3, intensity: .low)
-        try #require(hand.ratingTimesDrop < hand.advantage)
-        let a = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3)], settings: lowTraining))
-        #expect(abs(a.cost - hand.ratingTimesDrop * 3.75) < 1e-9)
-        let medium = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3)]))
-        #expect(a.cost != medium.cost)
+    @Test func theTrainingIsTheSettingsTable() throws {
+        // At 370 a start takes him over the 400 line for the next match at Double Intensity but not with no training,
+        // so the table the settings hold decides the cost.
+        let p = player(.ST_C) { $0.jadedness = 370 }
+        let noTraining = PlanSettings(training: .every(.none))
+        let hand = try byHand(p, at: .ST_C, days: 3, training: .every(.none))
+        let a = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3)], settings: noTraining))
+        #expect(abs(a.cost - min(hand.advantage, hand.ratingTimesDrop) * 3.75) < 1e-9)
+        let doubled = try #require(try adjustment(p, at: .ST_C, today: .low, [later("big", .high, inDays: 3)],
+                                                  settings: PlanSettings(training: .every(.double))))
+        #expect(a.cost != doubled.cost)
     }
 
     @Test func aFixtureOnOrBeforeTodayIsIgnored() throws {

@@ -3,28 +3,39 @@ import Foundation
 /// The sentences under three of the app's settings: what the control does and what its figures rest on. Each figure
 /// but the injury counts is printed from `EngineParameters.fm27`, so a sentence cannot fall behind the engine.
 extension AdvisorText {
-    /// The setting's three choices in the game's own words. FM27 sets training intensity for each of five condition
-    /// bands to No pitch or gym work, Half, Normal or Double; the old app's Low was light training and its High
-    /// double intensity, which is where the engine's three figures come from.
-    public static func trainingIntensityName(_ intensity: TrainingIntensity) -> String {
-        switch intensity {
-        case .low: "Half or less"
-        case .medium: "Normal"
-        case .high: "Double"
+    /// A training choice in the game's own words, as its Team Intensity menus have them.
+    public static func trainingChoiceName(_ choice: TrainingChoice) -> String {
+        switch choice {
+        case .none: "No pitch or gym work"
+        case .half: "Half Intensity"
+        case .normal: "Normal Intensity"
+        case .double: "Double Intensity"
         }
     }
 
-    /// Under Training intensity: which of the game's bands to read, what the setting changes in the plan, and that
-    /// its figures are carried over. That the Good and Excellent bands are the ones to read is this tool's call: the
-    /// engine has one figure for every condition.
-    public static var trainingIntensityHelp: String {
-        let recovery = EngineParameters.fm27.trainingIntensityRecovery.value
-        let faster = wholePercent((recovery[.low] ?? 1) - 1), slower = wholePercent(1 - (recovery[.high] ?? 1))
-        return "Set it to what your players in Good and Excellent condition train at, on the game's Training Intensity tab. "
-            + "The plan brings condition back \(faster)% faster between matches at \(trainingIntensityName(.low)) and "
-            + "\(slower)% slower at \(trainingIntensityName(.high)), and jadedness falls the same way for a player whose "
-            + "own rate your imports have not yet measured. These figures are carried over from FM26; FM27's testers "
-            + "report the direction, not the size."
+    /// A condition band in the game's own words, as its Team Intensity panel heads each one.
+    public static func conditionBandName(_ band: ConditionBand) -> String {
+        switch band {
+        case .veryPoor: "Very poor condition"
+        case .poor: "Poor condition"
+        case .fair: "Fair condition"
+        case .good: "Good condition"
+        case .excellent: "Excellent condition"
+        }
+    }
+
+    /// Under Training by condition: what to set, how a player's band is found, and the jadedness figures it moves,
+    /// each rounded from the engine's.
+    public static var trainingTableHelp: String {
+        let parameters = EngineParameters.fm27
+        let byChoice = parameters.trainingRecovery.value.jadednessByChoice
+        func whole(_ value: Double?) -> Int { Int((value ?? 0).rounded()) }
+        return "Set each band as it is on the game's Training Intensity tab. A player's band is read from his condition "
+            + "each day. Jadedness falls by \(whole(byChoice[.none])) a day with no pitch or gym work, "
+            + "\(whole(byChoice[.half])) at Half, \(whole(byChoice[.normal])) at Normal and \(whole(byChoice[.double])) at "
+            + "Double, and by \(whole(parameters.trainingRecovery.value.jadednessAfterMatch)) the night after a match, for a player "
+            + "whose own rate your imports have not yet measured (measured in your save; Half is this tool's estimate). "
+            + "Training does not change how fast condition comes back."
     }
 
     /// Under Condition floor: what the floor does, the injuries the lab measured at each condition (FM27 Match Lab,

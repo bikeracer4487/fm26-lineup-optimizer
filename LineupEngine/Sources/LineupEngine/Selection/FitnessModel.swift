@@ -154,9 +154,24 @@ public enum FitnessModel {
         for position in Position.allCases where load[position] == nil {
             found.append("positionConditionLoad has no entry for \(position.rawValue)")
         }
-        let recovery = parameters.trainingIntensityRecovery.value
-        for intensity in TrainingIntensity.allCases where recovery[intensity] == nil {
-            found.append("trainingIntensityRecovery has no entry for \(intensity.rawValue)")
+        let decayHigh = parameters.sharpnessDecayHigh.value
+        if !(decayHigh.from > 0 && decayHigh.from <= 1 && decayHigh.perDay.isFinite && decayHigh.perDay >= 0) {
+            found.append("sharpnessDecayHigh must start between 0 and 1 and lose 0 or more a day")
+        }
+        let training = parameters.trainingRecovery.value
+        let bands = training.lines
+        let lines = [bands.poor, bands.fair, bands.good, bands.excellent]
+        if !(lines.allSatisfy { $0 > 0 && $0 <= 1 } && zip(lines, lines.dropFirst()).allSatisfy { $0 < $1 }) {
+            found.append("trainingRecovery's band lines must rise from poor to excellent, each between 0 and 1")
+        }
+        for choice in TrainingChoice.allCases {
+            if let rate = training.jadednessByChoice[choice] {
+                if !(rate.isFinite && rate > 0) {
+                    found.append("trainingRecovery's jadedness for \(choice.rawValue) is \(rate), not a finite number above 0")
+                }
+            } else {
+                found.append("trainingRecovery has no jadedness for \(choice.rawValue)")
+            }
         }
         let loaned = parameters.loanedInFactor.value
         for importance in Importance.allCases where loaned[importance] == nil {
@@ -246,7 +261,7 @@ public enum FitnessModel {
             found.append("restWatchShare is \(watchShare), not between 0 and 1")
         }
         // Rest advice divides by these to count days.
-        for (name, rate) in [("jadednessRecoveryPerDay", parameters.jadednessRecoveryPerDay.value),
+        for (name, rate) in [("trainingRecovery's jadedness after a match", parameters.trainingRecovery.value.jadednessAfterMatch),
                              ("holidayJadednessRecoveryPerDay", parameters.holidayJadednessRecoveryPerDay.value)]
             where !(rate.isFinite && rate > 0) {
             found.append("\(name) is \(rate), not a finite number above 0")

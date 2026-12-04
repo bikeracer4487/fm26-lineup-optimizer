@@ -10,28 +10,32 @@ public struct AdvisorsRequest: Sendable {
     public var ownClub: String?
     public var history: StartHistory
     public var asOf: Day
-    public var intensity: TrainingIntensity
+    /// What each condition band trains at.
+    public var training: TrainingTable
     public var accepted: [Retraining]
     public var rejected: Set<RetrainingChoice>
     /// What the readings kept at each import show, for Rest; `.none` when nothing is measured.
     public var trends: FitnessTrends
+    /// Starters of a match played on `asOf` whose import holds it: Rest starts them as having just played.
+    public var justPlayed: Set<PlayerID>
     /// What is known about young players' growth beyond the paste, for Player Removal's outlooks; `.unknown` when
     /// nothing is.
     public var growth: GrowthContext
 
     public init(primary: Tactic, tactics: [Tactic], players: [Player], ownClub: String?, history: StartHistory,
-                asOf: Day, intensity: TrainingIntensity, accepted: [Retraining], rejected: Set<RetrainingChoice>,
-                trends: FitnessTrends = .none, growth: GrowthContext = .unknown) {
+                asOf: Day, training: TrainingTable, accepted: [Retraining], rejected: Set<RetrainingChoice>,
+                trends: FitnessTrends = .none, justPlayed: Set<PlayerID> = [], growth: GrowthContext = .unknown) {
         self.primary = primary
         self.tactics = tactics
         self.players = players
         self.ownClub = ownClub
         self.history = history
         self.asOf = asOf
-        self.intensity = intensity
+        self.training = training
         self.accepted = accepted
         self.rejected = rejected
         self.trends = trends
+        self.justPlayed = justPlayed
         self.growth = growth
     }
 }
@@ -73,7 +77,8 @@ public enum Advisors {
 
         let primary = try solve(request.primary)
         let rest = try Rest.advice(players: players, ownClub: ownClub, history: request.history, asOf: request.asOf,
-                                   intensity: request.intensity, trends: request.trends, parameters: parameters)
+                                   training: request.training, trends: request.trends,
+                                   justPlayed: request.justPlayed, parameters: parameters)
         let removal = try Removal.report(players: players, ownClub: ownClub, money: money, history: request.history,
                                          asOf: request.asOf, retraining: request.accepted,
                                          assignments: try request.primary.assignments(catalog: catalog),

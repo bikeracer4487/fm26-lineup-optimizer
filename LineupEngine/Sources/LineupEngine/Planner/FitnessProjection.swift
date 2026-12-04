@@ -15,10 +15,11 @@ public struct ProjectedFitness: Equatable, Sendable {
         self.daysSinceMatch = daysSinceMatch
     }
 
-    /// The imported values, with no match played yet in the plan.
-    public init(_ player: Player) {
+    /// The imported values, with no match played yet in the plan; or, `justPlayed`, as having just played: the import
+    /// was taken at full time of his match that day, so his first night is the night after a match.
+    public init(_ player: Player, justPlayed: Bool = false) {
         self.init(condition: player.condition, sharpness: player.sharpness,
-                  jadedness: Double(player.jadedness), daysSinceMatch: nil)
+                  jadedness: Double(player.jadedness), daysSinceMatch: justPlayed ? 0 : nil)
     }
 }
 
@@ -42,30 +43,37 @@ public enum FitnessProjection {
     }
 
     /// The effect of `days` nights without a match, one day at a time. 0 days returns the input.
+    /// Each day the player trains at his band's choice in `training`, his band read from the condition he starts that
+    /// day with (`trainingRecovery`'s lines). Condition comes back by the curve whatever the training; jadedness falls by the
+    /// day's choice, or by the night after a match's figure, unless his own drift is measured.
     /// A negative `days` is a programming error and stops the program.
     public static func afterDays(
-        _ days: Int, _ fitness: ProjectedFitness, player: Player, intensity: TrainingIntensity,
+        _ days: Int, _ fitness: ProjectedFitness, player: Player, training: TrainingTable,
         rates: JadednessRates? = nil, parameters: EngineParameters
     ) throws -> ProjectedFitness {
         precondition(days >= 0, "afterDays needs a day count of 0 or more, not \(days)")
         guard days > 0 else { return fitness }
         let naturalFitness = Double(try attribute(.naturalFitness, of: player))
-        let recoveryScale = parameters.trainingIntensityRecovery.value[intensity] ?? 1.0
-        let conditionScale = (1 + (naturalFitness - 10) * parameters.naturalFitnessRecoveryPerPoint.value) * recoveryScale
-        let decay = parameters.sharpnessDecayPerDay.value
-            * (naturalFitness > 10 ? max(0, 1 - (naturalFitness - 10) * parameters.sharpnessDecayNaturalFitnessPerPoint.value) : 1)
+        let conditionScale = 1 + (naturalFitness - 10) * parameters.naturalFitnessRecoveryPerPoint.value
+        let naturalFitnessCut = naturalFitness > 10
+            ? max(0, 1 - (naturalFitness - 10) * parameters.sharpnessDecayNaturalFitnessPerPoint.value) : 1
+        let high = parameters.sharpnessDecayHigh.value
         let floor = parameters.sharpnessFloor.value
+        let lines = parameters.trainingRecovery.value.lines
 
         var result = fitness
         for _ in 0..<days {
             let start = result
+            let choice = training[lines.band(at: start.condition)]
             let slowed = FitnessModel.evaluate(parameters.conditionRecoveryByJadedness.value, at: start.jadedness)
             result.condition = min(1, start.condition
                 + FitnessModel.evaluate(parameters.conditionRecoveryPerDay.value, at: start.condition) * conditionScale * slowed)
             if start.daysSinceMatch != 0 && start.sharpness > floor {
+                let decay = (start.sharpness > high.from ? high.perDay : parameters.sharpnessDecayPerDay.value) * naturalFitnessCut
                 result.sharpness = max(floor, start.sharpness - decay)
             }
-            result.jadedness = jadednessAfterDays(1, start.jadedness, intensity: intensity, rates: rates, parameters: parameters)
+            result.jadedness = jadednessAfterNight(start.jadedness, choice: choice, afterMatch: start.daysSinceMatch == 0,
+                                                   rates: rates, parameters: parameters)
             result.daysSinceMatch = start.daysSinceMatch.map { $0 + 1 }
         }
         return result
@@ -77,15 +85,21 @@ public enum FitnessProjection {
         return clamp(jadedness + gain, parameters)
     }
 
-    /// Jadedness after `days` days without a match: his drift each day with rates; without, the fixed fall scaled by
-    /// training intensity. Within the floor and the ceiling.
-    public static func jadednessAfterDays(
-        _ days: Int, _ jadedness: Double, intensity: TrainingIntensity, rates: JadednessRates?, parameters: EngineParameters
-    ) -> Double {
+    /// One night's jadedness: his drift with rates; without, `trainingRecovery`'s figure the night after a match and
+    /// the day's choice's fall otherwise. Within the floor and the ceiling.
+    public static func jadednessAfterNight(_ jadedness: Double, choice: TrainingChoice, afterMatch: Bool,
+                                           rates: JadednessRates?, parameters: EngineParameters) -> Double {
         let perDay = rates?.drift.value
-            ?? -parameters.jadednessRecoveryPerDay.value * (parameters.trainingIntensityRecovery.value[intensity] ?? 1.0)
+            ?? -(afterMatch ? parameters.trainingRecovery.value.jadednessAfterMatch
+                            : parameters.trainingRecovery.value.jadednessByChoice[choice] ?? 0)
+        return clamp(jadedness + perDay, parameters)
+    }
+
+    /// Jadedness after `days` nights for a player whose rates are measured: his drift each night, whatever he trains at.
+    public static func jadednessAfterDays(_ days: Int, _ jadedness: Double, measured rates: JadednessRates,
+                                          parameters: EngineParameters) -> Double {
         var result = jadedness
-        for _ in 0..<max(0, days) { result = clamp(result + perDay, parameters) }
+        for _ in 0..<max(0, days) { result = clamp(result + rates.drift.value, parameters) }
         return result
     }
 

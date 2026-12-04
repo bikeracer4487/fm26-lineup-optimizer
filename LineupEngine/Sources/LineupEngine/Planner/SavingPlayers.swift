@@ -70,10 +70,10 @@ public enum SavingPlayers {
                   let rating = item.tiers.ratings[player.id]?[slot],
                   let advantage = item.tiers.advantage(of: player.id) else { continue }
 
-            let intensity = settings.trainingIntensity
-            let rest = try FitnessProjection.afterDays(gap, fitness, player: player, intensity: intensity, rates: rates, parameters: parameters)
+            let training = settings.training
+            let rest = try FitnessProjection.afterDays(gap, fitness, player: player, training: training, rates: rates, parameters: parameters)
             let played = try FitnessProjection.afterMatch(fitness, player: player, position: position, rates: rates, parameters: parameters)
-            let play = try FitnessProjection.afterDays(gap, played, player: player, intensity: intensity, rates: rates, parameters: parameters)
+            let play = try FitnessProjection.afterDays(gap, played, player: player, training: training, rates: rates, parameters: parameters)
 
             let loss: Double
             let broke = try breaksRiskRule(play, of: player, importance: m.importance, parameters: parameters)

@@ -3,19 +3,24 @@ import Testing
 
 /// The sentences under three of the app's Settings: what each control does, and what its figures rest on.
 @Suite struct AdvisorTextSettingsTests {
-    @Test func theIntensityNamesAreTheGamesWords() {
-        #expect(TrainingIntensity.allCases.map(AdvisorText.trainingIntensityName) == ["Half or less", "Normal", "Double"])
+    @Test func theChoicesAndBandsAreTheGamesWords() {
+        #expect(TrainingChoice.allCases.map(AdvisorText.trainingChoiceName)
+            == ["No pitch or gym work", "Half Intensity", "Normal Intensity", "Double Intensity"])
+        #expect(ConditionBand.allCases.map(AdvisorText.conditionBandName)
+            == ["Very poor condition", "Poor condition", "Fair condition", "Good condition", "Excellent condition"])
     }
 
-    @Test func trainingIntensitySaysWhatToSetAndWhatItRestsOn() {
-        #expect(AdvisorText.trainingIntensityHelp
-            == "Set it to what your players in Good and Excellent condition train at, on the game's Training Intensity tab. "
-            + "The plan brings condition back 20% faster between matches at Half or less and 20% slower at Double, and "
-            + "jadedness falls the same way for a player whose own rate your imports have not yet measured. These figures "
-            + "are carried over from FM26; FM27's testers report the direction, not the size.")
-        // The two 20%s are the engine's.
-        let recovery = EngineParameters.fm27.trainingIntensityRecovery.value
-        #expect(recovery[.low] == 1.2 && recovery[.medium] == 1.0 && recovery[.high] == 0.8)
+    @Test func theTrainingTableSaysWhatToSetAndWhatItRestsOn() {
+        #expect(AdvisorText.trainingTableHelp
+            == "Set each band as it is on the game's Training Intensity tab. A player's band is read from his condition "
+            + "each day. Jadedness falls by 13 a day with no pitch or gym work, 10 at Half, 7 at Normal and 4 at Double, "
+            + "and by 8 the night after a match, for a player whose own rate your imports have not yet measured "
+            + "(measured in your save; Half is this tool's estimate). Training does not change how fast condition comes "
+            + "back.")
+        // The figures are the engine's, rounded.
+        let byChoice = EngineParameters.fm27.trainingRecovery.value.jadednessByChoice
+        #expect(byChoice[.none] == 13 && byChoice[.half] == 9.9 && byChoice[.normal] == 6.7 && byChoice[.double] == 4.4)
+        #expect(EngineParameters.fm27.trainingRecovery.value.jadednessAfterMatch == 8)
     }
 
     @Test func theConditionFloorSaysWhatWasMeasuredAndWhatAnOwnFloorDoes() {

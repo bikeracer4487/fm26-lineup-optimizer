@@ -43,10 +43,8 @@ public enum RestBeforeLine {
             let m = item.fixture
             let days = previous.days(to: m.date)
             previous = m.date
-            starting = FitnessProjection.jadednessAfterDays(days, starting, intensity: settings.trainingIntensity,
-                                                            rates: rates, parameters: parameters)
-            resting = FitnessProjection.jadednessAfterDays(days, resting, intensity: settings.trainingIntensity,
-                                                           rates: rates, parameters: parameters)
+            starting = FitnessProjection.jadednessAfterDays(days, starting, measured: rates, parameters: parameters)
+            resting = FitnessProjection.jadednessAfterDays(days, resting, measured: rates, parameters: parameters)
             // A fixture the manager has rejected him for is one he does not start, either way, and being jaded for a
             // match he will not play costs him nothing: it cannot be M.
             guard !m.rejected.contains(player.id) else { continue }

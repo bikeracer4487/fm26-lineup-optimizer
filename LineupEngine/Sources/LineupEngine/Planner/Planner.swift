@@ -24,6 +24,9 @@ public struct PlanRequest: Sendable {
     public var advisedToLeave: Set<PlayerID>
     /// Each player's measured pair; a player with none is projected with the fixed figures.
     public var rates: [PlayerID: JadednessRates]
+    /// Starters of a match played on `asOf` whose import already holds it: each starts the projection having just
+    /// played, so his first night is the night after a match. A match still awaiting its import belongs in `played`.
+    public var justPlayed: Set<PlayerID>
     public var settings: PlanSettings
     /// What is known of each young player's growth (`Reach.estimate`); `.unknown` when nothing is.
     public var growth: GrowthContext
@@ -31,10 +34,10 @@ public struct PlanRequest: Sendable {
     public init(fixtures: [Fixture], players: [Player], ownClub: String?, asOf: Day, confirmed: [ConfirmedLineup],
                 played: [ConfirmedLineup] = [], retraining: [Retraining], marks: [PlayerID: SaleMark] = [:],
                 advisedToLeave: Set<PlayerID> = [], rates: [PlayerID: JadednessRates] = [:],
-                settings: PlanSettings, growth: GrowthContext = .unknown) {
+                justPlayed: Set<PlayerID> = [], settings: PlanSettings, growth: GrowthContext = .unknown) {
         self.fixtures = fixtures; self.players = players; self.ownClub = ownClub; self.asOf = asOf
         self.confirmed = confirmed; self.played = played; self.retraining = retraining; self.marks = marks
-        self.advisedToLeave = advisedToLeave; self.rates = rates; self.settings = settings
+        self.advisedToLeave = advisedToLeave; self.rates = rates; self.justPlayed = justPlayed; self.settings = settings
         self.growth = growth
     }
 }
@@ -146,7 +149,8 @@ public struct Planner: Sendable {
         let known = Set(players.map(\.id))
         let (imported, anyEarlyMatch) = try afterEarlyMatches(
             request.played.filter { $0.date < request.asOf }, players: players, known: known, asOf: request.asOf,
-            intensity: settings.trainingIntensity, rates: request.rates)
+            justPlayed: request.justPlayed,
+            training: settings.training, rates: request.rates)
         var fitness = imported
         var projectedTo = request.asOf
         var anyMatchSoFar = anyEarlyMatch
@@ -155,7 +159,7 @@ public struct Planner: Sendable {
         var planned: [PlannedFixture] = []
         for event in Self.events(fixtures, played: request.played, asOf: request.asOf) {
             fitness = try advance(fitness, players: players, days: projectedTo.days(to: event.date),
-                                  intensity: settings.trainingIntensity, rates: request.rates)
+                                  training: settings.training, rates: request.rates)
             projectedTo = event.date
             let index: Int
             switch event {
@@ -293,8 +297,11 @@ public struct Planner: Sendable {
     /// starter takes the days since his previous such match, then the match; then the days from his last such match to
     /// `asOf`. Nobody else moves. Also whether any match moved anyone.
     private func afterEarlyMatches(_ matches: [ConfirmedLineup], players: [Player], known: Set<PlayerID>, asOf: Day,
-                                   intensity: TrainingIntensity, rates: [PlayerID: JadednessRates]) throws -> ([PlayerID: ProjectedFitness], Bool) {
-        var fitness = Dictionary(uniqueKeysWithValues: players.map { ($0.id, ProjectedFitness($0)) })
+                                   justPlayed: Set<PlayerID>,
+                                   training: TrainingTable, rates: [PlayerID: JadednessRates]) throws -> ([PlayerID: ProjectedFitness], Bool) {
+        var fitness = Dictionary(uniqueKeysWithValues: players.map {
+            ($0.id, ProjectedFitness($0, justPlayed: justPlayed.contains($0.id)))
+        })
         var lastMatch: [PlayerID: Day] = [:]
         for match in matches.sorted(by: { ($0.date, $0.fixture.raw) < ($1.date, $1.fixture.raw) }) {
             let positionOf = Self.positions(in: match, known: known)
@@ -303,7 +310,7 @@ public struct Planner: Sendable {
                 var current = fitness[player.id]!
                 if let since = lastMatch[player.id] {
                     current = try FitnessProjection.afterDays(since.days(to: match.date), current, player: player,
-                                                              intensity: intensity, rates: rates[player.id],
+                                                              training: training, rates: rates[player.id],
                                                               parameters: parameters)
                 }
                 fitness[player.id] = try FitnessProjection.afterMatch(current, player: player, position: position,
@@ -314,7 +321,7 @@ public struct Planner: Sendable {
         for player in players {
             guard let since = lastMatch[player.id] else { continue }
             fitness[player.id] = try FitnessProjection.afterDays(since.days(to: asOf), fitness[player.id]!, player: player,
-                                                                 intensity: intensity, rates: rates[player.id],
+                                                                 training: training, rates: rates[player.id],
                                                                  parameters: parameters)
         }
         return (fitness, !lastMatch.isEmpty)
@@ -333,11 +340,11 @@ public struct Planner: Sendable {
 
     /// Everyone takes `days` nights without a match.
     private func advance(_ fitness: [PlayerID: ProjectedFitness], players: [Player], days: Int,
-                         intensity: TrainingIntensity, rates: [PlayerID: JadednessRates]) throws -> [PlayerID: ProjectedFitness] {
+                         training: TrainingTable, rates: [PlayerID: JadednessRates]) throws -> [PlayerID: ProjectedFitness] {
         guard days > 0 else { return fitness }
         var next = fitness
         for player in players {
-            next[player.id] = try FitnessProjection.afterDays(days, fitness[player.id]!, player: player, intensity: intensity,
+            next[player.id] = try FitnessProjection.afterDays(days, fitness[player.id]!, player: player, training: training,
                                                               rates: rates[player.id], parameters: parameters)
         }
         return next

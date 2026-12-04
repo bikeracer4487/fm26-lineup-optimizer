@@ -336,7 +336,8 @@ public struct RatingProfile: Sendable {
              "FM27 Match Lab, Study 40 (39,960 replays of the owner's two saves, one tactic each): each cell more than 2.5 "
                 + "standard errors from the profile's former multiplier, set where the lab's ratio and the app's own fit agree "
                 + "(tools/lab_scoring/cells40.py), in place of Purity's or FM26's multiplier for that cell; "
-                + "docs/Research/fm27-attribute-values-in-the-saved-tactic.md"),
+                + "docs/Research/fm27-attribute-values-in-the-saved-tactic.md. FM27 Match Lab, Study 44, in play: the cells are "
+                + "worth +0.004 expected points a game (SE 0.003), weak, all of it when players are tired"),
             ("measuredEmphasisShare", .derived,
              "design docs/superpowers/specs/2026-11-30-fm27-forum-research-changes-design.md, Part 1: the emphasis is measured, "
                 + "so it is applied in full (a share of \(measured.share)); with the cap, it keeps a measured multiplier from 0 "

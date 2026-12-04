@@ -6,10 +6,10 @@ import Testing
     let parameters = EngineParameters.fm27
 
     func advice(_ players: [Player], history: [ConfirmedLineup] = [], ownClub: String? = "Oxford City",
-                intensity: TrainingIntensity = .medium, trends: FitnessTrends = .none,
+                training: TrainingTable = .standard, trends: FitnessTrends = .none,
                 parameters: EngineParameters? = nil) throws -> [RestAdvice] {
         try Rest.advice(players: players, ownClub: ownClub, history: StartHistory(history), asOf: asOf,
-                        intensity: intensity, trends: trends, parameters: parameters ?? self.parameters)
+                        training: training, trends: trends, parameters: parameters ?? self.parameters)
     }
 
     func one(_ player: Player, history: [ConfirmedLineup] = [], trends: FitnessTrends = .none,
@@ -113,7 +113,7 @@ import Testing
         var fitness = ProjectedFitness(man(15))
         var expected = 0
         while fitness.condition < 0.75 {
-            fitness = try FitnessProjection.afterDays(1, fitness, player: man(15), intensity: .medium, parameters: parameters)
+            fitness = try FitnessProjection.afterDays(1, fitness, player: man(15), training: .standard, parameters: parameters)
             expected += 1
         }
         #expect(expected > 0 && prone.days == expected)
@@ -191,12 +191,30 @@ import Testing
         #expect(a.reasons == ["Jadedness 640 is more than 200 above his limit of 400: a holiday clears it fastest"])
     }
 
-    @Test func restCountsDaysAtTheRestRate() throws {
-        #expect(try one(Player.fixture(jadedness: 450))?.days == 7)
-        // Exactly divisible: (420 − 320) / 20 is 5.
-        #expect(try one(Player.fixture(jadedness: 420))?.days == 5)
-        // Training intensity does not scale it.
-        #expect(try advice([Player.fixture(jadedness: 450)], intensity: .high).first?.days == 7)
+    @Test func daysToClearFollowTheTable() throws {
+        // At full condition he is excellent, Double Intensity: 4.4 a day from 450 to the 320 watch line, 30 days.
+        #expect(try one(Player.fixture(jadedness: 450))?.days == 30)
+        #expect(try one(Player.fixture(jadedness: 420))?.days == 23)
+        // With no pitch or gym work at every band: 13 a day. Exactly divisible: (450 - 320) / 13 is 10.
+        let rest = TrainingTable.every(.none)
+        #expect(try advice([Player.fixture(jadedness: 450)], training: rest).first?.days == 10)
+        #expect(try advice([Player.fixture(jadedness: 420)], training: rest).first?.days == 8)
+    }
+
+    @Test func justPlayedCountsItsFirstNight() throws {
+        // At full condition, 4.4 a night; having just played, the first night takes 8: from 450 to the 320 watch line,
+        // 8 then 4.4 a night for 122 more, 29 nights in all, one fewer than 30.
+        let p = Player.fixture(jadedness: 450)
+        let played = try Rest.advice(players: [p], ownClub: "Oxford City", history: StartHistory([]), asOf: asOf,
+                                     training: .standard, justPlayed: [p.id], parameters: parameters)
+        #expect(played.first?.days == 29)
+        #expect(try one(p)?.days == 30)
+    }
+
+    @Test func aHolidayStillTakesFiftyADay() throws {
+        // (650 - 320) / 50 is 6.6: 7 days, whatever the table.
+        #expect(try one(Player.fixture(jadedness: 650))?.days == 7)
+        #expect(parameters.holidayJadednessRecoveryPerDay.value == 50)
     }
 
     @Test func lowConditionCountsTheDaysTheProjectionNeeds() throws {
@@ -204,17 +222,16 @@ import Testing
         var fitness = ProjectedFitness(p)
         var expected = 0
         while fitness.condition < parameters.conditionFloor.value {
-            fitness = try FitnessProjection.afterDays(1, fitness, player: p, intensity: .medium, parameters: parameters)
+            fitness = try FitnessProjection.afterDays(1, fitness, player: p, training: .standard, parameters: parameters)
             expected += 1
         }
         let a = try #require(try one(p))
         #expect(a.level == .rest)
         #expect(a.days == expected)
         #expect(expected > 0)
-        // Low intensity recovers faster, high slower.
-        let atLow = try advice([p], intensity: .low).first?.days
-        let atHigh = try advice([p], intensity: .high).first?.days
-        #expect((atLow ?? 99) <= expected && expected <= (atHigh ?? -1))
+        // Condition comes back alike whatever the table.
+        let allDouble = TrainingTable.every(.double)
+        #expect(try advice([p], training: allDouble).first?.days == expected)
     }
 
     /// Condition regained at a flat 1/64 a day, with the floor at 0.75, so the sums are exact.
@@ -237,14 +254,28 @@ import Testing
         #expect(try one(Player.fixture(condition: 0.75 - 15 * 0.015625), parameters: longer)?.days == 15)
     }
 
+    /// Days until his jadedness is at or under `line` with no match, at the standard table, walked as Rest walks them.
+    func clearDays(_ player: Player, line: Double, parameters q: EngineParameters) throws -> Int {
+        var fitness = ProjectedFitness(player)
+        var days = 0
+        while fitness.jadedness > line + 1e-9 {
+            fitness = try FitnessProjection.afterDays(1, fitness, player: player, training: .standard, parameters: q)
+            days += 1
+        }
+        return days
+    }
+
     @Test func whenBothApplyTheLargerCounts() throws {
-        // Jadedness 340 over a limit of 300 needs (340 − 240) / 20 = 5 days; condition needs 10 at the full rate, and 11
-        // while jadedness above 0 slows its return (the factor is 0.886 at 340, rising to 1 as jadedness falls).
+        // Jadedness 340 over a limit of 300, down to 240 with no pitch or gym work below good: 8 days. The condition
+        // needs 10 at the full rate and 12 while jadedness above 0 slows its return. The larger counts.
         let p = Player.fixture(age: 32, condition: 0.75 - 10 * 0.015625, jadedness: 340)
-        #expect(try one(p, parameters: flatRecovery)?.days == 11)
-        // Jadedness 480 needs (480 − 240) / 20 = 12; condition needs 1.
+        #expect(try clearDays(p, line: 240, parameters: flatRecovery) == 8)
+        #expect(try one(p, parameters: flatRecovery)?.days == 12)
+        // Jadedness 480 with condition needing 1 day: the jadedness count decides.
         let q = Player.fixture(age: 32, condition: 0.75 - 0.015625, jadedness: 480)
-        #expect(try one(q, parameters: flatRecovery)?.days == 12)
+        let qDays = try clearDays(q, line: 240, parameters: flatRecovery)
+        #expect(qDays > 1)
+        #expect(try one(q, parameters: flatRecovery)?.days == qDays)
         // Condition not clear within fourteen days leaves the whole estimate unknown.
         let r = Player.fixture(age: 32, condition: 0.5, jadedness: 340)
         #expect(try one(r, parameters: flatRecovery)?.days == nil)
@@ -267,10 +298,11 @@ import Testing
         let a = try #require(try one(hardy(jadedness: 410)))
         #expect(a.level == .rest)
         #expect(a.reasons == ["Jadedness 410 is above 400: the lineup leaves him out of all but high-importance matches"])
-        // Down to 400, the lower of his watch line (424) and the lineup's line: (410 − 400) / 20 rounds up to 1.
-        #expect(a.days == 1)
-        // At 450, down to 400 takes 3 days; down to his watch line would take 2.
-        #expect(try one(hardy(jadedness: 450))?.days == 3)
+        // Down to 400, the lower of his watch line (424) and the lineup's line, at Double Intensity's 4.4 a day:
+        // 10 / 4.4 rounds up to 3.
+        #expect(a.days == 3)
+        // At 450, down to 400 takes 12 days; down to his watch line would take 6.
+        #expect(try one(hardy(jadedness: 450))?.days == 12)
     }
 
     @Test func atTheLineupsLineHeIsNotListedForIt() throws {
@@ -280,25 +312,26 @@ import Testing
     @Test func withTheStandardLimitTheLineIsNamedOnce() throws {
         let a = try #require(try one(Player.fixture(jadedness: 410)))
         #expect(a.reasons == ["Jadedness 410 is above his limit of 400: rest him from training and matches"])
-        #expect(a.days == 5)
+        // 90 to his watch line at 4.4 a day.
+        #expect(a.days == 21)
     }
 
     @Test func belowTheLineupsLineHisOwnLimitDecides() throws {
-        // Aged 32, a limit of 300: (350 − 240) / 20 rounds up to 6.
+        // Aged 32, a limit of 300: (350 − 240) / 4.4 is 25.
         let a = try #require(try one(Player.fixture(age: 32, jadedness: 350)))
         #expect(a.level == .rest)
         #expect(a.reasons == ["Jadedness 350 is above his limit of 300: rest him from training and matches"])
-        #expect(a.days == 6)
+        #expect(a.days == 25)
     }
 
     @Test func overBothLinesBothAreNamedAndTheLowerLineSetsTheDays() throws {
-        // A limit of 300, so his watch line (240) is lower than 400: (450 − 240) / 20 rounds up to 11.
+        // A limit of 300, so his watch line (240) is lower than 400: (450 − 240) / 4.4 rounds up to 48.
         let a = try #require(try one(Player.fixture(age: 32, condition: 0.68, jadedness: 450)))
         #expect(a.reasons == ["Jadedness 450 is above his limit of 300: rest him from training and matches",
                               "Jadedness 450 is above 400: the lineup leaves him out of all but high-importance matches",
                               "Condition 68% is below the 70% floor"])
         let b = try #require(try one(Player.fixture(age: 32, jadedness: 450)))
-        #expect(b.days == 11)
+        #expect(b.days == 48)
         // The reason comes after the holiday reason and before the condition reason.
         let holiday = try #require(try one(hardy(jadedness: 740, condition: 0.68)))
         #expect(holiday.level == .holiday)
@@ -337,7 +370,7 @@ import Testing
     }
 
     @Test func theBasisIsTheWeakestEvidenceBehindTheAdvice() throws {
-        // Over the standard 400 line, with days: the days rest on restWatchShare and jadednessRecoveryPerDay.
+        // Over the standard 400 line, with days: the days rest on restWatchShare and trainingRecovery.
         #expect(try one(Player.fixture(jadedness: 450))?.basis == .carriedOverFM26)
         #expect(try one(Player.fixture(age: 32, jadedness: 450))?.basis == .carriedOverFM26)
         #expect(try one(Player.fixture(jadedness: 640))?.basis == .derived)
@@ -355,32 +388,32 @@ import Testing
         var q = base ?? parameters
         func relabel<T>(_ p: Parameter<T>) -> Parameter<T> { Parameter(p.value, evidence, source: "test") }
         if names.contains("restWatchShare") { q.restWatchShare = relabel(q.restWatchShare) }
-        if names.contains("jadednessRecoveryPerDay") { q.jadednessRecoveryPerDay = relabel(q.jadednessRecoveryPerDay) }
+        if names.contains("trainingRecovery") { q.trainingRecovery = relabel(q.trainingRecovery) }
         if names.contains("holidayJadednessRecoveryPerDay") { q.holidayJadednessRecoveryPerDay = relabel(q.holidayJadednessRecoveryPerDay) }
         if names.contains("holidayMargin") { q.holidayMargin = relabel(q.holidayMargin) }
         if names.contains("conditionFloor") { q.conditionFloor = relabel(q.conditionFloor) }
         if names.contains("conditionRecoveryPerDay") { q.conditionRecoveryPerDay = relabel(q.conditionRecoveryPerDay) }
         if names.contains("naturalFitnessRecoveryPerPoint") { q.naturalFitnessRecoveryPerPoint = relabel(q.naturalFitnessRecoveryPerPoint) }
-        if names.contains("trainingIntensityRecovery") { q.trainingIntensityRecovery = relabel(q.trainingIntensityRecovery) }
         if names.contains("restConditionEstimateDays") { q.restConditionEstimateDays = relabel(q.restConditionEstimateDays) }
         return q
     }
 
     @Test func theParametersBehindTheDaysJoinTheBasis() throws {
-        // A rest for jadedness: restWatchShare and jadednessRecoveryPerDay.
-        let measured = relabelled(["restWatchShare", "jadednessRecoveryPerDay"], .fm27Measured)
+        // A rest for jadedness: restWatchShare and trainingRecovery.
+        let measured = relabelled(["restWatchShare", "trainingRecovery"], .fm27Measured)
         #expect(try one(Player.fixture(jadedness: 450), parameters: measured)?.basis == .fm27Observation)
-        let slow = relabelled(["jadednessRecoveryPerDay"], .derived, in: measured)
+        let slow = relabelled(["trainingRecovery"], .derived, in: measured)
         #expect(try one(Player.fixture(jadedness: 450), parameters: slow)?.basis == .derived)
-        // A holiday: holidayJadednessRecoveryPerDay, not jadednessRecoveryPerDay.
+        // A holiday: holidayJadednessRecoveryPerDay, not trainingRecovery.
         let holiday = relabelled(["restWatchShare", "holidayMargin", "holidayJadednessRecoveryPerDay"], .fm27Measured, in: slow)
         #expect(try one(Player.fixture(jadedness: 640), parameters: holiday)?.basis == .fm27Observation)
         let slowHoliday = relabelled(["holidayJadednessRecoveryPerDay"], .derived, in: holiday)
         #expect(try one(Player.fixture(jadedness: 640), parameters: slowHoliday)?.basis == .derived)
         // Low condition: the condition-recovery parameters, while the days are known.
-        let condition = relabelled(["conditionFloor", "naturalFitnessRecoveryPerPoint", "trainingIntensityRecovery",
+        let condition = relabelled(["conditionFloor", "naturalFitnessRecoveryPerPoint", "trainingRecovery",
                                     "restConditionEstimateDays"], .fm27Measured)
-        #expect(try one(Player.fixture(condition: 0.65), parameters: condition)?.basis == .carriedOverFM26)
+        // The recovery curve is measured since 3 December 2026: the weakest left is the lineup's line's observation.
+        #expect(try one(Player.fixture(condition: 0.65), parameters: condition)?.basis == .fm27Observation)
         var oneDay = relabelled(["conditionRecoveryPerDay"], .derived, in: condition)
         #expect(try one(Player.fixture(condition: 0.65), parameters: oneDay)?.basis == .derived)
         // Looking one day ahead, 69% is clear in a day but 50% is not: with no days, the recovery is not behind it.
@@ -578,8 +611,8 @@ import Testing
         #expect(a.days == 13)
         #expect(!a.trend.restWillNotClear)
         #expect(a.basis == .derived)
-        // With nothing measured: 130 ÷ 20, rounded up, as before.
-        #expect(try one(p)?.days == 7)
+        // With nothing measured: 130 at Double Intensity's 4.4 a day.
+        #expect(try one(p)?.days == 30)
         // His own drift counts the same.
         #expect(try one(p, trends: trends(p, drift: MeasuredRate(-26, .own(intervals: 3)), used: 4))?.days == 5)
     }
@@ -587,7 +620,7 @@ import Testing
     @Test func theDriftsEvidenceJoinsTheBasisOfTheDays() throws {
         // Every label FM27 measured but the trend rules': the days rest on them, so the basis is theirs.
         let p = Player.fixture(jadedness: 450)
-        var q = relabelled(["restWatchShare", "jadednessRecoveryPerDay"], .fm27Measured)
+        var q = relabelled(["restWatchShare", "trainingRecovery"], .fm27Measured)
         q.jadedThreshold = Parameter(q.jadedThreshold.value, .fm27Measured, source: "test")
         q.jadednessTrendRules = Parameter(q.jadednessTrendRules.value, .carriedOverFM26, source: "test")
         let measured = try #require(try one(p, trends: trends(p, drift: MeasuredRate(-10, .squad(.firstTeam)), used: 2),
@@ -617,7 +650,7 @@ import Testing
         var rules = q.jadednessTrendRules.value
         rules.passDateWithinDays = 5
         q.jadednessTrendRules = Parameter(rules, .derived, source: "test")
-        #expect(try one(p, parameters: q)?.days == 7)
+        #expect(try one(p, parameters: q)?.days == 30)
         let tired = Player.fixture(jadedness: 650)
         let holiday = try #require(try one(tired, trends: trends(tired, drift: MeasuredRate(-0.1, .squad(.firstTeam)),
                                                                  used: 2), parameters: q))
@@ -672,7 +705,7 @@ import Testing
             var fitness = ProjectedFitness(p)
             var days = 0
             while fitness.condition < flatRecovery.conditionFloor.value {
-                fitness = try FitnessProjection.afterDays(1, fitness, player: p, intensity: .medium, rates: rates,
+                fitness = try FitnessProjection.afterDays(1, fitness, player: p, training: .standard, rates: rates,
                                                           parameters: flatRecovery)
                 days += 1
             }
