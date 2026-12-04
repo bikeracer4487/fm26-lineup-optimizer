@@ -311,6 +311,19 @@ public enum SampleData {
     /// The names of the three first-team players banned in `modelWithBans`.
     public static let bannedNames = ["Darnell Johnson", "Dejan Tetek", "Tyrone Marsh"]
 
+    /// The sample model with Alfie Potter, 37, at jadedness 900, more than 200 over his limit, so the Squad screen's
+    /// holiday note names him and his row carries the tag.
+    @MainActor public static func modelWithAHoliday(repositoryRoot: URL) throws -> AppModel {
+        let model = try build(repositoryRoot: repositoryRoot).model
+        edit(model) { player in
+            if player.name == "Alfie Potter" { player.jadedness = 900 }
+        }
+        guard model.holidayNote != nil else {
+            throw SampleDataError(description: "The sample model has no player the holiday note names.")
+        }
+        return model
+    }
+
     /// The sample model with three of its first eleven banned, as after a match in which each took the booking that
     /// brings a ban. With `notForTheFirstMatch`, the owner has said the bans are not for the first fixture.
     @MainActor public static func modelWithBans(repositoryRoot: URL, notForTheFirstMatch: Bool = false) throws -> AppModel {

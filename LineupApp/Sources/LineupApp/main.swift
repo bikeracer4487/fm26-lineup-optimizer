@@ -38,7 +38,9 @@
 //                                              which the U18s and the opponent were not fetched
 //                                              ("squad-refreshed-…", and in the narrow window
 //                                              "squad-refreshed-narrow-…"), and after one stopped for want of
-//                                              the Accessibility permission ("squad-no-permission-…"),
+//                                              the Accessibility permission ("squad-no-permission-…"), with a
+//                                              player who needs a week's holiday ("squad-holiday-…",
+//                                              "squad-holiday-narrow-…"),
 //                                              each run on a scripted FMRTE; and the Tactics screen
 //                                              empty and with a tactic that has a problem ("tactics-empty-…",
 //                                              "tactics-problem-…"). The Tactics editor is drawn with a slot
@@ -328,7 +330,7 @@ func fail(_ message: String) -> Never {
 /// Which state of the sample data to start from.
 enum SampleState {
     case plain, failedImport, afterImport, tacticProblem, unsavedTacticChange, pastFixtures
-    case duringRefresh, afterRefreshWithFailures, withoutAccessibility
+    case duringRefresh, afterRefreshWithFailures, withoutAccessibility, holiday
     case afterConfirmingFirst, midSeason, earlierSeason, summer, bans, bansNotForTheFirst, choices, missedFixture, missedEleven, missedElevenWhileStopped, twoMatchesOnOneDay
     case jadedPlayers, nobodyNeedingRest, beforeRetraining, retrainingUnderWay, retrainingBehind, nothingToRetrain, loanee
     case individualTrainingSet
@@ -352,6 +354,7 @@ enum SampleState {
         case .duringRefresh: return try SampleData.modelDuringRefresh(repositoryRoot: url)
         case .afterRefreshWithFailures: return try SampleData.modelAfterRefreshWithFailures(repositoryRoot: url)
         case .withoutAccessibility: return try SampleData.modelWithoutAccessibility(repositoryRoot: url)
+        case .holiday: return try SampleData.modelWithAHoliday(repositoryRoot: url)
         case .tacticProblem: return try SampleData.modelWithTacticProblem(repositoryRoot: url)
         case .unsavedTacticChange: return try SampleData.modelWithUnsavedTacticChange(repositoryRoot: url)
         case .pastFixtures: return try SampleData.modelWithPastFixtures(repositoryRoot: url)
@@ -1044,6 +1047,11 @@ let narrowWindow = CGSize(width: 800, height: 700)
             }
             try ScreenPictures.write(model: sampleModel(root, .afterRefreshWithFailures), to: directory,
                                      size: narrowWindow, variant: "refreshed-narrow", screens: [.squad])
+            // A player who needs a week's holiday: the note above the table and the tag in his row.
+            try ScreenPictures.write(model: sampleModel(root, .holiday), to: directory, size: size, variant: "holiday",
+                                     screens: [.squad])
+            try ScreenPictures.write(model: sampleModel(root, .holiday), to: directory, size: narrowWindow,
+                                     variant: "holiday-narrow", screens: [.squad])
             try drawFixtures(root, to: directory, size: size)
             try drawMatchSelection(root, to: directory, size: size)
             try drawElevens(root, to: directory, size: size)

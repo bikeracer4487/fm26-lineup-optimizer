@@ -66,6 +66,7 @@ public struct SquadScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             ImportPanel(model: model, navigation: navigation)
             warnings
+            holiday
             titleRow
         }
         .padding(.bottom, Theme.Spacing.m)
@@ -87,6 +88,22 @@ public struct SquadScreen: View {
                 }
                 ForEach(listed, id: \.self) { warning in
                     Text(warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: Theme.Sticky.noticeMaximumWidth, alignment: .leading)
+        }
+    }
+
+    /// The players Rest says to send on a week's holiday, on a pink note of their own, in the engine's words.
+    @ViewBuilder private var holiday: some View {
+        if let note = model.holidayNote {
+            WarningNote(tilt: NoteTilt.degrees(at: 2)) {
+                Text(note.heading)
+                    .font(Theme.Typeface.display(Theme.TypeSize.noteHeading))
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(note.lines, id: \.self) { line in
+                    Text(line)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
