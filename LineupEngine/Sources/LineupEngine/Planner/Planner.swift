@@ -12,7 +12,7 @@ public struct PlanRequest: Sendable {
     /// Matches whose load the imported fitness does not include; any order. Each one's starters take a match in the
     /// projection on its date. One dated before `asOf` is taken from the imported figures, as for starters whose squad
     /// was last imported before it: they take the match, then the days from it to `asOf` as rest days at the plan's
-    /// training intensity, and nobody else is moved by those days. They do not count as starts: a played match that
+    /// training table, and nobody else is moved by those days. They do not count as starts: a played match that
     /// should count towards runs of starts belongs in `confirmed` too.
     public var played: [ConfirmedLineup]
     public var retraining: [Retraining]

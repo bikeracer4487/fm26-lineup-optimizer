@@ -106,7 +106,7 @@ enum Report {
     }
 
     /// The lines at the top of the advice and the scouting report: tactic, day, the import summary and its warnings, the
-    /// rating profile, the training intensity and the confirmed lineups.
+    /// rating profile, the training table and the confirmed lineups.
     /// The training table, very poor to excellent: "none,none,none,normal,double".
     private static func tableText(_ training: TrainingTable) -> String {
         ConditionBand.allCases.map { training[$0].rawValue }.joined(separator: ",")

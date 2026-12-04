@@ -3,7 +3,7 @@ import LineupEngine
 
 extension AppModel {
     /// The advisors' report for the saved state, from the plan's players, club, starting day, history and parameters,
-    /// the plan settings' training intensity, the retrainings handed to the planner and those turned down, with the
+    /// the plan settings' training table, the retrainings handed to the planner and those turned down, with the
     /// primary tactic and every saved tactic the engine accepts. Worked out when first read after a replan, and kept
     /// until the next. The plan failing does not stop the advice, and the advice failing does not stop the plan.
     public var adviceState: AdviceState {

@@ -687,4 +687,20 @@ import LineupEngine
         }
         #expect(model.history[0].names[PlayerID(key: "jonny maxted")] == "Jonny Maxted")
     }
+
+    @Test func aSettingsFileFromBeforeTheTrainingTableOpensWithTheOwnersTable() throws {
+        // The owner's own settings file as the app wrote it until 3 December 2026: one intensity, no table.
+        let t = try TestModel()
+        let old = #"{"value":{"clubName":"Oxford City","currentDate":"2030-03-30","plan":{"development":1,"horizon":5,"savingPlayers":1,"stability":0,"trainingIntensity":"high"},"trainingFacilities":20},"version":1}"#
+        try Data(old.utf8).write(to: t.directory.appendingPathComponent("settings.json"))
+        let model = t.reopened()
+        #expect(model.notices.isEmpty)
+        #expect(model.settings.plan.training == .standard)
+        #expect(model.settings.clubName == "Oxford City" && model.settings.plan.horizon == 5)
+        // The next save writes the table and not the old intensity.
+        model.setTraining(.half, for: .good)
+        let written = try String(contentsOf: t.directory.appendingPathComponent("settings.json"), encoding: .utf8)
+        #expect(written.contains("\"training\"") && !written.contains("trainingIntensity"))
+        #expect(t.reopened().settings.plan.training[.good] == .half)
+    }
 }

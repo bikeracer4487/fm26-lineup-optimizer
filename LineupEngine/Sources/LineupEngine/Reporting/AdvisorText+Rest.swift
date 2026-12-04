@@ -114,8 +114,11 @@ extension AdvisorText {
 
     /// What the game's fitness messages mean, each line with its evidence.
     public static func gameMessages(parameters: EngineParameters) -> [String] {
-        let sharpness = (parameters.sharpnessDecayPerDay.value * 1_000).rounded() / 10
-        let percent = sharpness == sharpness.rounded() ? String(Int(sharpness)) : String(sharpness)
+        func percent(_ perDay: Double) -> String {
+            let value = (perDay * 1_000).rounded() / 10
+            return value == value.rounded() ? String(Int(value)) : String(value)
+        }
+        let high = parameters.sharpnessDecayHigh.value
         return [
             "'Tired after last match' and 'Very tired after last match' describe condition after a match and clear in "
                 + "days. They are not a reason for a holiday. (this tool's reading of the wording)",
@@ -125,9 +128,10 @@ extension AdvisorText {
             "In a match, a player is injured more often when he kicks off tired, and steeply so below "
                 + "\(Display.percent(EngineParameters.fm27.conditionFloor.value)) condition; jadedness barely moves the risk. "
                 + "(FM27 measured)",
-            "A holiday costs about \(percent)% of sharpness a day and the matches missed. A full rest day after each "
-                + "match, and lighter training below full condition, cost less. (FM27 tests; the holiday's effect is "
-                + "carried over from FM24)",
+            "A holiday costs about \(percent(high.perDay))% of sharpness a day above \(Display.percent(high.from)) and "
+                + "\(percent(parameters.sharpnessDecayPerDay.value))% below, and the matches missed. A full rest day after "
+                + "each match, and lighter training below full condition, cost less. (FM27 tests and your save; the "
+                + "holiday's effect is carried over from FM24)",
         ]
     }
 
@@ -165,8 +169,10 @@ extension AdvisorText {
     /// The heading of the note naming the players Rest puts at holiday.
     public static let holidayNoteHeading = "Send on a week's holiday"
 
-    /// The status shown in such a player's row.
+    /// The status shown in such a player's row, as a stamp.
     public static let needsHolidayStatus = "Needs a holiday"
+    /// The same within a row's list of statuses, which runs lower case ("injured, needs a holiday").
+    public static let needsHolidayInRow = "needs a holiday"
 
     /// One player's line on the note: his jadedness and his limit, then Rest's reason for him when there is one. Rest's
     /// reasons have no full stop; each sentence here ends with one.

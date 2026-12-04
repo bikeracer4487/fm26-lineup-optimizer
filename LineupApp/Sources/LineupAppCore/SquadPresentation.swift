@@ -42,7 +42,7 @@ public enum PlayerStatus: Equatable, Sendable {
         case .injured: "injured"
         case .banned: "banned"
         case .outOfContract: "out of contract"
-        case .needsHoliday: AdvisorText.needsHolidayStatus.prefix(1).lowercased() + AdvisorText.needsHolidayStatus.dropFirst()
+        case .needsHoliday: AdvisorText.needsHolidayInRow
         }
     }
 
