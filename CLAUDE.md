@@ -60,6 +60,7 @@ Design and plans (`docs/superpowers/`), in the order built:
 - The condition floor from measured injuries, the role score's share, four emphasis cells and league points (designed, built and installed on 3 December 2026, Tasks 1 to 8, from the lab's Studies 39 and 40 and the app's own scoring of Study 40; the owner made the four decisions and saw the comparison on the captured squad and his own, and the review's points, before the install; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-injury-floor-role-share-and-emphasis.md`, `specs/2026-12-03-fm27-injury-floor-role-share-and-emphasis-design.md`
 - Four areas in the top row, and Settings checked against the lab (designed and built on 3 December 2026, Tasks 1 to 7; the owner chose four areas over a sidebar and a Today board, saw the header's pictures before the other screens were moved under it, and chose what to do with three Settings controls; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-four-areas-and-settings-wording.md`, `specs/2026-12-03-fm27-four-areas-and-settings-wording-design.md`
 - Training and recovery, measured in the owner's save (designed and built on 3 December 2026, Tasks 1 to 8; the owner chose three game weeks of daily refreshes, Sat 26 January to Sat 16 February 2030 in the game, with a second at full time of each first-team match; the app keeps every import whole as a snapshot and the tool `tools/save_study` scores the engine's fitness forecast against them; the research document and the proposals are written when the stint ends, and reading the slow measures is designed at the season's end; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-training-and-recovery-save-study.md`, `specs/2026-12-03-fm27-training-and-recovery-save-study-design.md`
+- The save study's figures in the engine, training by condition band, the lab's Studies 44 and 45, and a holiday note (designed, built and installed on 3 and 4 December 2026, Tasks 1 to 10; the owner approved P26 to P31, asked for a highlighted note on the Squad screen when a player needs a week's holiday, chose the Rest screen's line and a note with a row tag, saw the comparison on his own squad before the install, and chose that Rest counts a jaded player's days with no training; the plan's closing sections list what changed and what is left): `plans/2026-12-03-fm27-save-study-changes-and-holiday-note.md`, `specs/2026-12-03-fm27-save-study-changes-and-holiday-note-design.md`
 
 ## The engine: `LineupEngine/`
 
@@ -69,7 +70,7 @@ Test it with:
 
     cd LineupEngine && swift test
 
-Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,173 tests and takes about a minute and a half.
+Run one suite or test with `swift test --filter <name>`. Test output must be clean: no build warnings. The suite has 2,197 tests and takes about a minute and a half.
 
 Try it on the captured squad. `select` prints the lineup with reasons; `--profile` picks the rating profile: `fm27` the standard (the four-tactic profile since 30 November 2026; `four-tactic` names the same one), `carried-over`, and, for `select` only, `both` (the standard and carried-over, compared, with the ratings that move most):
 
@@ -142,7 +143,7 @@ Build and test it with:
     tools/test_app.sh                           # from the repository root: every test, in about two minutes
     tools/test_app.sh --filter ScoutingTests    # one suite or test
 
-`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,401 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
+`tools/test_app.sh` runs the tests from an optimized build kept in `LineupApp/.build/tests`; use it while working (1,410 tests). `cd LineupApp && swift test` is the unoptimized run, with the assertions an optimized build leaves out. It takes about eight to twelve minutes, longer than a foreground command is given, so run it in the background, and run it once before work is called finished.
 
 Run it:
 

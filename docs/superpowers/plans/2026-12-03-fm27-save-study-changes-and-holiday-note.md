@@ -263,3 +263,20 @@
 - [ ] **Step 2:** Every test: `cd LineupEngine && swift test`, `tools/test_app.sh`, `cd LineupApp && swift test` in the background, `cd tools/save_study && swift test`, `python3 tools/save_study/fit.py --self-test`.
 - [ ] **Step 3:** With the owner's yes: `tools/build_app.sh`, then check the installed app opens on his data with his table in Settings and the date still his.
 - [ ] **Step 4:** Look at every unpushed commit for anything from the owner's save; push `fm27-native`; move `main` forward.
+
+## What changed during the build (3 and 4 December 2026)
+
+- **Tasks 1 to 4 were built and committed together.** The engine's tests could not compile until every caller of the old intensity moved to the table, and the end-to-end test that pins the captured squad's plan was re-pinned once, after Task 4.
+- **The three new figures are one parameter, `trainingRecovery`** (band lines, jadedness by choice, the night after a match): `EngineParameters` was at its 1 KB limit.
+- **Settings' five rows are menus,** as the design says, not the plan's tabs.
+- **Rest's days to clear walk the projection with no training** (`TrainingTable.noTraining`, 13 a day), the owner's call after the comparison: Rest's sentence tells him to rest a jaded player from training and matches. The design's call 4, following his table, is replaced.
+- **Rest's fixed-figure days are not capped by `passDateWithinDays`,** as before; the walk stops if a night stops bringing jadedness down.
+- **The comparison was run on a copy of the owner's files** in the scratchpad, with a small harness built against the engine before and after; nothing of it is kept.
+- **The review's fixes:** the Rest screen's holiday sentence (it quoted only the old daily sharpness loss), the row's lower-case status taken from the engine, and an app test of an old settings file. Deferred: the `?? 0` in the jadedness lookup (guarded by the parameters' checks), no upper bound on Rest's walk (unreachable with the app's figures), and a player in both `justPlayed` and a same-day `played` (the app cannot pass both).
+
+## Limits and small faults left
+
+- **A start adds 80 whatever the minutes,** and substitutes add nothing: the forecast's jadedness after a match is 9.5 too high for starters it knows (some were taken off) and 6.9 too low as it plans (substitutes and youth matches missed).
+- **Half Intensity's 9.9 and the poor band's line are guesses;** nobody in the save trained at Half and no heart below poor was read.
+- **`justPlayed` is all or nothing for a lineup:** if one squad's refresh at full time fails, none of its starters count as having just played.
+- **Not checked in the running app:** the Settings menus and the holiday note.
