@@ -299,6 +299,20 @@ The research document, the proposals and the reading of the fits are written whe
 - **The install went ahead before the unoptimized run**, which was holding the build folder while the owner held the game. It was run after.
 - **The first figures**, from the one pair of 26 January: for the confirmed eleven the engine's condition cost was 20.3 points against 20.3 lost (each man within −7.9 to +4.1), and jadedness rose 64.6 (42 to 81) against the fixed 60.
 
+## What the final review found, and what was done (3 December 2026)
+
+A fresh reviewer read the ten commits. Nothing critical; the app's part was found sound. Fixed, each with a test that failed first:
+
+- **Training intensity is read from the good and excellent lines alone** (`BandLines.intensity(at:)`). A man below the good line trains at nothing whichever lower band he is in; before, he was "unknown" unless poor and very poor had both been seen, and left the recovery fit.
+- **`check` names more of what breaks the order of a day's refreshes:** a first-team match day whose refresh at or before the match already includes the lineup (the morning's was missed), a third refresh on a match day, squads refreshed a different number of times, a first-team match with no confirmed lineup, and a match with no player's minutes.
+- **`intervals` stops at a match the files do not hold** (a confirmed lineup with no entry, or a squad that looks to have played with none), since its rows would be read as days with no match; `--allow-missing-matches` lets it run for a look at the forecast.
+- **The forecast as the app plans starts as the app does after an import:** with no match played, so sharpness falls on the night after a full-time refresh. The forecast with the matches known still takes none off that night.
+- **The least squares leaves out a column that adds nothing to those before it** and names it, so three sessions every day no longer empties the fits, and a match fit where every man played 90 minutes keeps its level.
+- **The fits count the rows left out** for jadedness at −500 and for full sharpness.
+- **A failed write's notice names no file:** "the snapshots folder could not be made" or "its file could not be written in the snapshots folder", one notice for the three squads.
+
+Left as they are: a player named in two slots of one confirmed lineup would be counted twice (the app makes no such lineup), and `loadSnapshots` does not refuse a version other than 1 (only 1 exists).
+
 ## Limits and small faults left
 
 - **Not checked in the running app:** the new heading and note. They were looked at in `squad-refreshed-light`.
@@ -307,4 +321,7 @@ The research document, the proposals and the reading of the fits are written whe
 - **`matches.json` names a first-team starter's position, and the confirmed lineup's wins.** A man moved during the match is still counted at his starting slot.
 - **A second match of one squad on one day** shares the day's `playedAfterOrder` rule and is not told apart from the first.
 - **The fits' self-test covers the day's recovery, the match's cost, the counts and the too-few rule**, not the sharpness and jadedness regressions, which use the same least-squares function.
-- **Nothing is read yet.** The four private files are empty lists until the owner's screenshots are transcribed; `check` names each gap.
+- **The installed app is the build before the notice's fix.** It differs only in the words of a failed write's notice. The owner was playing, and an install closes the app.
+- **Youth line-ups are not needed as first thought.** FMRTE's appearance counts (starts and substitute appearances, in the owner's layout) moved between the two refreshes of 26 January for every player who played, in any squad. Reading them in `intervals`, in place of `matches.json` entries for the U21s and U18s, is not built; minutes would still be unknown for those matches.
+- **The moment of a refresh within its day is not known**, only its order and the Mac's clock: the owner cannot tell which of the day's sessions had run when the game paused. The fits by session are blurred by up to a day's sessions.
+- **One match is read.** Mansfield's minutes and full-time hearts are in the private files; the schedules, the youth fixtures and the morning hearts are not.

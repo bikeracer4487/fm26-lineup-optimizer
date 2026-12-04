@@ -44,7 +44,7 @@ extension AppModel {
             return try archive.keep(squad: target, day: date, includes: fixtures,
                                     players: squad.book.current[target] ?? [], takenAt: environment.clock())
         } catch {
-            let text = SnapshotArchive.notKept(error.localizedDescription)
+            let text = SnapshotArchive.notKept((error as? SnapshotArchive.Failure)?.description ?? SnapshotArchive.Failure.file.description)
             if !notices.contains(where: { $0.text == text }) { notice(text) }
             return nil
         }

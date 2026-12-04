@@ -41,6 +41,28 @@ import LineupEngine
         #expect(IntensityGiven(.good) == .normal)
     }
 
+    @Test func belowTheGoodLineIsNoTrainingWhateverTheBand() throws {
+        // Fair, good and excellent were seen; poor and very poor were not, so a man at 60% has no band that can be told.
+        let lines = try lines([(0.72, .fair), (0.80, .good), (0.88, .good), (0.92, .excellent)])
+        #expect(lines.band(at: 0.60) == nil)
+        #expect(lines.intensity(at: 0.60) == .none)
+        #expect(lines.intensity(at: 0.74) == .none)
+        #expect(lines.intensity(at: 0.80) == .normal)
+        #expect(lines.intensity(at: 0.95) == .double)
+    }
+
+    @Test func theIntensityIsUnknownOnlyWhereALineThatDecidesItIsMissing() throws {
+        // Only good and excellent seen: above excellent's line is double; below it may be normal or none.
+        let top = try lines([(0.85, .good), (0.95, .excellent)])
+        #expect(top.intensity(at: 0.95) == .double)
+        #expect(top.intensity(at: 0.85) == .unknown)
+        // Only fair and good seen: below good's line is none; above it may be normal or double.
+        let low = try lines([(0.70, .fair), (0.80, .good)])
+        #expect(low.intensity(at: 0.70) == .none)
+        #expect(low.intensity(at: 0.90) == .unknown)
+        #expect(BandLines(lowestOf: [:]).intensity(at: 0.90) == .unknown)
+    }
+
     @Test func overlappingBandsAreAnErrorNamingBothPlayers() {
         #expect(throws: StudyError("bands.json: Player A is good at 92% and Player B is excellent at 90%: the bands overlap.")) {
             try lines([(0.92, .good), (0.90, .excellent)])

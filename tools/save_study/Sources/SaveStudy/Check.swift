@@ -58,19 +58,49 @@ public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files:
             problems.append("\(short(day)) has no refresh of \(list(none.map(the))).")
         }
     }
-    // 2. A date used twice with no first-team match.
-    for day in range where !lineupDays.contains(day) && !firstTeamMatchDays.contains(day) {
-        let twice = Squad.allCases.map { ($0, taken($0, on: day).count) }.filter { $0.1 > 1 }
-        if let most = twice.map(\.1).max() {
-            problems.append("\(short(day)) has \(most) refreshes of \(list(twice.map { the($0.0) })) and no first-team match: "
-                + "the date may not have been moved on.")
+    // 2. A date used once too often: twice with no first-team match, three times with one.
+    for day in range {
+        let counts = Squad.allCases.map { ($0, taken($0, on: day).count) }
+        if !lineupDays.contains(day) && !firstTeamMatchDays.contains(day) {
+            let twice = counts.filter { $0.1 > 1 }
+            if let most = twice.map(\.1).max() {
+                problems.append("\(short(day)) has \(most) refreshes of \(list(twice.map { the($0.0) })) and no first-team match: "
+                    + "the date may not have been moved on.")
+            }
+        } else {
+            let thrice = counts.filter { $0.1 > 2 }
+            if let most = thrice.map(\.1).max() {
+                problems.append("\(short(day)) has \(most) refreshes of \(list(thrice.map { the($0.0) })) on a match day: the third "
+                    + "may be the next morning's, with the date not moved on.")
+            }
+        }
+        // The order of a day's refreshes is counted for each squad, and a match is placed by it for all of them.
+        let made = counts.filter { $0.1 > 0 }
+        if Set(made.map(\.1)).count > 1 {
+            let each = Squad.allCases.map { squad in "\(squad == .firstTeam ? "first team" : squad == .u21 ? "U21s" : "U18s") \(taken(squad, on: day).count)" }
+            problems.append("\(short(day)): the squads were not refreshed the same number of times (\(each.joined(separator: ", "))), "
+                + "so the order of the day's refreshes does not line up between them.")
         }
     }
-    // 3. A confirmed match with no refresh that includes it.
+    // 3. A confirmed match with no refresh that includes it, or with none before it.
     for lineup in lineups.sorted(by: { $0.date < $1.date }) where inRange(lineup.date) {
-        if !taken(.firstTeam, on: lineup.date).contains(where: { $0.includes.contains(lineup.fixture) }) {
+        let ofDay = taken(.firstTeam, on: lineup.date)
+        if !ofDay.contains(where: { $0.includes.contains(lineup.fixture) }) {
             problems.append("\(short(lineup.date)): no refresh of the first team includes the confirmed lineup, so none was made at "
                 + "full time or the lineup was confirmed after it.")
+        }
+        let after = files.matches.first { $0.squad == .firstTeam && $0.day == lineup.date }?.playedAfterOrder ?? 1
+        if let early = ofDay.first(where: { $0.order <= after && $0.includes.contains(lineup.fixture) }) {
+            problems.append("\(short(lineup.date)): the first team's refresh \(early.order) already includes the confirmed lineup, so none "
+                + "was made before the match; matches.json takes the match as played after refresh \(after).")
+        }
+    }
+    for match in files.matches.sorted(by: { ($0.day, squadIndex($0.squad)) < ($1.day, squadIndex($1.squad)) }) where inRange(match.day) {
+        if match.squad == .firstTeam && !lineupDays.contains(match.day) {
+            problems.append("matches.json has a first-team match on \(short(match.day)), and the app has no confirmed lineup dated that day.")
+        }
+        if !match.players.contains(where: { $0.minutes > 0 }) {
+            problems.append("matches.json: \(the(match.squad))'s match on \(short(match.day)) has no player with minutes.")
         }
     }
     // 4. A refresh taken before the one before it.
@@ -88,11 +118,26 @@ public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files:
         let start = "schedules.json has no sessions for \(the(squad)) on "
         problems.append(missing.count == 1 ? "\(start)1 day: \(short(first))." : "\(start)\(missing.count) days, from \(short(first)) to \(short(last)).")
     }
-    // 6. A confirmed lineup the files have no match for.
-    for date in lineupDays.sorted() where inRange(date) && !firstTeamMatchDays.contains(date) {
+    // 6 and 7. A match the files do not hold.
+    problems += unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, inRange: inRange)
+    // 8. Names.
+    let roster = Roster(snapshots)
+    problems += nameProblems(in: files, roster: roster)
+
+    return CheckReport(days: days, notes: matchNotes(snapshots: snapshots, files: files, roster: roster, inRange: inRange), problems: problems)
+}
+
+/// The matches the files do not hold: a confirmed lineup with no first-team match of its day in `matches.json`, and a
+/// squad of which `playedPlayers` or more lost `playedConditionFall` of condition between two refreshes with no match of
+/// its own then. `intervals` stops on these: without the match, its rows would be read as days with no match.
+func unheldMatchProblems(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, inRange: (Day) -> Bool) -> [String] {
+    let short = AdvisorText.shortDay
+    var problems: [String] = []
+    let firstTeamMatchDays = Set(files.matches.filter { $0.squad == .firstTeam }.map(\.day))
+    for date in Set(lineups.map(\.date)).sorted() where inRange(date) && !firstTeamMatchDays.contains(date) {
         problems.append("matches.json has no first-team match on \(short(date)), where the app has a confirmed lineup.")
     }
-    // 7. A squad that looks to have played, with no match of its own in the files.
+    let bySquad = Dictionary(grouping: snapshots, by: \.squad)
     for squad in Squad.allCases {
         let ordered = (bySquad[squad] ?? []).sorted { ($0.day, $0.order) < ($1.day, $1.order) }
         for (earlier, later) in zip(ordered, ordered.dropFirst()) where inRange(earlier.day) && inRange(later.day) {
@@ -107,11 +152,7 @@ public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files:
                 + "\(Int((playedConditionFall * 100).rounded())) points of condition or more) and matches.json has no match of theirs then.")
         }
     }
-    // 8. Names.
-    let roster = Roster(snapshots)
-    problems += nameProblems(in: files, roster: roster)
-
-    return CheckReport(days: days, notes: matchNotes(snapshots: snapshots, files: files, roster: roster, inRange: inRange), problems: problems)
+    return problems
 }
 
 /// For each match on a day its squad was refreshed twice or more: the median change in its players' condition across

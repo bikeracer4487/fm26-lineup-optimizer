@@ -10,7 +10,7 @@ import LineupEngine
 
     private func rows(_ snapshots: [SquadSnapshot], lineups: [ConfirmedLineup] = [], matches: [Match] = []) throws -> [IntervalRow] {
         try intervals(snapshots: snapshots, lineups: lineups, files: StudyFiles(matches: matches), intensity: .high,
-                      parameters: parameters, requireSchedules: false)
+                      parameters: parameters, requireSchedules: false, requireMatches: false)
     }
 
     private func start(_ player: Player, daysSinceMatch: Int? = nil) -> ProjectedFitness {
@@ -87,11 +87,16 @@ import LineupEngine
                            lineups: [lineup], matches: [town])
         let rows = all.filter { $0.player == a.id }
         #expect(rows.map(\.kind) == [.match, .nightAfter, .day])
-        // The night after: he started the day having played, and the engine takes no sharpness off that night.
-        same(rows[1].plan, try days(1, start(a, daysSinceMatch: 0), a))
-        #expect(rows[1].plan.sharpness == 0.8)
-        // The day after that: a day since the match, and sharpness falls.
-        same(rows[2].plan, try days(1, start(a, daysSinceMatch: 1), a))
+        // The night after, with the match known: he started the day having played, and the engine takes no sharpness off.
+        same(rows[1].known, try days(1, start(a, daysSinceMatch: 0), a))
+        #expect(rows[1].known?.sharpness == 0.8)
+        // As the app plans: the refresh at full time took the match in, so the plan starts with no match played and
+        // sharpness falls that night.
+        same(rows[1].plan, try days(1, start(a), a))
+        #expect(rows[1].plan.sharpness < 0.8)
+        // The day after that sharpness falls in both.
+        same(rows[2].known, try days(1, start(a, daysSinceMatch: 1), a))
+        same(rows[2].plan, try days(1, start(a), a))
         #expect(rows[2].plan.sharpness < 0.8)
     }
 
@@ -106,7 +111,8 @@ import LineupEngine
     @Test func aStartBeforeTheFirstReadingSetsTheDaysSinceAMatch() throws {
         // He started on the Saturday; the readings begin on the Sunday.
         let rows = try rows([Made.snapshot(day: sun, [a, b]), Made.snapshot(day: mon, minutesLater: 10, [a, b])], lineups: [lineup], matches: [town])
-        same(rows[0].plan, try days(1, start(a, daysSinceMatch: 1), a))
+        same(rows[0].known, try days(1, start(a, daysSinceMatch: 1), a))
+        same(rows[0].plan, try days(1, start(a), a))
         #expect(rows[0].kind == .day && rows[0].endDaysSinceMatch == 2)
     }
 }

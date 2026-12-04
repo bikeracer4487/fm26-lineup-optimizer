@@ -9,7 +9,8 @@ import LineupEngine
 
     private func rows(_ snapshots: [SquadSnapshot], lineups: [ConfirmedLineup] = [], files: StudyFiles = StudyFiles(),
                       schedules: Bool = false) throws -> [IntervalRow] {
-        try intervals(snapshots: snapshots, lineups: lineups, files: files, intensity: .high, parameters: .fm27, requireSchedules: schedules)
+        try intervals(snapshots: snapshots, lineups: lineups, files: files, intensity: .high, parameters: .fm27, requireSchedules: schedules,
+                      requireMatches: false)
     }
 
     /// The first team's A and B on the Saturday morning and at full time, the Sunday and the Monday; A played 90 minutes.
@@ -132,6 +133,31 @@ import LineupEngine
         // Nothing was seen below good, so A's 85% cannot be told from a lower band.
         #expect(rows.first { $0.player == a }?.band == nil)
         #expect(rows.first { $0.player == a }?.intensityGiven == .unknown)
+        // With fair seen too, the good line is known: A, at 85%, is good, and a man below it trains at nothing.
+        snapshots[0].players.append(Made.player(5, condition: 0.70))
+        snapshots[1].players.append(Made.player(5, condition: 0.60))
+        files.bands[0].bands["Player E"] = .fair
+        let more = try self.rows(snapshots, files: files)
+        #expect(more.first { $0.player == a }?.intensityGiven == .normal)
+        #expect(more.first { $0.player.key == "test:5" }?.band == nil)
+        #expect(more.first { $0.player.key == "test:5" }?.intensityGiven == IntensityGiven.none)
+    }
+
+    @Test func aMatchTheFilesDoNotHoldStopsItUnlessToldNotTo() throws {
+        let (snapshots, _) = weekend()
+        let lineup = ConfirmedLineup(fixture: FixtureID("mansfield"), date: sat, starters: [.ST_C: a])
+        #expect(throws: StudyError("matches.json has no first-team match on Sat 26 Jan, where the app has a confirmed lineup.")) {
+            try intervals(snapshots: snapshots, lineups: [lineup], files: StudyFiles(), intensity: .high, parameters: .fm27,
+                          requireSchedules: false)
+        }
+        // A squad that looks to have played stops it too.
+        let five = (11...15).map { Made.player($0, squad: .u21) }, tired = (11...15).map { Made.player($0, squad: .u21, condition: 0.75) }
+        let youth = [Made.snapshot(.u21, day: sat, five), Made.snapshot(.u21, day: sun, minutesLater: 10, tired)]
+        #expect(throws: StudyError.self) {
+            try intervals(snapshots: youth, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27, requireSchedules: false)
+        }
+        #expect(try intervals(snapshots: youth, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27,
+                              requireSchedules: false, requireMatches: false).count == 5)
     }
 
     @Test func theRowsAsCSV() throws {

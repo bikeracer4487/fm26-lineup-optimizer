@@ -46,19 +46,20 @@ def usable(rows):
 
 
 def ols(y, columns):
-    """Least squares of y on the named columns: {'rows': n, name: (coefficient, standard error)}; None under TOO_FEW
-    rows. A column that does not vary is left out and listed under 'left out' (a constant is kept); columns that
-    cannot be told apart give {'rows': n, 'tied': True}."""
+    """Least squares of y on the named columns: {'rows': n, 'left out': [...], name: (coefficient, standard error)};
+    None under TOO_FEW rows. The columns are taken in order, and one that adds nothing to those before it (it does
+    not vary beside a constant, or it is made up of the others, as the last group of sessions is when every day has
+    the same number) is left out and named under 'left out'. Too few rows for the columns kept gives 'tied'."""
     y = np.asarray(y, dtype=float)
     if len(y) < TOO_FEW: return None
     used, left = [], []
     for name, values in columns:
         values = np.asarray(values, dtype=float)
-        if name != 'constant' and np.ptp(values) == 0: left.append(name)
-        else: used.append((name, values))
+        trial = np.column_stack([v for _, v in used] + [values])
+        if np.linalg.matrix_rank(trial) == trial.shape[1]: used.append((name, values))
+        else: left.append(name)
+    if not used or len(y) <= len(used): return {'rows': len(y), 'tied': True, 'left out': left}
     X = np.column_stack([values for _, values in used])
-    if np.linalg.matrix_rank(X) < X.shape[1] or len(y) <= X.shape[1]:
-        return {'rows': len(y), 'tied': True, 'left out': left}
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
     residual = y - X @ beta
     spread = residual @ residual / (len(y) - X.shape[1])
@@ -106,14 +107,14 @@ def match_cost_fit(rows):
 def lines_of(fit, scale=None, unit=''):
     """A regression in lines. `scale` gives a multiplier for a column's printing (100 turns a share into points)."""
     if fit is None: return ['  too few']
-    if fit.get('tied'): return ['  %d rows, but the columns move together and cannot be told apart' % fit['rows']]
+    if fit.get('tied'): return ['  %d rows: too few for the columns' % fit['rows']]
     scale = scale or {}
     lines = ['  %d rows' % fit['rows']]
     for name, value in fit.items():
         if name in ('rows', 'left out', 'tied'): continue
         k = scale.get(name, scale.get('*', 1.0))
         lines.append('  %-36s %+9.3f (SE %.3f)%s' % (name, value[0] * k, value[1] * k, unit))
-    if fit['left out']: lines.append('  did not vary, so left out: ' + ', '.join(fit['left out']))
+    if fit['left out']: lines.append('  moves with the others, so left out: ' + ', '.join(fit['left out']))
     return lines
 
 
@@ -181,6 +182,8 @@ def report(rows):
         out.append(mean_line(position + ", the engine's cost", engine, 100))
 
     out += ['', '4. Sharpness (points)']
+    out.append('  either end at full sharpness, so left out: %d' % sum(
+        1 for r in kept if r['kind'] in ('day', 'match', 'matchAndNight') and (r['startSharpness'] >= FULL or r['endSharpness'] >= FULL)))
     still = [r for r in kept if r['kind'] == 'day' and r['startSharpness'] < FULL and r['endSharpness'] < FULL]
     for low in range(30, 100, 10):
         band = [r for r in still if low <= r['startSharpness'] * 100 < low + 10]
@@ -196,6 +199,7 @@ def report(rows):
                     {'*': 100.0})
 
     out += ['', '5. Jadedness']
+    out.append('  either end at -500, so left out: %d' % sum(1 for r in kept if r['startJadedness'] <= -500 or r['endJadedness'] <= -500))
     free = [r for r in kept if r['startJadedness'] > -500 and r['endJadedness'] > -500]
     played = [r for r in free if r['kind'] in ('match', 'matchAndNight')]
     out.append('  A match:')
@@ -280,6 +284,28 @@ def self_test():
     fit = match_cost_fit(usable(matches)[0])
     full_match, full_match_se = fit['90 minutes']
     assert abs(full_match - 0.24) <= 3 * full_match_se + 0.01, 'a full match, %.4f, is not the 0.24 made' % full_match
+
+    # Every man played the whole match: the minutes do not vary, and they are still the level of the cost.
+    whole = [dict(row, minutes=90.0, endCondition=0.98 - (0.24 - 0.006 * (row['stamina'] - 10))) for row in matches]
+    fit = match_cost_fit(usable(whole)[0])
+    assert '90 minutes' in fit and abs(fit['90 minutes'][0] - 0.24) < 0.005, fit
+
+    # Three sessions every day: the groups' counts add up to the constant. One is left out, by name, and the rest are fitted.
+    three = []
+    for row in rows:
+        physical = float(rng.integers(0, 3)); rest = float(rng.integers(0, 4 - int(physical)))
+        three.append(dict(row, sessions_physical=physical, sessions_rest=rest, sessions_technical=3 - physical - rest))
+    fit = day_condition_fit(usable(three)[0])
+    assert not fit.get('tied') and 'gap to full' in fit, fit
+    assert fit['left out'] == ['sessions_technical'], fit['left out']
+    assert abs(fit['gap to full'][0] - 0.3) <= 2 * fit['gap to full'][1]
+    assert 'moves with the others, so left out: sessions_technical' in report(three)
+
+    # Rows a fit cannot use are counted where it is printed.
+    held = [made(startJadedness=-500.0, endJadedness=-500.0) for _ in range(3)] + [made(startSharpness=1.0, endSharpness=1.0) for _ in range(4)]
+    text = report(rows + held)
+    assert 'either end at -500, so left out: 3' in text, text
+    assert 'either end at full sharpness, so left out: 4' in text
 
 
 if __name__ == '__main__':

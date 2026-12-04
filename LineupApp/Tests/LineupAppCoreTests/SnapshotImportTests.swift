@@ -78,9 +78,21 @@ import LineupEngine
         #expect(t.model.squad.book.current[.firstTeam]?.isEmpty == false)
         #expect(t.model.squad.book.current[.u21]?.isEmpty == false)
         let notKept = t.model.notices.filter { $0.text.hasPrefix("This refresh could not be kept for the save study (") }
-        #expect(notKept.count == 1)
-        #expect(notKept.first?.text.hasSuffix("). The import itself went ahead.") == true)
+        #expect(notKept.map(\.text) == ["This refresh could not be kept for the save study (the snapshots folder could not be made). "
+            + "The import itself went ahead."])
         #expect(try Data(contentsOf: snapshots(t)) == Data("in the way".utf8))
+    }
+
+    @Test func aFileThatCannotBeWrittenGivesOneNoticeForTheThreeSquads() throws {
+        let t = try TestModel()
+        try FileManager.default.createDirectory(at: snapshots(t), withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: snapshots(t).path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: snapshots(t).path) }
+        try t.importFirstTeam()
+        try t.importU21()
+        let notKept = t.model.notices.filter { $0.text.hasPrefix("This refresh could not be kept") }
+        #expect(notKept.map(\.text) == ["This refresh could not be kept for the save study (its file could not be written in the "
+            + "snapshots folder). The import itself went ahead."])
     }
 
     @Test func aFailedImportWritesNothing() throws {

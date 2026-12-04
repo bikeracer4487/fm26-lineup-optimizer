@@ -53,7 +53,10 @@ import LineupEngine
     @Test func aDateUsedTwiceWithNoMatchIsNamed() {
         var s = sound()
         s.snapshots.append(Made.snapshot(.firstTeam, day: sun, order: 2, minutesLater: 200, [Made.player(1), Made.player(2)]))
-        #expect(problems(s) == ["Sun 27 Jan has 2 refreshes of the first team and no first-team match: the date may not have been moved on."])
+        s.snapshots.append(Made.snapshot(.u21, day: sun, order: 2, minutesLater: 200, [Made.player(3, squad: .u21)]))
+        s.snapshots.append(Made.snapshot(.u18, day: sun, order: 2, minutesLater: 200, [Made.player(4, squad: .u18)]))
+        #expect(problems(s) == ["Sun 27 Jan has 2 refreshes of the first team, the U21s and the U18s and no first-team match: "
+            + "the date may not have been moved on."])
     }
 
     @Test func aMatchDayWithNoRefreshAfterTheMatchIsNamed() {
@@ -61,6 +64,46 @@ import LineupEngine
         s.snapshots.removeAll { $0.day == sat && $0.order == 2 }
         #expect(problems(s) == ["Sat 26 Jan: no refresh of the first team includes the confirmed lineup, so none was made at full time "
             + "or the lineup was confirmed after it."])
+    }
+
+    @Test func aMatchDayWithNoRefreshBeforeTheMatchIsNamed() {
+        var s = sound()
+        // The morning's refresh was missed: the day's first already includes the lineup.
+        s.snapshots.removeAll { $0.day == sat && $0.order == 1 }
+        for index in s.snapshots.indices where s.snapshots[index].day == sat { s.snapshots[index].order = 1 }
+        #expect(problems(s) == ["Sat 26 Jan: the first team's refresh 1 already includes the confirmed lineup, so none was made "
+            + "before the match; matches.json takes the match as played after refresh 1."])
+    }
+
+    @Test func squadsRefreshedADifferentNumberOfTimesAreNamed() {
+        var s = sound()
+        s.snapshots.removeAll { $0.day == sat && $0.order == 2 && $0.squad == .u18 }
+        #expect(problems(s) == ["Sat 26 Jan: the squads were not refreshed the same number of times (first team 2, U21s 2, U18s 1), "
+            + "so the order of the day's refreshes does not line up between them."])
+    }
+
+    @Test func aThirdRefreshOnAMatchDayIsNamed() {
+        var s = sound()
+        for squad in Squad.allCases {
+            s.snapshots.append(Made.snapshot(squad, day: sat, order: 3, minutesLater: 125, [Made.player(squadIndex(squad) + 20, squad: squad)]))
+        }
+        s.snapshots.removeAll { $0.day == sun }
+        #expect(problems(s, to: sat) == ["Sat 26 Jan has 3 refreshes of the first team, the U21s and the U18s on a match day: the third "
+            + "may be the next morning's, with the date not moved on."])
+    }
+
+    @Test func aFirstTeamMatchWithNoConfirmedLineupIsNamed() {
+        var s = sound()
+        s.lineups = []
+        #expect(problems(s) == ["matches.json has a first-team match on Sat 26 Jan, and the app has no confirmed lineup dated that day."])
+    }
+
+    @Test func aMatchWithNoMinutesIsNamed() {
+        var s = sound()
+        s.files.matches[0].players = [Appearance(name: "Player A", minutes: 0, position: .striker)]
+        #expect(problems(s) == ["matches.json: the first team's match on Sat 26 Jan has no player with minutes."])
+        s.files.matches[0].players = []
+        #expect(problems(s) == ["matches.json: the first team's match on Sat 26 Jan has no player with minutes."])
     }
 
     @Test func aRefreshTakenBeforeTheOneBeforeItIsNamed() {

@@ -7,10 +7,12 @@
 //       Lists each day's refreshes and names what would spoil the study: a day with no refresh, a date used twice,
 //       a match with no refresh after it, a day with no schedule, a name that is no player's. Exits 1 with problems.
 //
-//   save-study intervals <app data dir> <study dir> <out dir> [--no-schedules]
+//   save-study intervals <app data dir> <study dir> <out dir> [--no-schedules] [--allow-missing-matches]
 //       Pairs each player's consecutive readings and writes intervals.csv (one row a pair, with the engine's forecast of
 //       the later reading beside what happened), bands.txt and injuries.txt. A day with no schedule stops it unless
-//       --no-schedules is given, when such a day's sessions are left out. Then: python3 fit.py <out dir>.
+//       --no-schedules is given, when such a day's sessions are left out. A match the files do not hold stops it unless
+//       --allow-missing-matches is given: its rows are then read as days with no match, which no fit should use.
+//       Then: python3 fit.py <out dir>.
 //
 // Every path lies outside the repository: the snapshots and the study's files are the owner's save.
 // A day is written 2030-01-26.
@@ -58,14 +60,17 @@ do {
         if !report.problems.isEmpty { exit(1) }
     case "intervals":
         var rest = Array(arguments.dropFirst())
-        let withoutSchedules = rest.contains("--no-schedules")
-        rest.removeAll { $0 == "--no-schedules" }
-        guard rest.count == 3 else { fail("usage: save-study intervals <app data dir> <study dir> <out dir> [--no-schedules]") }
+        let withoutSchedules = rest.contains("--no-schedules"), withoutMatches = rest.contains("--allow-missing-matches")
+        rest.removeAll { $0 == "--no-schedules" || $0 == "--allow-missing-matches" }
+        guard rest.count == 3 else {
+            fail("usage: save-study intervals <app data dir> <study dir> <out dir> [--no-schedules] [--allow-missing-matches]")
+        }
         let app = URL(fileURLWithPath: rest[0]), out = URL(fileURLWithPath: rest[2])
         let snapshots = try loadSnapshots(from: app.appendingPathComponent("snapshots"))
         let files = try StudyFiles.load(from: URL(fileURLWithPath: rest[1]))
         let rows = try intervals(snapshots: snapshots, lineups: try loadLineups(from: app), files: files,
-                                 intensity: try loadIntensity(from: app), parameters: .fm27, requireSchedules: !withoutSchedules)
+                                 intensity: try loadIntensity(from: app), parameters: .fm27, requireSchedules: !withoutSchedules,
+                                 requireMatches: !withoutMatches)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         try Data(csv(rows).utf8).write(to: out.appendingPathComponent("intervals.csv"))
         try Data(bandsText(try bandLines(sheets: files.bands, snapshots: snapshots, roster: Roster(snapshots))).utf8)

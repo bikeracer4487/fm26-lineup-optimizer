@@ -40,12 +40,16 @@ struct PlayedMatch {
 
 /// The engine's forecast of `end` from `start`, counting `matches` (each with a position): the player as he was at the
 /// start; on each day from the start's to the end's, any counted match that lies between the two readings, then, on
-/// every day but the end's, one night. The days since his last counted match before the start decide whether the first
-/// night takes sharpness off, as in the plan.
-func forecast(from start: Reading, to end: Reading, matches: [PlayedMatch], intensity: TrainingIntensity,
-              parameters: EngineParameters) throws -> Forecast {
+/// every day but the end's, one night. With `knowingEarlierMatches`, the days since his last counted match before the
+/// start decide whether the first night takes sharpness off (the engine takes none on the night after a match).
+/// Without it he starts as the app's plan has him after an import: a match the import already holds is not counted
+/// again, so the plan starts with no match played.
+func forecast(from start: Reading, to end: Reading, matches: [PlayedMatch], knowingEarlierMatches: Bool,
+              intensity: TrainingIntensity, parameters: EngineParameters) throws -> Forecast {
     var state = ProjectedFitness(start.player)
-    state.daysSinceMatch = matches.filter { $0.isBefore(start.day, start.order) }.map(\.day).max().map { $0.days(to: start.day) }
+    if knowingEarlierMatches {
+        state.daysSinceMatch = matches.filter { $0.isBefore(start.day, start.order) }.map(\.day).max().map { $0.days(to: start.day) }
+    }
     let between = matches.filter { $0.isBetween(start, end) }.sorted { ($0.day, $0.afterOrder) < ($1.day, $1.afterOrder) }
     var day = start.day
     while day <= end.day {

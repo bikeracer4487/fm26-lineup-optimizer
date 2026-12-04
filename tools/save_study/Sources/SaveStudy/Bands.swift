@@ -21,6 +21,17 @@ public enum IntensityGiven: String, Sendable {
 public struct BandLines: Equatable, Sendable {
     public var lowestOf: [Band: Double]
 
+    /// The training the owner's rule gives a condition: double from excellent's line, none below good's, normal between
+    /// them. It needs only those two lines, and only the one that decides: a man below good's line trains at nothing
+    /// whichever of the lower bands he is in.
+    public func intensity(at condition: Double) -> IntensityGiven {
+        let good = lowestOf[.good], excellent = lowestOf[.excellent]
+        if let excellent, condition >= excellent { return .double }
+        if let good, condition < good { return .none }
+        if good != nil, excellent != nil { return .normal }
+        return .unknown
+    }
+
     /// The band a condition falls in; nil when the line above or below it is not known.
     public func band(at condition: Double) -> Band? {
         let bands = Band.allCases

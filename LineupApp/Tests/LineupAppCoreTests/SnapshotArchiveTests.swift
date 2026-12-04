@@ -82,10 +82,26 @@ import LineupEngine
         defer { try? FileManager.default.removeItem(at: parent) }
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
         try Data("in the way".utf8).write(to: snapshots)
-        #expect(throws: (any Error).self) {
+        #expect(throws: SnapshotArchive.Failure.folder) {
             try SnapshotArchive(directory: snapshots).keep(squad: .firstTeam, day: day, includes: [], players: [], takenAt: clock)
         }
         #expect(try Data(contentsOf: snapshots) == Data("in the way".utf8))
+    }
+
+    @Test func aFileThatCannotBeWrittenThrowsAndNamesNoFile() throws {
+        let (parent, snapshots) = folder()
+        try FileManager.default.createDirectory(at: snapshots, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: snapshots.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: snapshots.path)
+            try? FileManager.default.removeItem(at: parent)
+        }
+        #expect(throws: SnapshotArchive.Failure.file) {
+            try SnapshotArchive(directory: snapshots).keep(squad: .firstTeam, day: day, includes: [], players: [], takenAt: clock)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: snapshots.path).isEmpty)
+        #expect(SnapshotArchive.Failure.folder.description == "the snapshots folder could not be made")
+        #expect(SnapshotArchive.Failure.file.description == "its file could not be written in the snapshots folder")
     }
 
     @Test func theNoticeSaysTheImportWentAhead() {

@@ -68,11 +68,16 @@ public struct IntervalRow: Equatable, Sendable {
 
 /// One row for each pair of consecutive readings of each player, players in key order and each one's readings in day
 /// and order. A name in the files that is no player's, or two players', stops it; so does a day with no schedule for
-/// his squad, unless `requireSchedules` is false, when the sessions of such a day are left out.
+/// his squad, unless `requireSchedules` is false, when the sessions of such a day are left out. A match the files do
+/// not hold (a confirmed lineup with no first-team entry, or a squad that looks to have played with none) stops it too,
+/// unless `requireMatches` is false: its rows would be read as days with no match.
 public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, intensity: TrainingIntensity,
-                      parameters: EngineParameters, requireSchedules: Bool = true) throws -> [IntervalRow] {
+                      parameters: EngineParameters, requireSchedules: Bool = true, requireMatches: Bool = true) throws -> [IntervalRow] {
     let roster = Roster(snapshots)
     if let problem = nameProblems(in: files, roster: roster).first { throw StudyError(problem) }
+    if requireMatches, let problem = unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, inRange: { _ in true }).first {
+        throw StudyError(problem)
+    }
     let lines = try bandLines(sheets: files.bands, snapshots: snapshots, roster: roster)
 
     // Each player's readings: where two squads' snapshots of one day and order hold him, the first squad's.
@@ -156,7 +161,7 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
             }
             let band = lines.band(at: start.player.condition)
             let known: Forecast? = between.contains { $0.position == nil } ? nil
-                : try forecast(from: start, to: end, matches: played, intensity: intensity, parameters: parameters)
+                : try forecast(from: start, to: end, matches: played, knowingEarlierMatches: true, intensity: intensity, parameters: parameters)
             rows.append(IntervalRow(
                 player: id, name: start.player.name, squad: start.squad, age: start.player.age,
                 naturalFitness: try attribute(.naturalFitness), stamina: try attribute(.stamina),
@@ -168,8 +173,10 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
                 endCondition: end.player.condition, endSharpness: end.player.sharpness, endJadedness: end.player.jadedness,
                 startInjured: start.player.isInjured, endInjured: end.player.isInjured,
                 event: (events[id] ?? []).sorted { $0.from < $1.from }.first { $0.from <= end.day && $0.to >= start.day }?.kind,
-                band: band, intensityGiven: IntensityGiven(band), sessionCounts: counts, sessions: named.joined(separator: "|"),
-                plan: try forecast(from: start, to: end, matches: starts[id] ?? [], intensity: intensity, parameters: parameters),
+                band: band, intensityGiven: lines.intensity(at: start.player.condition), sessionCounts: counts,
+                sessions: named.joined(separator: "|"),
+                plan: try forecast(from: start, to: end, matches: starts[id] ?? [], knowingEarlierMatches: false, intensity: intensity,
+                                   parameters: parameters),
                 known: known))
         }
     }
