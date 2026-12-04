@@ -52,7 +52,8 @@ import LineupEngine
         #expect(try fixture(ids[0], in: t).opponentReading != nil)
         #expect(try fixture(ids[1], in: t).opponentReading == nil)
         let report = try #require(t.model.lastRefresh)
-        #expect(report.heading == "Refreshed from FMRTE, dated Fri 13 Nov")
+        // The first team was pasted on this date before the refresh, so this is its second import of the date.
+        #expect(report.heading == "Refreshed from FMRTE, dated Fri 13 Nov (refresh 2 of that date)")
         #expect(report.notFetched.isEmpty)
         #expect(report.fetched.count == 5)
         // As the U21 capture reads: the U18s' import moved two of them since.
@@ -92,6 +93,51 @@ import LineupEngine
         #expect(RefreshText.fetchedOpponent("Wycombe", on: Day(year: 2026, month: 11, day: 21)!)
                 == "Wycombe: their squad read for Sat 21 Nov")
         #expect(RefreshText.refreshedHeading(Day(year: 2026, month: 11, day: 14)!) == "Refreshed from FMRTE, dated Sat 14 Nov")
+    }
+
+    // MARK: A date used again
+
+    @Test func theHeadingSaysWhenTheDateWasUsedBefore() {
+        let day = Day(year: 2026, month: 11, day: 14)!
+        #expect(RefreshText.refreshedHeading(day, refreshOfDate: 1) == "Refreshed from FMRTE, dated Sat 14 Nov")
+        #expect(RefreshText.refreshedHeading(day, refreshOfDate: 2) == "Refreshed from FMRTE, dated Sat 14 Nov (refresh 2 of that date)")
+        #expect(RefreshText.refreshedHeading(day, refreshOfDate: 11) == "Refreshed from FMRTE, dated Sat 14 Nov (refresh 11 of that date)")
+        #expect(RefreshText.repeatedDate == "An earlier refresh has this date. At full time of a match that is as it "
+            + "should be; otherwise move the date on and refresh again.")
+    }
+
+    @Test func aSecondRefreshOfADateSaysSo() async throws {
+        // The first team is not pasted first, so the first refresh is the date's first import of every squad.
+        let (t, _, _) = try model(pasteFirstTeam: false)
+        var settings = t.model.settings
+        settings.clubName = club
+        t.model.update(settings)
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let first = try #require(t.model.lastRefresh)
+        #expect(first.heading == "Refreshed from FMRTE, dated Fri 13 Nov")
+        #expect(!first.notes.contains(RefreshText.repeatedDate))
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let second = try #require(t.model.lastRefresh)
+        #expect(second.heading == "Refreshed from FMRTE, dated Fri 13 Nov (refresh 2 of that date)")
+        #expect(second.notes.contains(RefreshText.repeatedDate))
+        // The date moved on: a first refresh again.
+        settings = t.model.settings
+        settings.currentDate = TestModel.today.adding(days: 1)
+        t.model.update(settings)
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let third = try #require(t.model.lastRefresh)
+        #expect(third.heading == "Refreshed from FMRTE, dated Sat 14 Nov")
+        #expect(!third.notes.contains(RefreshText.repeatedDate))
+    }
+
+    @Test func theHeadingTakesTheHighestOrder() async throws {
+        // The first team was pasted before the refresh, so it is at its second import of the date and the others at
+        // their first.
+        let (t, _, _) = try model()
+        await t.model.refreshFromFMRTE(editing: { nil })
+        let report = try #require(t.model.lastRefresh)
+        #expect(report.heading == "Refreshed from FMRTE, dated Fri 13 Nov (refresh 2 of that date)")
+        #expect(report.notes.contains(RefreshText.repeatedDate))
     }
 
     @Test func progressLineIsTheSentence() {
@@ -331,11 +377,12 @@ import LineupEngine
         #expect(t.model.settings.fmrteLeagueTab == nil)
         await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.settings.fmrteLeagueTab == "Sky Bet League One")
-        #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One")])
+        // The helper pasted the first team on this date, so the note of a date used again follows.
+        #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One"), RefreshText.repeatedDate])
         // Kept: the next run uses the setting and says nothing of it.
         #expect(t.reopened().settings.fmrteLeagueTab == "Sky Bet League One")
         await t.model.refreshFromFMRTE(editing: { nil })
-        #expect(t.model.lastRefresh?.notes == [])
+        #expect(t.model.lastRefresh?.notes == [RefreshText.repeatedDate])
     }
 
     @Test func leagueSearchSavesTheLeagueNotACupGroup() async throws {
@@ -353,7 +400,8 @@ import LineupEngine
         await t.model.refreshFromFMRTE(editing: { nil })
         #expect(t.model.settings.fmrteLeagueTab == "Sky Bet League One")
         #expect(t.model.league.table?.teams.count == 24)
-        #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One")])
+        // The helper pasted the first team on this date, so the note of a date used again follows.
+        #expect(t.model.lastRefresh?.notes == [RefreshText.foundLeague("Sky Bet League One"), RefreshText.repeatedDate])
     }
 
     @Test func aFoundTabWhoseTableIsRefusedIsNotKept() throws {

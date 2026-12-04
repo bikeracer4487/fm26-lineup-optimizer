@@ -68,12 +68,16 @@ import LineupEngine
 
     struct Unready: Error {}
 
-    /// Every file in the store's directory, with its bytes.
+    /// Every file in the store's directory, with its bytes: those in a folder of it (the snapshots of each import) by
+    /// their path from the directory.
     static func storeFiles(_ t: TestModel) throws -> [String: Data] {
-        let names = try FileManager.default.contentsOfDirectory(atPath: t.directory.path)
+        let names = try FileManager.default.subpathsOfDirectory(atPath: t.directory.path)
         var files: [String: Data] = [:]
         for name in names {
-            files[name] = try Data(contentsOf: t.directory.appendingPathComponent(name))
+            let url = t.directory.appendingPathComponent(name)
+            var isFolder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), !isFolder.boolValue else { continue }
+            files[name] = try Data(contentsOf: url)
         }
         return files
     }

@@ -18,6 +18,7 @@ final class ScriptedInput: Sendable {
         var uptime: TimeInterval = 0
         var tick: TimeInterval = 1
         var readings: [TimeInterval] = []
+        var wallClock: Date?
     }
 
     let today: Day
@@ -65,6 +66,12 @@ final class ScriptedInput: Sendable {
         set { state.withLock { $0.readings = newValue } }
     }
 
+    /// The date and time a snapshot of an import is stamped with; nil for the Mac's own.
+    var wallClock: Date? {
+        get { state.withLock { $0.wallClock } }
+        set { state.withLock { $0.wallClock = newValue } }
+    }
+
     var environment: AppEnvironment {
         AppEnvironment(
             today: { [today] in today },
@@ -84,7 +91,8 @@ final class ScriptedInput: Sendable {
                     defer { state.uptime += state.tick }
                     return state.uptime
                 }
-            })
+            },
+            clock: { self.wallClock ?? Date() })
     }
 }
 

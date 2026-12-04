@@ -94,6 +94,8 @@ extension AppModel {
         var notFetched: [String] = []
         var warnings: [String] = []
         var changed = false
+        /// The highest order among the snapshots this run's imports kept: above 1 when the date was used before.
+        var refreshOfDate = 1
         func addNotFetched(_ sentence: String) {
             if !notFetched.contains(sentence) { notFetched.append(sentence) }
         }
@@ -111,6 +113,7 @@ extension AppModel {
             switch importSquad(text: text, config: config, as: squad, replanning: false) {
             case .imported(let summary):
                 changed = true
+                refreshOfDate = max(refreshOfDate, summary.snapshotOrder ?? 1)
                 fetched.append(RefreshText.fetchedSquad(part, players: summary.playerCount, onLoan: summary.onLoan.count))
                 for warning in summary.warnings where !warnings.contains(warning) { warnings.append(warning) }
             case .failed(_, let reason):
@@ -154,9 +157,11 @@ extension AppModel {
             }
         }
         if copies.clipboardLeftAlone { notes.append(RefreshText.clipboardLeftAlone) }
+        if refreshOfDate > 1 { notes.append(RefreshText.repeatedDate) }
 
         return RefreshReport(
-            heading: fetched.isEmpty ? RefreshText.notRefreshedHeading : RefreshText.refreshedHeading(settings.currentDate),
+            heading: fetched.isEmpty ? RefreshText.notRefreshedHeading
+                : RefreshText.refreshedHeading(settings.currentDate, refreshOfDate: refreshOfDate),
             fetched: fetched, notFetched: notFetched, notes: notes, warnings: warnings, needsPermission: false)
     }
 

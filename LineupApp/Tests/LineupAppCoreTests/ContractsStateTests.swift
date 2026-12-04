@@ -76,9 +76,7 @@ import LineupEngine
 
     /// Every file in the model's directory but the contracts file, by name and contents.
     private func others(_ t: TestModel) throws -> [String: Data] {
-        let urls = try FileManager.default.contentsOfDirectory(at: t.directory, includingPropertiesForKeys: nil)
-        return try Dictionary(uniqueKeysWithValues: urls.filter { $0.lastPathComponent != "contracts.json" }
-            .map { ($0.lastPathComponent, try Data(contentsOf: $0)) })
+        try ScoutingSetup.storeFiles(t).filter { $0.key != "contracts.json" }
     }
 
     private func reimportFirstTeam(_ t: TestModel, changing edit: (inout [[String]]) -> Void) throws {

@@ -242,7 +242,8 @@ private func player(
     @Test func aPlayerFromAnotherSquadIsReportedAsMovedInNotAdded() {
         let summary = ImportSummary(
             squad: .u21, date: TestModel.today, grid: "SearchPlayersColumns", playerCount: 3, money: .weeklyPounds,
-            onLoan: [], warnings: [], change: SquadChange(added: [PlayerID(key: "a"), PlayerID(key: "b")], removed: [], movedIn: [PlayerID(key: "b")], changed: []))
+            onLoan: [], warnings: [], change: SquadChange(added: [PlayerID(key: "a"), PlayerID(key: "b")], removed: [], movedIn: [PlayerID(key: "b")], changed: []),
+            snapshotOrder: 1)
         let names = [PlayerID(key: "a"): "Ann Able", PlayerID(key: "b"): "Ben Best"]
         #expect(ImportReport.changeLine(summary.change, firstImport: false, name: { names[$0] ?? $0.key })
             == "Since the last import: 1 added (Ann Able); 1 moved in from another squad (Ben Best).")

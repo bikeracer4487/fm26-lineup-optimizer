@@ -32,6 +32,24 @@ extension AppModel {
         }
     }
 
+    /// Keeps the squad as the book now holds it as a snapshot file of its own under `snapshots` beside the app's files,
+    /// with the fixtures of the confirmed lineups still awaiting this squad's import, as the fitness reading has them;
+    /// its order among the snapshots of that date and squad. The app never reads a snapshot: they are for measuring
+    /// later what the days between matches do. One that cannot be written gives a notice, once while it shows, and nil;
+    /// the import goes on.
+    private func keepSnapshot(of target: Squad, on date: Day) -> Int? {
+        let fixtures = history.filter { $0.awaitingImport.contains(target) }.map(\.lineup.fixture)
+        let archive = SnapshotArchive(directory: store.directory.appendingPathComponent("snapshots"))
+        do {
+            return try archive.keep(squad: target, day: date, includes: fixtures,
+                                    players: squad.book.current[target] ?? [], takenAt: environment.clock())
+        } catch {
+            let text = SnapshotArchive.notKept(error.localizedDescription)
+            if !notices.contains(where: { $0.text == text }) { notice(text) }
+            return nil
+        }
+    }
+
     /// Everything an import does once the rows and FMRTE's layouts are in hand. A caller that imports several squads
     /// passes `replanning: false` and plans once after the last.
     func importSquad(text: String, config: Data, as target: Squad, replanning: Bool) -> ImportOutcome {
@@ -48,7 +66,8 @@ extension AppModel {
         state.importedOn[target] = date
         squad = state
         save(.squad)
-        // Read before the marks below are cleared: the reading includes the confirmed matches still awaiting this squad.
+        // Both before the marks below are cleared: each includes the confirmed matches still awaiting this squad.
+        let snapshotOrder = keepSnapshot(of: target, on: date)
         recordFitness(after: target, on: date)
         // The new figures include every match played before the import, for this squad's players.
         if history.contains(where: { $0.awaitingImport.contains(target) }) {
@@ -72,7 +91,8 @@ extension AppModel {
         return .imported(ImportSummary(
             squad: target, date: date, grid: result.grid, playerCount: result.players.count, money: result.money,
             onLoan: onLoan,
-            warnings: result.warnings.map(ErrorDescriptions.describe) + unconfirmedBeforeToday, change: change))
+            warnings: result.warnings.map(ErrorDescriptions.describe) + unconfirmedBeforeToday, change: change,
+            snapshotOrder: snapshotOrder))
     }
 
     /// A sentence for each fixture before the game's current date with no confirmed lineup, in date order. One from

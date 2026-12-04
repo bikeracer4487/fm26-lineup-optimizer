@@ -28,11 +28,14 @@ public struct ImportSummary: Equatable, Sendable {
     /// confirmed lineup.
     public let warnings: [String]
     public let change: SquadChange
+    /// The order of the snapshot kept of this import among those of its date and squad: 1 for the first, 2 when the
+    /// date was imported before. Nil when the snapshot could not be written.
+    public let snapshotOrder: Int?
 
     public init(squad: Squad, date: Day, grid: String, playerCount: Int, money: MoneyStyle, onLoan: [String],
-                warnings: [String], change: SquadChange) {
+                warnings: [String], change: SquadChange, snapshotOrder: Int?) {
         self.squad = squad; self.date = date; self.grid = grid; self.playerCount = playerCount; self.money = money
-        self.onLoan = onLoan; self.warnings = warnings; self.change = change
+        self.onLoan = onLoan; self.warnings = warnings; self.change = change; self.snapshotOrder = snapshotOrder
     }
 }
 
@@ -54,15 +57,19 @@ public struct AppEnvironment: Sendable {
     /// Seconds on a clock that only moves forward, whatever the Mac's date and time are set to, for timing one action
     /// against the one before.
     public var now: @Sendable () -> TimeInterval
+    /// The Mac's date and time, stamped on each snapshot of an import; not used to time anything.
+    public var clock: @Sendable () -> Date
 
     public init(
         today: @escaping @Sendable () -> Day,
         clipboard: @escaping @Sendable () -> String?,
         fmrteConfig: @escaping @Sendable (_ path: String?) throws -> Data,
         fmrte: any FMRTEWindow = NoFMRTE(),
-        now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.today = today; self.clipboard = clipboard; self.fmrteConfig = fmrteConfig; self.fmrte = fmrte; self.now = now
+        self.clock = clock
     }
 }
 

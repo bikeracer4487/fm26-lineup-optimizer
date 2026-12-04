@@ -184,10 +184,17 @@ public enum RefreshText {
 
     // MARK: The report
 
-    /// The report's heading after a run that fetched something, dated with today in the game.
-    public static func refreshedHeading(_ day: Day) -> String {
-        "Refreshed from FMRTE, dated \(DayText.short(day))"
+    /// The report's heading after a run that fetched something, dated with today in the game. `refreshOfDate` is the
+    /// highest order among the snapshots the run kept: above 1 when a squad was imported with this date before, which
+    /// is as it should be at full time of a match and otherwise means the date was not moved on.
+    public static func refreshedHeading(_ day: Day, refreshOfDate: Int = 1) -> String {
+        let dated = "Refreshed from FMRTE, dated \(DayText.short(day))"
+        return refreshOfDate > 1 ? "\(dated) (refresh \(refreshOfDate) of that date)" : dated
     }
+
+    /// The note under a heading that says the date was used before.
+    public static let repeatedDate = "An earlier refresh has this date. At full time of a match that is as it should be; "
+        + "otherwise move the date on and refresh again."
 
     /// The report's heading after a run that was stopped or fetched nothing.
     public static let notRefreshedHeading = "Not refreshed"
