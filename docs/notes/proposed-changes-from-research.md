@@ -484,3 +484,44 @@ The lab corrected its findings for Studies 39 and 40 against the app's code (its
 ### Not answered by the lab
 
 Recovery and sharpness between matches, jadedness's effect on recovery and injury (`conditionRecoveryByJadedness`, `jadednessPerMatch`, `jadednessRecoveryPerDay`), and how quickly a position is learned (`learnabilityRules`). (Two items that stood here are answered: the condition lost during a match, by Study 36 on 2 December 2026, and whether a high-Stamina player loses less at the same condition, by Study 43 on 3 December 2026: he does not.)
+
+## From the owner's save: training and recovery (3 December 2026)
+
+**Source S1:** `docs/Research/fm27-training-and-recovery-in-the-save.md`, measured in the owner's save over 26 January to 16 February 2030 in the game (1,254 usable rows, eleven matches). Label: measured in this save, under its setup (maximum staff, the owner's intensity by condition). Nothing here is built or decided. P26 to P31 continue the numbers above.
+
+**P26. Jadedness falls about a third as fast as the app takes it (not built, not decided).**
+- **Now:** `jadednessRecoveryPerDay` 20, scaled by `trainingIntensityRecovery` (×0.8 at the owner's "high"): 16 a day. Carried over from FM26.
+- **Evidence (S1):** −4.4 a day at double intensity (631 rows, SE 0.15), −6.7 at normal (40), −13 with no training (6), −8.0 the night after a match (93); about −10 a day from 100 up. The engine's day is 11.1 too low on average (696 rows) and 30 over three days.
+- **Change:** a day's fall by the training the owner's rule gives (P28), from S1, labelled measured in the save; the steeper fall from 100 up as a second step or a slope.
+- **Would change:** every plan that looks more than a day or two ahead. The app now thinks a player rested for a week is about 80 less jaded than he is, so Rest's dates and the planner's rotation come later than they should.
+- **Open:** where a player's own trend is measured (`JadednessRates`), it already replaces the fixed figures. Daily readings give it far more to measure from, so this may matter most for players with few readings.
+
+**P27. A first-team match adds about 80 jadedness, not 60 (not built, not decided).**
+- **Now:** `jadednessPerMatch` 60 for every start, carried over from FM26; nothing for a substitute or a youth match.
+- **Evidence (S1):** +78 for an outfield first-team player who played 84 minutes or more (32 rows, SE 3), +84 when the previous match was three or four days before (13 rows); +28 for players aged 15 to 18 in a whole youth match (41 rows), +74 for older players in one (5 rows); a goalkeeper +57 (5 rows). The engine's match is 15.8 too low as the app plans (123 rows).
+- **Change:** 80 for a whole first-team match, labelled measured in the save. Whether a youth match counts less, and whether by the match or by age, is left open.
+- **Would change:** how quickly the planner sees a starter tire over a run of matches.
+
+**P28. Train by condition band as the game does, with the measured lines (not built, not decided).**
+- **Now:** one Training intensity setting for every player and every day (`trainingIntensityRecovery`, ×1.2, ×1.0, ×0.8). P25 above proposed measuring it from the imports.
+- **Evidence (S1):** the owner's bands give no training up to fair, normal at good and double at excellent. Each player's band is read from his condition: lines at about 65.5% (fair), 75.7% (good) and 86.0% (excellent), with no overlap in about 60 players read at five refreshes. A day's condition gain differs by band as the fit says: +3.2 points with no training and −1.2 at double, against normal (461 rows). The daily condition curve itself is right: the engine's day is off by 0.0 on average (696 rows).
+- **Change:** Settings holds the game's table of intensity by band (as the game's screen does), and the projection picks each day's intensity from the condition the player starts it with. The single setting goes, which answers P25.
+- **Would change:** recovery after a match for a player whose condition falls below good, who trains less and recovers faster; and P26's jadedness by band.
+- **Open:** the night after a match recovers less than the curve says for a player below fair (3.8 too high, 41 rows), perhaps because the night's update comes before the day's training.
+
+**P29. Count the minutes a starter plays, and the substitutes (not built, not decided).**
+- **Now:** `assumedMinutes` 90 for every starter; a substitute's minutes are not counted. A confirmed lineup holds only the eleven.
+- **Evidence (S1):** a whole first-team match costs 23.5 points (32 rows), 2.3 more than the engine gives; a starter taken off at about 70 loses 17.3 (18 rows), 4.6 less; substitutes lose about 14 points per 90 (30 rows) and gain jadedness and sharpness the app never sees. As the app plans, its condition after a match is 8.9 points too high (123 rows). Stoppage adds 4 to 8 minutes to a whole match.
+- **Change:** Match Selection's confirm step records who came on and when (the game's match screen shows it), and the projection scales a match by minutes: about 23.5 points of condition for each 97 minutes, labelled measured in the save. The lab's 93.8 minutes for a starter at full condition (Study 31) agrees with the stoppage seen.
+- **Would change:** the condition, sharpness and jadedness carried into the next fixture for every man who did not play exactly 90 minutes.
+
+**P30. A match's sharpness gain is about half as large again (not built, not decided).**
+- **Now:** `sharpnessGainPerMinute` 0.1 a minute (FM27 measured, ZaZ) under `sharpnessGainTaper` (×1.0 to 65%, ×0.667 at 80%, ×0.222 at 90%, carried over from FM26).
+- **Evidence (S1):** 13 points for 90 minutes from 60% to 80% (10 rows), 6.8 from 80% to 90% (9), 3.2 from 90% (31); the fit is 0.434 − 0.412 × sharpness points a minute (75 rows). The app's sharpness after a match is 2.7 too low as it plans (123 rows). A day without a match loses 0.5 below 90% and 0.28 above, as the engine has it below 90%.
+- **Change:** the taper's points from S1, labelled measured in the save; the daily loss above 90% at 0.3.
+- **Would change:** how many matches the planner thinks a player short of sharpness needs, and the sharpness fixture.
+
+**P31. Stamina and the goalkeeper's cost: two figures to look at again (not built, not decided).**
+- **Now:** `staminaCostPerPoint` 0.025 and the goalkeeper's `positionConditionLoad` 0.2, both FM27 measured (Study 36).
+- **Evidence (S1):** Stamina made no difference to the condition a whole match cost (−0.18 points a point above 10, SE 0.23, 50 rows); goalkeepers lost 10.0 points a match against the engine's 4.9 (5 rows).
+- **Change:** none yet. Both disagree with the lab on few rows. The goalkeeper's five rows are one man's. A lab study of Stamina at full condition would settle the first.
