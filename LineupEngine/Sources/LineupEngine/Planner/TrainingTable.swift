@@ -30,6 +30,9 @@ public struct TrainingTable: Equatable, Sendable {
     /// The owner's own table (3 December 2026): no pitch or gym work at very poor, poor and fair condition, Normal
     /// Intensity at good and Double Intensity at excellent. It is the standard because this app is for his save.
     public static let standard = TrainingTable([.veryPoor: .none, .poor: .none, .fair: .none, .good: .normal, .excellent: .double])
+
+    /// No pitch or gym work at every band: a player rested from training, as Rest tells the owner to rest one.
+    public static let noTraining = TrainingTable([.veryPoor: .none, .poor: .none, .fair: .none, .good: .none, .excellent: .none])
 }
 
 extension TrainingTable: Codable {

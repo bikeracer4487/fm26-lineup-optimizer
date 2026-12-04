@@ -268,9 +268,11 @@ import LineupEngine
         #expect(model.timesAdvised == count + 1)
     }
 
-    @Test func aChangeOfTrainingChangesRestsJadednessDaysAndNotItsConditionDays() throws {
+    @Test func aChangeOfTrainingLeavesRestsDaysAlone() throws {
         let model = try sample()
-        // A first-team player jaded over his limit, and the U21s short of condition (41 to 47%).
+        // A first-team player jaded over his limit, and the U21s short of condition (41 to 47%). Rest counts a jaded
+        // player's days with no training, as it tells the owner to rest him, and condition comes back alike whatever
+        // the training: the table moves neither count.
         model.tireTheU21(by: 0.35)
         let jaded = try #require(model.squad.book.current[.firstTeam]?.first { !$0.isInjured && $0.loanedTo == nil }).id
         model.changePlayers(of: .firstTeam) { players in
@@ -285,13 +287,8 @@ import LineupEngine
         }
         let none = try days(TrainingTable(Dictionary(uniqueKeysWithValues: ConditionBand.allCases.map { ($0, .none) })))
         let double = try days(TrainingTable(Dictionary(uniqueKeysWithValues: ConditionBand.allCases.map { ($0, .double) })))
-        #expect(Set(none.keys) == Set(double.keys))
-        // The jaded player clears sooner with no training.
-        let rested = try #require(none[jaded] ?? nil), trained = try #require(double[jaded] ?? nil)
-        #expect(rested < trained)
-        // Those short only of condition take as long either way.
-        let u21 = Set(model.squad.book.current[.u21]?.map(\.id) ?? [])
-        for player in none.keys where u21.contains(player) { #expect(none[player]! == double[player]!) }
+        #expect(none[jaded] != nil)
+        #expect(none == double)
     }
 
     @Test func unlockingAConfirmedFixtureWorksTheAdviceOutAgain() throws {

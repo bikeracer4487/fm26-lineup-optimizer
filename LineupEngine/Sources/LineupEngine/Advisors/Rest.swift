@@ -155,8 +155,9 @@ public enum Rest {
                     let measuredBeyond = !needsHoliday && count > trendRules.passDateWithinDays
                     jadednessDays = measuredBeyond ? nil : count
                 } else {
-                    // Resting from matches, he trains as the table has it: the days follow his band day by day.
-                    jadednessDays = try daysToClear(player, line: line, training: training, justPlayed: justPlayed,
+                    // Rest tells the owner to rest him from training and matches: the days are counted with no pitch or
+                    // gym work, whatever the table (the owner's call of 3 December 2026).
+                    jadednessDays = try daysToClear(player, line: line, training: .noTraining, justPlayed: justPlayed,
                                                     parameters: parameters)
                 }
             }
