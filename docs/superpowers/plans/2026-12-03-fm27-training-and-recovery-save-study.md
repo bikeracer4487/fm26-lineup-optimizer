@@ -283,3 +283,28 @@ Also pinned where the code lives: a stray file in `snapshots/` (`.DS_Store`, a h
 ## What is not in this plan
 
 The research document, the proposals and the reading of the fits are written when the stint ends on 16 February 2030 in the game (the spec's section 6.7). Transcribing the owner's screenshots into the four private files is done as they arrive, with `tools/read_screenshot.swift`, and is not a build task.
+
+## What changed during the build (3 December 2026)
+
+- **The two refreshes of 26 January were written as snapshots by a script, not by `backfill`.** The owner refreshed at full time with the old app while the new one was still compiling, so both were written from the kept copies of `squad.json` before the install, for the new app to number on from. `check` and `intervals` read them. `backfill` is built and tested and was not needed.
+- **The archive writes beside a snapshot's place and moves it there** rather than writing with `.withoutOverwriting`: a half-written file under a snapshot's name would have counted toward the order.
+- **A squad pasted and then refreshed on one date counts as a date used again.** Four older refresh tests pinned the first heading on such a run and now expect the second.
+- **The tests' helpers that compare every file in the app's folder read its folders too**, since the snapshots folder made them fail.
+- **`ScriptedInput.wallClock`** sets the snapshot's time in a test; the plan named only `AppEnvironment.clock`.
+- **`CheckReport` has `notes` apart from `problems`**: the median condition change of each match's players across the day's refreshes, for every squad's match, which shows between which refreshes it was played without making `check` exit 1.
+- **`check` cannot know a youth fixture day**, there being no youth fixture list in the files. It names instead a squad of which five or more players lost 10 points of condition between two refreshes with no match of theirs in `matches.json`.
+- **`intervals` takes `--no-schedules`**, so the forecast can be scored before the calendars are transcribed; the sessions' columns are then empty.
+- **A fifth source file, `Outputs.swift`**, holds the plain-words band lines, the injury list and the reading of the app's training intensity.
+- **The match-cost fit is on minutes/90 and Stamina × minutes/90, with no constant**, as the engine has the cost, not on Stamina alone.
+- **The install went ahead before the unoptimized run**, which was holding the build folder while the owner held the game. It was run after.
+- **The first figures**, from the one pair of 26 January: for the confirmed eleven the engine's condition cost was 20.3 points against 20.3 lost (each man within −7.9 to +4.1), and jadedness rose 64.6 (42 to 81) against the fixed 60.
+
+## Limits and small faults left
+
+- **Not checked in the running app:** the new heading and note. They were looked at in `squad-refreshed-light`.
+- **The snapshot's clock time is kept to the second.**
+- **A lineup confirmed and then a refresh made before the match** would make that refresh the one that includes the fixture, and `check` would pass a day with no full-time refresh. The match's note (where its players' condition fell) shows it.
+- **`matches.json` names a first-team starter's position, and the confirmed lineup's wins.** A man moved during the match is still counted at his starting slot.
+- **A second match of one squad on one day** shares the day's `playedAfterOrder` rule and is not told apart from the first.
+- **The fits' self-test covers the day's recovery, the match's cost, the counts and the too-few rule**, not the sharpness and jadedness regressions, which use the same least-squares function.
+- **Nothing is read yet.** The four private files are empty lists until the owner's screenshots are transcribed; `check` names each gap.
