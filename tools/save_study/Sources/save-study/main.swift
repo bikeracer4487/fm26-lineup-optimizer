@@ -7,6 +7,11 @@
 //       Lists each day's refreshes and names what would spoil the study: a day with no refresh, a date used twice,
 //       a match with no refresh after it, a day with no schedule, a name that is no player's. Exits 1 with problems.
 //
+//   save-study intervals <app data dir> <study dir> <out dir> [--no-schedules]
+//       Pairs each player's consecutive readings and writes intervals.csv (one row a pair, with the engine's forecast of
+//       the later reading beside what happened), bands.txt and injuries.txt. A day with no schedule stops it unless
+//       --no-schedules is given, when such a day's sessions are left out. Then: python3 fit.py <out dir>.
+//
 // Every path lies outside the repository: the snapshots and the study's files are the owner's save.
 // A day is written 2030-01-26.
 import Foundation
@@ -51,8 +56,24 @@ do {
         print(report.problems.isEmpty ? "\nNo problems." : "\nProblems:")
         for line in report.problems { print("- \(line)") }
         if !report.problems.isEmpty { exit(1) }
+    case "intervals":
+        var rest = Array(arguments.dropFirst())
+        let withoutSchedules = rest.contains("--no-schedules")
+        rest.removeAll { $0 == "--no-schedules" }
+        guard rest.count == 3 else { fail("usage: save-study intervals <app data dir> <study dir> <out dir> [--no-schedules]") }
+        let app = URL(fileURLWithPath: rest[0]), out = URL(fileURLWithPath: rest[2])
+        let snapshots = try loadSnapshots(from: app.appendingPathComponent("snapshots"))
+        let files = try StudyFiles.load(from: URL(fileURLWithPath: rest[1]))
+        let rows = try intervals(snapshots: snapshots, lineups: try loadLineups(from: app), files: files,
+                                 intensity: try loadIntensity(from: app), parameters: .fm27, requireSchedules: !withoutSchedules)
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        try Data(csv(rows).utf8).write(to: out.appendingPathComponent("intervals.csv"))
+        try Data(bandsText(try bandLines(sheets: files.bands, snapshots: snapshots, roster: Roster(snapshots))).utf8)
+            .write(to: out.appendingPathComponent("bands.txt"))
+        try Data(injuriesText(files.events).utf8).write(to: out.appendingPathComponent("injuries.txt"))
+        print("Wrote \(rows.count) rows to intervals.csv, with bands.txt and injuries.txt, in \(out.path)")
     default:
-        fail("usage: save-study backfill | check ... (see the top of Sources/save-study/main.swift)")
+        fail("usage: save-study backfill | check | intervals ... (see the top of Sources/save-study/main.swift)")
     }
 } catch let error as StudyError {
     fail(error.description)
