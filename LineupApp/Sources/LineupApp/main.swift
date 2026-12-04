@@ -28,6 +28,11 @@
 //                                              search, imports nothing, opens no window, reads none of the
 //                                              app's files and prints no row. It exits 0 when it ran and 1
 //                                              when it was stopped or FMRTE's settings file could not be read.
+//   LineupApp --fmrte-dry-run --club <name> --opponents-only --opponent <name> [--opponent <name> …]
+//                                              runs Fetch next opponents' copies of each opponent named, in
+//                                              order, and nothing else, printing the seconds at each club's
+//                                              start and each club's rows or why it copied none, with the
+//                                              rest as above.
 //   LineupApp --pictures <directory>           draws every screen, light and dark, to PNG files in
 //                                              <directory>, then exits (0 on success, 1 on a problem).
 //                                              Without --sample-data it draws an empty model; with it,
@@ -1170,6 +1175,7 @@ func loadTypefaces() -> String? {
 /// Runs a refresh against the real FMRTE and prints counts and sentences only, never a row: see the usage at the top.
 /// Returns the process's exit status.
 func runFMRTEDryRun(_ dryRun: FMRTEDryRun) -> Int32 {
+    if dryRun.opponentsOnly { return runOpponentsDryRun(dryRun.opponents) }
     let opponent: OpponentTarget = dryRun.opponent.map {
         .fetch(fixture: FixtureID("dry-run"), club: $0, date: LiveEnvironment.today())
     } ?? .skip(reason: "No --opponent was given, so no opponent was fetched.")
@@ -1224,6 +1230,51 @@ func runFMRTEDryRun(_ dryRun: FMRTEDryRun) -> Int32 {
             }
         }
         if let tab = copies.foundLeagueTab { print("League found on the tab \"\(tab)\".") }
+        print(copies.clipboardLeftAlone
+              ? "Clipboard: left with a copy made during the run, not put back."
+              : "Clipboard: put back as it was.")
+        print("Took \(took).")
+        return 0
+    }
+}
+
+/// Runs a fetch of the opponents named against the real FMRTE, as "Fetch next opponents" copies them, and prints counts
+/// and sentences only, never a row: see the usage at the top. Returns the process's exit status.
+func runOpponentsDryRun(_ opponents: [String]) -> Int32 {
+    let today = LiveEnvironment.today()
+    let clubs = opponents.map { OpponentToFetch(club: $0, date: today) }
+    let start = ContinuousClock.now
+    @Sendable func seconds() -> String {
+        let elapsed = (ContinuousClock.now - start).components
+        return String(format: "%.1f s", Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+    }
+    let fmrte = LiveFMRTE()
+    func showing() -> String {
+        let tabs = fmrte.tabs()
+        guard let index = fmrte.selectedTab(), tabs.indices.contains(index) else { return "no tab" }
+        return "the tab \"\(tabs[index])\", on \(fmrte.selectedSection().map { "the section \"\($0)\"" } ?? "no section")"
+    }
+    let before = showing()
+    let fetch = RefreshFetcher.fetchOpponents(clubs, from: fmrte) { index, club in
+        print("\(seconds()): fetching \(club) (\(index) of \(clubs.count))")
+    }
+    let took = seconds()
+    print("FMRTE showed \(before) before the run, and \(showing()) after it.")
+    switch fetch {
+    case .stopped(let readiness):
+        print("Stopped: \(RefreshText.stop(for: readiness) ?? "\(readiness)")")
+        print("Took \(took).")
+        return 1
+    case .fetched(let copies):
+        for club in opponents {
+            if let text = copies.texts[club] {
+                let rows = text.split(whereSeparator: \.isNewline)
+                let fields = Set(rows.map { $0.split(separator: "\t", omittingEmptySubsequences: false).count }).sorted()
+                print("\(club): \(rows.count) rows, of \(fields.map(String.init).joined(separator: " or ")) fields")
+            } else {
+                print("\(club): \(copies.failures[club] ?? "not tried")")
+            }
+        }
         print(copies.clipboardLeftAlone
               ? "Clipboard: left with a copy made during the run, not put back."
               : "Clipboard: put back as it was.")

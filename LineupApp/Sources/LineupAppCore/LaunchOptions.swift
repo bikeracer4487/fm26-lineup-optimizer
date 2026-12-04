@@ -4,14 +4,24 @@ public struct LaunchOptionsError: Error, Equatable, CustomStringConvertible {
 }
 
 /// What `--fmrte-dry-run` fetches: the club's three squads, the league (from its tab, or by searching when nil) and
-/// the opponent's squad when one is named.
+/// the opponent's squad when one is named; with `--opponents-only`, the squad of each opponent named, as "Fetch next
+/// opponents" copies them, and nothing else.
 public struct FMRTEDryRun: Equatable, Sendable {
     public var club: String
     public var leagueTab: String?
-    public var opponent: String?
+    /// Each `--opponent`, in order: one for a refresh, one or more with `--opponents-only`.
+    public var opponents: [String]
+    public var opponentsOnly: Bool
+
+    /// The refresh's one opponent: the first named.
+    public var opponent: String? { opponents.first }
 
     public init(club: String, leagueTab: String?, opponent: String?) {
-        self.club = club; self.leagueTab = leagueTab; self.opponent = opponent
+        self.init(club: club, leagueTab: leagueTab, opponents: opponent.map { [$0] } ?? [], opponentsOnly: false)
+    }
+
+    public init(club: String, leagueTab: String?, opponents: [String], opponentsOnly: Bool) {
+        self.club = club; self.leagueTab = leagueTab; self.opponents = opponents; self.opponentsOnly = opponentsOnly
     }
 }
 
@@ -19,7 +29,8 @@ public struct FMRTEDryRun: Equatable, Sendable {
 /// `--sample-data <repository root>` uses the engine's sample squads instead of the owner's files;
 /// `--scroll-check`, with the sample data, scrolls the sample's screens and exits;
 /// `--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>]` runs a refresh against the real FMRTE,
-/// prints what each part copied and exits, importing nothing.
+/// prints what each part copied and exits, importing nothing; with `--opponents-only` and `--opponent` given once or
+/// more, it fetches only those opponents' squads, as "Fetch next opponents" does.
 public struct LaunchOptions: Equatable, Sendable {
     public var picturesDirectory: String?
     public var sampleDataRoot: String?
@@ -35,7 +46,9 @@ public struct LaunchOptions: Equatable, Sendable {
     public static func parse(_ arguments: [String]) throws(LaunchOptionsError) -> LaunchOptions {
         var options = LaunchOptions(picturesDirectory: nil, sampleDataRoot: nil)
         var dryRun = false
-        var club: String?, leagueTab: String?, opponent: String?
+        var club: String?, leagueTab: String?
+        var opponents: [String] = []
+        var opponentsOnly = false
         var index = 0
         while index < arguments.count {
             let argument = arguments[index]
@@ -67,6 +80,12 @@ public struct LaunchOptions: Equatable, Sendable {
                 options.scrollCheck = true
                 index += 1
                 continue
+            case "--opponents-only":
+                // It takes no value.
+                guard !opponentsOnly else { throw LaunchOptionsError(description: "--opponents-only was given twice.") }
+                opponentsOnly = true
+                index += 1
+                continue
             case "--fmrte-dry-run":
                 // It takes no value either.
                 guard !dryRun else { throw LaunchOptionsError(description: "--fmrte-dry-run was given twice.") }
@@ -78,11 +97,14 @@ public struct LaunchOptions: Equatable, Sendable {
             case "--league-tab":
                 try name(&leagueTab, example: "Sky Bet League One")
             case "--opponent":
-                try name(&opponent, example: "Wycombe")
+                // Given more than once only with --opponents-only, which may come after them.
+                var slot: String?
+                try name(&slot, example: "Wycombe")
+                if let slot { opponents.append(slot) }
             default:
                 throw LaunchOptionsError(description: "The argument \"\(argument)\" is not known. "
                     + "The options are --pictures <directory>, --sample-data <repository root>, --scroll-check and "
-                    + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>].")
+                    + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>] [--opponents-only].")
             }
             index += 2
         }
@@ -92,9 +114,18 @@ public struct LaunchOptions: Equatable, Sendable {
                     + "or --scroll-check.")
             }
             guard let club else { throw LaunchOptionsError(description: "--fmrte-dry-run needs --club <name>") }
-            options.fmrteDryRun = FMRTEDryRun(club: club, leagueTab: leagueTab, opponent: opponent)
-        } else if club != nil || leagueTab != nil || opponent != nil {
-            throw LaunchOptionsError(description: "--club, --league-tab and --opponent go only with --fmrte-dry-run.")
+            if opponentsOnly {
+                guard !opponents.isEmpty else {
+                    throw LaunchOptionsError(description: "--opponents-only needs at least one --opponent <name>.")
+                }
+            } else if opponents.count > 1 {
+                throw LaunchOptionsError(description: "--opponent was given twice.")
+            }
+            options.fmrteDryRun = FMRTEDryRun(club: club, leagueTab: leagueTab, opponents: opponents,
+                                              opponentsOnly: opponentsOnly)
+        } else if club != nil || leagueTab != nil || !opponents.isEmpty || opponentsOnly {
+            throw LaunchOptionsError(description:
+                "--club, --league-tab, --opponent and --opponents-only go only with --fmrte-dry-run.")
         }
         if options.scrollCheck {
             guard options.sampleDataRoot != nil else {

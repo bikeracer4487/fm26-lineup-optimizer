@@ -39,7 +39,7 @@ import LineupEngine
         #expect(throws: LaunchOptionsError(description:
             "The argument \"--colour\" is not known. "
             + "The options are --pictures <directory>, --sample-data <repository root>, --scroll-check and "
-            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>].")) {
+            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>] [--opponents-only].")) {
             try LaunchOptions.parse(["--colour", "blue"])
         }
     }
@@ -53,7 +53,7 @@ import LineupEngine
         // A word after it is not its value.
         #expect(throws: LaunchOptionsError(description: "The argument \"squad\" is not known. "
             + "The options are --pictures <directory>, --sample-data <repository root>, --scroll-check and "
-            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>].")) {
+            + "--fmrte-dry-run --club <name> [--league-tab <name>] [--opponent <name>] [--opponents-only].")) {
             try LaunchOptions.parse(["--sample-data", "..", "--scroll-check", "squad"])
         }
     }
@@ -87,7 +87,7 @@ import LineupEngine
             try LaunchOptions.parse(["--fmrte-dry-run", "--opponent", "Wycombe"])
         }
         // Its names go only with it, and it goes with nothing else.
-        #expect(throws: LaunchOptionsError(description: "--club, --league-tab and --opponent go only with --fmrte-dry-run.")) {
+        #expect(throws: LaunchOptionsError(description: "--club, --league-tab, --opponent and --opponents-only go only with --fmrte-dry-run.")) {
             try LaunchOptions.parse(["--club", "Oxford City"])
         }
         #expect(throws: LaunchOptionsError(description: "--fmrte-dry-run cannot be given with --pictures, --sample-data "
@@ -99,6 +99,34 @@ import LineupEngine
         }
         #expect(throws: LaunchOptionsError(description: "--opponent was given twice.")) {
             try LaunchOptions.parse(["--fmrte-dry-run", "--club", "A", "--opponent", "B", "--opponent", "C"])
+        }
+    }
+
+    /// The fetch of the next opponents, timed against the real FMRTE: several opponents, with no squads or table.
+    @Test func opponentsOnlyTakesSeveralOpponents() throws {
+        let options = try LaunchOptions.parse(["--fmrte-dry-run", "--club", "Oxford City", "--opponents-only",
+                                               "--opponent", "Wycombe", "--opponent", "Barnet"])
+        let dryRun = try #require(options.fmrteDryRun)
+        #expect(dryRun.opponentsOnly)
+        #expect(dryRun.opponents == ["Wycombe", "Barnet"])
+        #expect(dryRun.opponent == "Wycombe")
+        // A refresh's dry run is as it was.
+        let refresh = try #require(try LaunchOptions.parse(["--fmrte-dry-run", "--club", "A", "--opponent", "B"]).fmrteDryRun)
+        #expect(!refresh.opponentsOnly)
+        #expect(refresh.opponents == ["B"])
+    }
+
+    @Test func opponentsOnlyNeedsAnOpponentAndTheDryRun() {
+        #expect(throws: LaunchOptionsError(description: "--opponents-only needs at least one --opponent <name>.")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--club", "A", "--opponents-only"])
+        }
+        #expect(throws: LaunchOptionsError(description: "--opponents-only was given twice.")) {
+            try LaunchOptions.parse(["--fmrte-dry-run", "--club", "A", "--opponents-only", "--opponents-only",
+                                     "--opponent", "B"])
+        }
+        #expect(throws: LaunchOptionsError(description:
+            "--club, --league-tab, --opponent and --opponents-only go only with --fmrte-dry-run.")) {
+            try LaunchOptions.parse(["--opponents-only"])
         }
     }
 }
