@@ -13,7 +13,7 @@ public func csv(_ rows: [IntervalRow]) -> String {
     func whole(_ value: Int?) -> String { value.map(String.init) ?? "" }
     var lines = [(["player", "name", "squad", "age", "naturalFitness", "stamina", "injuryProneness", "startDay", "startOrder", "endDay",
                    "endOrder", "days", "kind", "minutes", "position", "endDaysSinceMatch", "endLastMatchMinutes", "startCondition",
-                   "startSharpness", "startJadedness", "endCondition", "endSharpness", "endJadedness", "startInjured", "endInjured", "event",
+                   "startSharpness", "startJadedness", "endCondition", "endSharpness", "endJadedness", "startInjured", "endInjured", "loanedOut", "event",
                    "band", "intensityGiven"]
         + groups.map { "sessions_" + $0.replacingOccurrences(of: " ", with: "_") }
         + ["sessions", "planCondition", "planSharpness", "planJadedness", "knownCondition", "knownSharpness", "knownJadedness"])
@@ -25,7 +25,7 @@ public func csv(_ rows: [IntervalRow]) -> String {
             row.kind.rawValue, String(row.minutes), row.position?.rawValue ?? "", whole(row.endDaysSinceMatch), whole(row.endLastMatchMinutes),
             share(row.startCondition), share(row.startSharpness), String(row.startJadedness),
             share(row.endCondition), share(row.endSharpness), String(row.endJadedness),
-            String(row.startInjured), String(row.endInjured), row.event?.rawValue ?? "", row.band?.rawValue ?? "", row.intensityGiven.rawValue,
+            String(row.startInjured), String(row.endInjured), String(row.loanedOut), row.event?.rawValue ?? "", row.band?.rawValue ?? "", row.intensityGiven.rawValue,
         ]
         fields += groups.map { String(row.sessionCounts[$0] ?? 0) }
         fields += [row.sessions, share(row.plan.condition), share(row.plan.sharpness), String(format: "%.1f", row.plan.jadedness),

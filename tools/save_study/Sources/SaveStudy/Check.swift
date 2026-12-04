@@ -31,7 +31,8 @@ let playedConditionFall = 0.10
 /// Looks over the days from `from` to `to` for what would spoil the study: a day with no refresh, a date used twice, a
 /// match with no refresh after it, a refresh out of the clock's order, a day with no schedule, a match the files do not
 /// hold, and a name that is no one's or two players'.
-public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, from: Day, to: Day) -> CheckReport {
+public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, from: Day, to: Day,
+                  ownClub: String? = nil) -> CheckReport {
     let short = AdvisorText.shortDay
     var range: [Day] = []
     var day = from
@@ -119,7 +120,7 @@ public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files:
         problems.append(missing.count == 1 ? "\(start)1 day: \(short(first))." : "\(start)\(missing.count) days, from \(short(first)) to \(short(last)).")
     }
     // 6 and 7. A match the files do not hold.
-    problems += unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, inRange: inRange)
+    problems += unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, ownClub: ownClub, inRange: inRange)
     // 8. Names.
     let roster = Roster(snapshots)
     problems += nameProblems(in: files, roster: roster)
@@ -129,8 +130,10 @@ public func check(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files:
 
 /// The matches the files do not hold: a confirmed lineup with no first-team match of its day in `matches.json`, and a
 /// squad of which `playedPlayers` or more lost `playedConditionFall` of condition between two refreshes with no match of
-/// its own then. `intervals` stops on these: without the match, its rows would be read as days with no match.
-func unheldMatchProblems(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, inRange: (Day) -> Bool) -> [String] {
+/// its own then. Players out on loan are not counted: they play for their loan clubs. `intervals` stops on these:
+/// without the match, its rows would be read as days with no match.
+func unheldMatchProblems(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, ownClub: String?,
+                         inRange: (Day) -> Bool) -> [String] {
     let short = AdvisorText.shortDay
     var problems: [String] = []
     let firstTeamMatchDays = Set(files.matches.filter { $0.squad == .firstTeam }.map(\.day))
@@ -142,7 +145,9 @@ func unheldMatchProblems(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup],
         let ordered = (bySquad[squad] ?? []).sorted { ($0.day, $0.order) < ($1.day, $1.order) }
         for (earlier, later) in zip(ordered, ordered.dropFirst()) where inRange(earlier.day) && inRange(later.day) {
             let before = Dictionary(earlier.players.map { ($0.id, $0.condition) }, uniquingKeysWith: { first, _ in first })
-            let tired = later.players.filter { player in before[player.id].map { $0 - player.condition >= playedConditionFall - 1e-9 } ?? false }
+            let tired = later.players.filter { player in
+                !isOutOnLoan(player, ownClub: ownClub) && (before[player.id].map { $0 - player.condition >= playedConditionFall - 1e-9 } ?? false)
+            }
             let hasMatch = files.matches.contains { $0.squad == squad && $0.day >= earlier.day && $0.day <= later.day }
             guard tired.count >= playedPlayers, !hasMatch else { continue }
             let between = earlier.day == later.day

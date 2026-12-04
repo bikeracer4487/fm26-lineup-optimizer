@@ -50,6 +50,8 @@ public struct IntervalRow: Equatable, Sendable {
     public var endJadedness: Int
     public var startInjured: Bool
     public var endInjured: Bool
+    /// Away at another club at either reading: his figures are not this club's training or matches.
+    public var loanedOut: Bool
     /// The kind of a holiday, rest or injury of his that touches the interval.
     public var event: Event.Kind?
     /// His condition band at the start, read from the band lines, and the training the owner's rule gives it.
@@ -72,10 +74,12 @@ public struct IntervalRow: Equatable, Sendable {
 /// not hold (a confirmed lineup with no first-team entry, or a squad that looks to have played with none) stops it too,
 /// unless `requireMatches` is false: its rows would be read as days with no match.
 public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], files: StudyFiles, intensity: TrainingIntensity,
-                      parameters: EngineParameters, requireSchedules: Bool = true, requireMatches: Bool = true) throws -> [IntervalRow] {
+                      parameters: EngineParameters, requireSchedules: Bool = true, requireMatches: Bool = true,
+                      ownClub: String? = nil) throws -> [IntervalRow] {
     let roster = Roster(snapshots)
     if let problem = nameProblems(in: files, roster: roster).first { throw StudyError(problem) }
-    if requireMatches, let problem = unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, inRange: { _ in true }).first {
+    if requireMatches, let problem = unheldMatchProblems(snapshots: snapshots, lineups: lineups, files: files, ownClub: ownClub,
+                                                         inRange: { _ in true }).first {
         throw StudyError(problem)
     }
     let lines = try bandLines(sheets: files.bands, snapshots: snapshots, roster: roster)
@@ -172,6 +176,7 @@ public func intervals(snapshots: [SquadSnapshot], lineups: [ConfirmedLineup], fi
                 startCondition: start.player.condition, startSharpness: start.player.sharpness, startJadedness: start.player.jadedness,
                 endCondition: end.player.condition, endSharpness: end.player.sharpness, endJadedness: end.player.jadedness,
                 startInjured: start.player.isInjured, endInjured: end.player.isInjured,
+                loanedOut: isOutOnLoan(start.player, ownClub: ownClub) || isOutOnLoan(end.player, ownClub: ownClub),
                 event: (events[id] ?? []).sorted { $0.from < $1.from }.first { $0.from <= end.day && $0.to >= start.day }?.kind,
                 band: band, intensityGiven: lines.intensity(at: start.player.condition), sessionCounts: counts,
                 sessions: named.joined(separator: "|"),

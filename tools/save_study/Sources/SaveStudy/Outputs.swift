@@ -20,6 +20,30 @@ public func loadIntensity(from appDirectory: URL) throws -> TrainingIntensity {
     }
 }
 
+/// The owner's club as the app's `settings.json` names it, which tells a player loaned in from one out on loan; nil
+/// when Settings has none.
+public func loadClub(from appDirectory: URL) throws -> String? {
+    struct File: Decodable {
+        struct Value: Decodable { var clubName: String? }
+        var value: Value
+    }
+    guard let data = try? Data(contentsOf: appDirectory.appendingPathComponent("settings.json")) else {
+        throw StudyError("settings.json is missing from \(appDirectory.path).")
+    }
+    do {
+        return try JSONDecoder().decode(File.self, from: data).value.clubName
+    } catch {
+        throw StudyError("settings.json could not be read: \(plain(error))")
+    }
+}
+
+/// Whether he is away at another club, by the engine's rule. Such a player trains and plays elsewhere, and his figures
+/// here are another club's doing (or do not move at all), so the study leaves him out.
+func isOutOnLoan(_ player: Player, ownClub: String?) -> Bool {
+    if case .loanedOut = LoanStatus.of(player, ownClub: ownClub) { return true }
+    return false
+}
+
 /// The band lines in plain words, one band a line.
 public func bandsText(_ lines: BandLines) -> String {
     guard !lines.lowestOf.isEmpty else { return "No bands were read, so no player's band or training intensity is known.\n" }

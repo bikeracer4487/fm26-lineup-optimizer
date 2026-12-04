@@ -7,7 +7,8 @@ enum Made {
     /// "Player A" for 1, "Player B" for 2, keyed `test:1`, `test:2`, with every attribute at 10 unless set.
     static func player(_ number: Int, squad: Squad = .firstTeam, condition: Double = 1, sharpness: Double = 1,
                        jadedness: Int = 0, age: Int = 25, naturalFitness: Int = 10, stamina: Int = 10,
-                       injuryProneness: Int = 10, injured: Bool = false, name: String? = nil) -> Player {
+                       injuryProneness: Int = 10, injured: Bool = false, name: String? = nil,
+                       loanedTo: String? = nil) -> Player {
         var attributes = Dictionary(uniqueKeysWithValues: Attribute.allCases.map { ($0, 10) })
         attributes[.naturalFitness] = naturalFitness
         attributes[.stamina] = stamina
@@ -18,7 +19,7 @@ enum Made {
             currentAbility: 100, potentialAbility: 120, attributes: attributes,
             familiarity: Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, 1) }),
             condition: condition, sharpness: sharpness, jadedness: jadedness, isInjured: injured, isBanned: false,
-            club: "Made Up FC", loanedTo: nil, contractType: .fullTime, monthsLeft: 12, wagePerWeek: 500, askingPrice: nil,
+            club: "Made Up FC", loanedTo: loanedTo, contractType: .fullTime, monthsLeft: 12, wagePerWeek: 500, askingPrice: nil,
             nationalities: [], extras: ["Morale": "15"])
     }
 

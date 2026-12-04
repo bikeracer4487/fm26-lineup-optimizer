@@ -5,8 +5,8 @@ engine's forecast against it.
     python3 fit.py --self-test                                 checks the fits on made-up rows; exits 0 when they hold
 
 Each row of intervals.csv is one pair of consecutive readings of one player (see Sources/SaveStudy/Intervals.swift).
-A row is left out of every fit, and counted, when the player was injured at either end or a holiday, a rest by hand
-or an injury touches it. A fit of fewer than 30 rows prints "too few" in place of figures. A regression is ordinary
+A row is left out of every fit, and counted, when the player was out on loan or injured at either end, or a holiday,
+a rest by hand or an injury touches it. A fit of fewer than 30 rows prints "too few" in place of figures. A regression is ordinary
 least squares with the standard error of each coefficient. Condition and sharpness are printed in points of 100.
 Needs numpy. The folder lies outside the repository: its rows are the owner's save.
 """
@@ -31,6 +31,7 @@ def read(path):
                 if key.startswith('sessions_'): row[key] = float(raw[key])
             row['startInjured'] = raw['startInjured'] == 'true'
             row['endInjured'] = raw['endInjured'] == 'true'
+            row['loanedOut'] = raw['loanedOut'] == 'true'
             rows.append(row)
     return rows
 
@@ -39,7 +40,7 @@ def usable(rows):
     """The rows the fits may use, and how many were left out for each reason."""
     kept, left = [], {}
     for row in rows:
-        reason = 'injured at either end' if row['startInjured'] or row['endInjured'] else row['event']
+        reason = 'out on loan' if row['loanedOut'] else 'injured at either end' if row['startInjured'] or row['endInjured'] else row['event']
         if reason: left[reason] = left.get(reason, 0) + 1
         else: kept.append(row)
     return kept, left
@@ -225,7 +226,7 @@ def made(kind='day', **over):
                injuryProneness=10.0, startDay='2030-01-27', startOrder=1.0, endDay='2030-01-28', endOrder=1.0, days=1.0,
                kind=kind, minutes=0.0, position='', endDaysSinceMatch=None, endLastMatchMinutes=None,
                startCondition=0.8, startSharpness=0.9, startJadedness=100.0, endCondition=0.9, endSharpness=0.9,
-               endJadedness=90.0, startInjured=False, endInjured=False, event='', band='good', intensityGiven='normal',
+               endJadedness=90.0, startInjured=False, endInjured=False, loanedOut=False, event='', band='good', intensityGiven='normal',
                sessions='', planCondition=0.9, planSharpness=0.9, planJadedness=84.0, knownCondition=0.9,
                knownSharpness=0.9, knownJadedness=84.0)
     row.update(over)
@@ -259,9 +260,10 @@ def self_test():
     assert 'too few' not in report(rows).split('2. A day')[1].split('3. The match')[0]
 
     # Injured rows and rows an event touches are counted and left out.
-    spoiled = rows[:50] + [made(startInjured=True), made(endInjured=True), made(event='holiday'), made(event='injury')]
+    spoiled = rows[:50] + [made(startInjured=True), made(endInjured=True), made(event='holiday'), made(event='injury'),
+                           made(loanedOut=True), made(loanedOut=True, startInjured=True)]
     kept, left = usable(spoiled)
-    assert len(kept) == 50 and left == {'injured at either end': 2, 'holiday': 1, 'injury': 1}, left
+    assert len(kept) == 50 and left == {'out on loan': 2, 'injured at either end': 2, 'holiday': 1, 'injury': 1}, left
     assert 'injured at either end: 2' in report(spoiled)
 
     # A reading that reached full condition says only "at least this much", and is kept out of the fit.

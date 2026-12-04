@@ -51,7 +51,8 @@ do {
         guard arguments.count == 5 else { fail("usage: save-study check <app data dir> <study dir> <from day> <to day>") }
         let app = URL(fileURLWithPath: arguments[1])
         let report = check(snapshots: try loadSnapshots(from: app.appendingPathComponent("snapshots")), lineups: try loadLineups(from: app),
-                           files: try StudyFiles.load(from: URL(fileURLWithPath: arguments[2])), from: day(arguments[3]), to: day(arguments[4]))
+                           files: try StudyFiles.load(from: URL(fileURLWithPath: arguments[2])), from: day(arguments[3]), to: day(arguments[4]),
+                           ownClub: try loadClub(from: app))
         for line in report.days { print(line) }
         if !report.notes.isEmpty { print("\nMatches:") }
         for line in report.notes { print("- \(line)") }
@@ -70,7 +71,7 @@ do {
         let files = try StudyFiles.load(from: URL(fileURLWithPath: rest[1]))
         let rows = try intervals(snapshots: snapshots, lineups: try loadLineups(from: app), files: files,
                                  intensity: try loadIntensity(from: app), parameters: .fm27, requireSchedules: !withoutSchedules,
-                                 requireMatches: !withoutMatches)
+                                 requireMatches: !withoutMatches, ownClub: try loadClub(from: app))
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         try Data(csv(rows).utf8).write(to: out.appendingPathComponent("intervals.csv"))
         try Data(bandsText(try bandLines(sheets: files.bands, snapshots: snapshots, roster: Roster(snapshots))).utf8)

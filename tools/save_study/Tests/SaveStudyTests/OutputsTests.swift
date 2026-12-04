@@ -39,7 +39,9 @@ import LineupEngine
         defer { try? FileManager.default.removeItem(at: folder) }
         try Made.write(#"{"version":1,"value":{"clubName":"Made Up FC","plan":{"trainingIntensity":"high","horizon":5}}}"#, "settings.json", in: folder)
         #expect(try loadIntensity(from: folder) == .high)
+        #expect(try loadClub(from: folder) == "Made Up FC")
         try Made.write(#"{"version":1,"value":{"plan":{"trainingIntensity":"double"}}}"#, "settings.json", in: folder)
         #expect(throws: StudyError.self) { try loadIntensity(from: folder) }
+        #expect(try loadClub(from: folder) == nil)
     }
 }

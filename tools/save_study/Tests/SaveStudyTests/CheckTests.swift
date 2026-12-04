@@ -145,6 +145,17 @@ import LineupEngine
         #expect(problems(s) == [])
     }
 
+    @Test func playersOutOnLoanAreNotTheSquadPlaying() {
+        var s = sound()
+        // Five U21s away on loan played for their loan clubs between the two refreshes: no match of the U21s'.
+        let away = (11...15).map { Made.player($0, squad: .u21, loanedTo: "Elsewhere Town") }
+        let tired = (11...15).map { Made.player($0, squad: .u21, condition: 0.75, loanedTo: "Elsewhere Town") }
+        s.snapshots.removeAll { $0.squad == .u21 }
+        s.snapshots += [Made.snapshot(.u21, day: sat, order: 1, away), Made.snapshot(.u21, day: sat, order: 2, includes: [fixture], minutesLater: 120, tired),
+                        Made.snapshot(.u21, day: sun, order: 1, minutesLater: 130, away)]
+        #expect(check(snapshots: s.snapshots, lineups: s.lineups, files: s.files, from: sat, to: sun, ownClub: "Made Up FC").problems == [])
+    }
+
     @Test func fourTiredPlayersAreNotAMatch() {
         var s = sound()
         s.files.matches = []

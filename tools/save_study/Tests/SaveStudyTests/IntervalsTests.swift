@@ -160,6 +160,20 @@ import LineupEngine
                               requireSchedules: false, requireMatches: false).count == 5)
     }
 
+    @Test func aPlayerOutOnLoanIsMarked() throws {
+        // A is away at another club, B is here on loan from one, C is the club's own.
+        func squad(_ condition: Double) -> [Player] {
+            [Made.player(1, condition: condition, loanedTo: "Elsewhere Town"), Made.player(2, condition: condition, loanedTo: "made up  fc"),
+             Made.player(3, condition: condition)]
+        }
+        let snapshots = [Made.snapshot(day: sat, squad(0.9)), Made.snapshot(day: sun, minutesLater: 10, squad(0.95))]
+        let rows = try intervals(snapshots: snapshots, lineups: [], files: StudyFiles(), intensity: .high, parameters: .fm27,
+                                 requireSchedules: false, requireMatches: false, ownClub: "Made Up FC")
+        #expect(rows.map(\.loanedOut) == [true, false, false])
+        // With the club not known, any loan is taken as a loan out, as the engine takes it.
+        #expect(try self.rows(snapshots).map(\.loanedOut) == [true, true, false])
+    }
+
     @Test func theRowsAsCSV() throws {
         let (snapshots, files) = weekend()
         var withName = snapshots
@@ -169,9 +183,9 @@ import LineupEngine
         #expect(lines.count == 3)
         #expect(lines[0] == "player,name,squad,age,naturalFitness,stamina,injuryProneness,startDay,startOrder,endDay,endOrder,days,kind,"
             + "minutes,position,endDaysSinceMatch,endLastMatchMinutes,startCondition,startSharpness,startJadedness,endCondition,endSharpness,"
-            + "endJadedness,startInjured,endInjured,event,band,intensityGiven,sessions,planCondition,planSharpness,planJadedness,"
+            + "endJadedness,startInjured,endInjured,loanedOut,event,band,intensityGiven,sessions,planCondition,planSharpness,planJadedness,"
             + "knownCondition,knownSharpness,knownJadedness")
-        #expect(lines[1].hasPrefix("test:1,Player A,firstTeam,25,10,10,10,2030-01-26,1,2030-01-26,2,0,match,90,ST (C),0,90,1.0000,1.0000,0,0.7200,1.0000,70,false,false,,,unknown,,"))
+        #expect(lines[1].hasPrefix("test:1,Player A,firstTeam,25,10,10,10,2030-01-26,1,2030-01-26,2,0,match,90,ST (C),0,90,1.0000,1.0000,0,0.7200,1.0000,70,false,false,false,,,unknown,,"))
         #expect(lines[2].hasPrefix("test:2,\"Smith, \"\"Bob\"\"\",firstTeam,"))
     }
 }
