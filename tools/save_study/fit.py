@@ -98,8 +98,9 @@ def day_condition_fit(rows):
 
 
 def match_cost_fit(rows):
-    """Fit 3's regression: the condition a match took, for each 90 minutes, and how Stamina moves that."""
-    rows = [r for r in rows if r['kind'] == 'match' and r['position'] != '']
+    """Fit 3's regression: the condition a match took an outfield player, for each 90 minutes, and how Stamina moves
+    that. Goalkeepers are left out: they lose far less, and are printed apart."""
+    rows = [r for r in rows if r['kind'] == 'match' and r['position'] not in ('', 'GK')]
     share = col(rows, 'minutes', 0, 1 / 90)
     return ols(col(rows, 'startCondition') - col(rows, 'endCondition'),
                [('90 minutes', share), ('Stamina above 10, for 90 minutes', col(rows, 'stamina', 10) * share)])
@@ -119,11 +120,11 @@ def lines_of(fit, scale=None, unit=''):
     return lines
 
 
-def mean_line(label, values, scale=1.0):
+def mean_line(label, values, scale=1.0, signed=True):
     values = np.asarray(values, dtype=float) * scale
     if len(values) < TOO_FEW: return '  %-34s n=%-4d too few' % (label, len(values))
-    return '  %-34s n=%-4d mean %+7.2f, SD %.2f, SE %.2f' % (label, len(values), values.mean(), values.std(ddof=1),
-                                                            values.std(ddof=1) / math.sqrt(len(values)))
+    return ('  %-34s n=%-4d mean ' + ('%+7.2f' if signed else '%7.2f') + ', SD %.2f, SE %.2f') % (
+        label, len(values), values.mean(), values.std(ddof=1), values.std(ddof=1) / math.sqrt(len(values)))
 
 
 def forecast_errors(rows):
@@ -154,13 +155,13 @@ def report(rows):
     out = ['%d rows; %d used.' % (len(rows), len(kept))]
     if left: out.append('Left out: ' + '; '.join('%s: %d' % item for item in sorted(left.items())) + '.')
 
-    out += ['', '1. Condition on the mornings after a match (points)']
+    out += ['', '1. Condition on the mornings after a match (the level, in points of 100)']
     for played, test in [('60 minutes or more', lambda m: m >= 60), ('under 60 minutes', lambda m: m < 60)]:
         for label, days in [('1 day after', lambda d: d == 1), ('2 days after', lambda d: d == 2), ('3 days after', lambda d: d == 3),
                             ('4 days or more after', lambda d: d >= 4)]:
             values = [r['endCondition'] for r in kept if r['endOrder'] == 1 and r['endDaysSinceMatch'] is not None
                       and days(r['endDaysSinceMatch']) and test(r['endLastMatchMinutes'])]
-            out.append(mean_line('%s, %s' % (played, label), values, 100))
+            out.append(mean_line('%s, %s' % (played, label), values, 100, signed=False))
 
     out += ['', "2. A day's condition (change in points; the gap's figure is the share of the gap to full given back)"]
     days = [r for r in kept if r['kind'] == 'day']
@@ -176,6 +177,8 @@ def report(rows):
     out += ['', "3. The match's condition cost (points)"]
     matches = [r for r in kept if r['kind'] == 'match' and r['position'] != '']
     out += lines_of(match_cost_fit(kept), {'*': 100.0})
+    keepers = [r for r in matches if r['position'] == 'GK' and r['minutes'] > 0]
+    out.append(mean_line('goalkeepers, lost for each 90 minutes', [(r['startCondition'] - r['endCondition']) * 90 / r['minutes'] for r in keepers], 100))
     for position in sorted({r['position'] for r in matches}):
         own = [r for r in matches if r['position'] == position]
         out.append(mean_line(position + ', lost', [r['startCondition'] - r['endCondition'] for r in own], 100))
@@ -291,6 +294,13 @@ def self_test():
     whole = [dict(row, minutes=90.0, endCondition=0.98 - (0.24 - 0.006 * (row['stamina'] - 10))) for row in matches]
     fit = match_cost_fit(usable(whole)[0])
     assert '90 minutes' in fit and abs(fit['90 minutes'][0] - 0.24) < 0.005, fit
+
+    # A goalkeeper loses far less and is not an outfield player: the outfield fit leaves him out, and he is printed apart.
+    keepers = [dict(row, position='GK', stamina=6.0, endCondition=0.98 - 0.10 * row['minutes'] / 90) for row in matches[:30]]
+    fit = match_cost_fit(usable(matches + keepers)[0])
+    assert fit['rows'] == 200 and abs(fit['90 minutes'][0] - 0.24) <= 3 * fit['90 minutes'][1] + 0.01, fit
+    assert abs(fit['Stamina above 10, for 90 minutes'][0] + 0.006) <= 3 * fit['Stamina above 10, for 90 minutes'][1] + 0.002, fit
+    assert 'goalkeepers, lost for each 90 minutes' in report(matches + keepers)
 
     # Three sessions every day: the groups' counts add up to the constant. One is left out, by name, and the rest are fitted.
     three = []
