@@ -64,6 +64,35 @@ public struct RefreshCopies: Sendable, Equatable {
     }
 }
 
+/// One club whose squad "Fetch next opponents" copies, with the date of its earliest fixture among those fetched, which
+/// the sentence for a missing tab names.
+public struct OpponentToFetch: Sendable, Equatable {
+    public let club: String
+    public let date: Day
+
+    public init(club: String, date: Day) {
+        self.club = club; self.date = date
+    }
+}
+
+/// How a fetch of opponents ended: stopped before anything was touched, or with a copy or a sentence for each club.
+public enum OpponentsFetch: Sendable, Equatable {
+    case stopped(FMRTEReadiness)
+    case fetched(OpponentCopies)
+}
+
+/// What a fetch of opponents copied, keyed by each club as `OpponentToFetch.club` gives it: a text or a sentence each.
+public struct OpponentCopies: Sendable, Equatable {
+    public var texts: [String: String]
+    public var failures: [String: String]
+    /// True when the owner copied something during the run, so the clipboard was left with their copy.
+    public var clipboardLeftAlone: Bool
+
+    public init(texts: [String: String] = [:], failures: [String: String] = [:], clipboardLeftAlone: Bool = false) {
+        self.texts = texts; self.failures = failures; self.clipboardLeftAlone = clipboardLeftAlone
+    }
+}
+
 /// Copies the three squads, the league table and the opponent's squad from FMRTE's window, each part failing on its
 /// own, and puts FMRTE's tab and sections and the clipboard back. Synchronous and blocking: never call it on the main
 /// actor. It imports nothing; the copies are applied after it (design, sections 6.1 to 6.5).
@@ -78,15 +107,50 @@ public enum RefreshFetcher {
                              progress: @Sendable (RefreshPart) -> Void) -> RefreshFetch {
         let readiness = window.readiness(askingForPermission: true)
         guard readiness == .ready else { return .stopped(readiness) }
-        var run = Run(window: window, request: request)
+        var run = Run(window: window)
+        if case .fetch(_, let club, _) = request.opponent { run.currentOpponent = club }
         window.keepClipboard()
         run.startTab = window.selectedTab().flatMap { run.identity(ofTabAt: $0) }
         do {
             // Every way out of the parts puts FMRTE and the clipboard back.
             defer { run.copies.clipboardLeftAlone = run.putBack() }
-            run.fetchParts(progress: progress)
+            run.fetchParts(request, progress: progress)
         }
         return .fetched(run.copies)
+    }
+
+    /// Copies each club's squad from its tab open in FMRTE, in order, with the steps of the refresh's opponent part, each
+    /// club failing on its own, and puts FMRTE's tab and sections and the clipboard back. `progress` is told each club's
+    /// place from 1 before it is fetched. Synchronous and blocking: never call it on the main actor. An empty list
+    /// touches nothing.
+    public static func fetchOpponents(_ clubs: [OpponentToFetch], from window: any FMRTEWindow,
+                                      progress: @Sendable (_ index: Int, _ club: String) -> Void) -> OpponentsFetch {
+        guard !clubs.isEmpty else { return .fetched(OpponentCopies()) }
+        let readiness = window.readiness(askingForPermission: true)
+        guard readiness == .ready else { return .stopped(readiness) }
+        var run = Run(window: window)
+        var copies = OpponentCopies()
+        window.keepClipboard()
+        run.startTab = window.selectedTab().flatMap { run.identity(ofTabAt: $0) }
+        do {
+            defer { copies.clipboardLeftAlone = run.putBack() }
+            for (offset, opponent) in clubs.enumerated() {
+                if let stop = run.stopSentence {
+                    copies.failures[opponent.club] = stop
+                    continue
+                }
+                progress(offset + 1, opponent.club)
+                run.currentOpponent = opponent.club
+                do {
+                    let text = try run.copyOpponent(opponent.club, date: opponent.date)
+                    copies.texts[opponent.club] = text
+                    run.opponentCopies.append((opponent.club, text))
+                } catch {
+                    copies.failures[opponent.club] = run.failureSentence(error.sentence)
+                }
+            }
+        }
+        return .fetched(copies)
     }
 }
 
@@ -105,8 +169,12 @@ private struct Run {
     }
 
     let window: any FMRTEWindow
-    let request: RefreshRequest
     var copies = RefreshCopies()
+    /// The opponent whose squad is being fetched, named in the part's sentences: the refresh's one opponent, or the
+    /// club a fetch of opponents has reached.
+    var currentOpponent: String?
+    /// Each opponent copied so far by a fetch of opponents, in order: a later club's copy equal to one is refused.
+    var opponentCopies: [(club: String, text: String)] = []
     var startTab: TabIdentity?
     /// Each tab whose section the run changed, with the section it showed before, in the order changed.
     var changedSections: [(tab: TabIdentity, section: String)] = []
@@ -116,13 +184,9 @@ private struct Run {
     /// sentence that would have stopped the run.
     var stopSentence: String?
 
-    private var opponentName: String? {
-        if case .fetch(_, let club, _) = request.opponent { club } else { nil }
-    }
-
     // MARK: The parts
 
-    mutating func fetchParts(progress: @Sendable (RefreshPart) -> Void) {
+    mutating func fetchParts(_ request: RefreshRequest, progress: @Sendable (RefreshPart) -> Void) {
         for part in RefreshPart.allCases {
             if let stopSentence {
                 copies.failures[part] = stopSentence
@@ -132,10 +196,10 @@ private struct Run {
             case .firstTeam, .u21, .u18:
                 if otherSquadsSkipped { continue }
                 progress(part)
-                do { copies.texts[part] = try copySquad(part) } catch { fail(part, error.sentence) }
+                do { copies.texts[part] = try copySquad(part, club: request.club) } catch { fail(part, error.sentence) }
             case .leagueTable:
                 progress(part)
-                do { copies.texts[part] = try copyLeague() } catch { fail(part, error.sentence) }
+                do { copies.texts[part] = try copyLeague(request) } catch { fail(part, error.sentence) }
             case .opponent:
                 switch request.opponent {
                 case .skip(let reason):
@@ -150,16 +214,18 @@ private struct Run {
 
     /// The part's sentence, or the stop's when the failure was FMRTE no longer being ready (the window going).
     private mutating func fail(_ part: RefreshPart, _ sentence: String) {
-        if let stop = RefreshText.stop(for: window.readiness(askingForPermission: false)) {
-            stopSentence = stop
-            copies.failures[part] = stop
-        } else {
-            copies.failures[part] = sentence
-        }
+        copies.failures[part] = failureSentence(sentence)
     }
 
-    private mutating func copySquad(_ part: RefreshPart) throws(PartFailed) -> String {
-        let club = request.club
+    /// The sentence for a failed part or club: its own, or the stop's when FMRTE is no longer ready, which then fails
+    /// every part or club left.
+    mutating func failureSentence(_ sentence: String) -> String {
+        guard let stop = RefreshText.stop(for: window.readiness(askingForPermission: false)) else { return sentence }
+        stopSentence = stop
+        return stop
+    }
+
+    private mutating func copySquad(_ part: RefreshPart, club: String) throws(PartFailed) -> String {
         // Only the first team says none of the three was fetched; a later squad whose tab has gone since says so of
         // itself.
         let noTab = part == .firstTeam ? RefreshText.noClubTab(club) : RefreshText.clubTabClosed(part, club: club)
@@ -191,7 +257,7 @@ private struct Run {
         return try copy(part)
     }
 
-    private mutating func copyOpponent(_ club: String, date: Day) throws(PartFailed) -> String {
+    mutating func copyOpponent(_ club: String, date: Day) throws(PartFailed) -> String {
         let noTab = RefreshText.noOpponentTab(club, on: date)
         guard let (index, tabName) = firstTab(named: club) else { throw PartFailed(sentence: noTab) }
         try show(tabAt: index, section: RefreshFetcher.squadsSection,
@@ -204,7 +270,7 @@ private struct Run {
         return try copy(.opponent)
     }
 
-    private mutating func copyLeague() throws(PartFailed) -> String {
+    private mutating func copyLeague(_ request: RefreshRequest) throws(PartFailed) -> String {
         let club = request.club
         if let name = request.leagueTab, let (index, tabName) = firstTab(named: name) {
             try show(tabAt: index, section: RefreshFetcher.informationSection, noTab: RefreshText.noLeagueTab(club: club),
@@ -213,12 +279,12 @@ private struct Run {
             try refresh(.leagueTable)
             return try copy(.leagueTable)
         }
-        return try searchLeague()
+        return try searchLeague(request)
     }
 
     /// Reads every competition's tab in the strip's order and keeps the one whose copy reads as a league table with the
     /// club in it and has the most teams, the first of them on a tie: a cup's group holds the club too, with fewer.
-    private mutating func searchLeague() throws(PartFailed) -> String {
+    private mutating func searchLeague(_ request: RefreshRequest) throws(PartFailed) -> String {
         var best: (tab: String, text: String, teams: Int)?
         var index = 0
         while index < window.tabs().count {
@@ -284,7 +350,7 @@ private struct Run {
 
     private func refresh(_ part: RefreshPart) throws(PartFailed) {
         guard window.pressRefresh() else {
-            throw PartFailed(sentence: RefreshText.refreshNotPressed(part, opponent: opponentName))
+            throw PartFailed(sentence: RefreshText.refreshNotPressed(part, opponent: currentOpponent))
         }
     }
 
@@ -293,10 +359,13 @@ private struct Run {
     /// would take the first team's rows for the U21s.
     private func copy(_ part: RefreshPart) throws(PartFailed) -> String {
         guard let text = window.copyGrid() else {
-            throw PartFailed(sentence: RefreshText.copyNeverArrived(part, opponent: opponentName))
+            throw PartFailed(sentence: RefreshText.copyNeverArrived(part, opponent: currentOpponent))
         }
         if let earlier = RefreshPart.allCases.first(where: { copies.texts[$0] == text }) {
-            throw PartFailed(sentence: RefreshText.notTheGrid(part, sameAs: earlier, opponent: opponentName))
+            throw PartFailed(sentence: RefreshText.notTheGrid(part, sameAs: earlier, opponent: currentOpponent))
+        }
+        if let earlier = opponentCopies.first(where: { $0.text == text }), let club = currentOpponent {
+            throw PartFailed(sentence: RefreshText.sameRowsAsOpponent(club, sameAs: earlier.club))
         }
         return text
     }

@@ -152,6 +152,12 @@ public enum RefreshText {
             + "so \(notFetched(part, opponent: opponent))."
     }
 
+    /// A fetch of opponents copied the same text for a club as for an earlier one: FMRTE's grid still showed that
+    /// club's rows.
+    public static func sameRowsAsOpponent(_ club: String, sameAs earlier: String) -> String {
+        "FMRTE copied the same rows for \(club) as for \(earlier), so \(club)'s squad was not fetched."
+    }
+
     /// A copy the importer refuses: the part's name, then the importer's own sentence.
     public static func notReadable(_ part: RefreshPart, reason: String, opponent: String? = nil) -> String {
         "\(part.name(opponent: opponent)): \(reason)"

@@ -224,6 +224,26 @@ extension ScriptedFMRTE {
         ScriptedFMRTE(tabs: try sampleTabs(repositoryRoot: repositoryRoot), selected: 0)
     }
 
+    /// A club tab for `club` showing Information, with one squad: the first-team capture with the club's name in place
+    /// of the sample's and each man's name suffixed with the club's, so each club copies a text of its own and no man is
+    /// the owner's.
+    static func opponentTab(_ club: String, repositoryRoot: URL) throws -> Tab {
+        let url = repositoryRoot.appendingPathComponent(
+            "LineupEngine/Tests/LineupEngineTests/Fixtures/captures/first-team.tsv")
+        guard let data = FileManager.default.contents(atPath: url.path) else {
+            throw SampleDataError(description: "The sample file \(url.path) could not be read.")
+        }
+        let theirs = String(decoding: data, as: UTF8.self).replacingOccurrences(of: SampleData.clubName, with: club)
+            .components(separatedBy: "\r\n").map { line in
+                // The name is the third field.
+                var fields = line.components(separatedBy: "\t")
+                if fields.count > 2, fields[2].hasSuffix("\"") { fields[2] = String(fields[2].dropLast()) + " \(club)\"" }
+                return fields.joined(separator: "\t")
+            }.joined(separator: "\r\n")
+        return Tab(name: club, sections: ["Information", "Squads", "Transfers", "Matches"], section: "Information",
+                   squads: [(club, theirs)], standings: nil)
+    }
+
     /// The sample's tabs in the strip's order (the club, the league, the opponent twice), for a test that changes them.
     static func sampleTabs(repositoryRoot: URL) throws -> [Tab] {
         func capture(_ name: String) throws -> String {
