@@ -76,6 +76,7 @@ import Testing
         #expect(AdvisorText.loanNotConsidered(.firstChoice(.D_L)) == "First choice at left back.")
         #expect(AdvisorText.loanNotConsidered(.neededAsCover(.D_L)) == "Needed as cover at left back.")
         #expect(AdvisorText.loanNotConsidered(.gettingMatches) == "Getting his matches here.")
+        #expect(AdvisorText.loanNotConsidered(.advisedToLeave) == "Player Removal advises moving him on.")
     }
 
     func check(_ state: LoanCheckState, starts: Int?) -> LoanCheck {

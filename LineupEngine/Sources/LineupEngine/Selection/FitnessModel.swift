@@ -384,9 +384,23 @@ public enum FitnessModel {
             found.append("\(name) is \(count), not 1 or more")
         }
         // Player Removal's advice for a young player.
-        let loanFromAge = parameters.loanForMatchesFromAge.value
-        if loanFromAge < 1 {
-            found.append("loanForMatchesFromAge is \(loanFromAge), not 1 or more")
+        let loans = parameters.loanOutRules.value
+        let floors = loans.matchPoints.value.bandFloors
+        if floors.isEmpty || zip(floors, floors.dropFirst()).contains(where: { $0 >= $1 }) {
+            found.append("loanOutRules' band floors are not strictly ascending")
+        }
+        let share = loans.regularStarterShare.value
+        if !(share > 0 && share <= 1) {
+            found.append("loanOutRules' regular starter share is \(share), not over 0 and at most 1")
+        }
+        let months = loans.seasonMonths.value
+        if !(1...12).contains(months) {
+            found.append("loanOutRules' season months is \(months), not 1 to 12")
+        }
+        let tiers = loans.tiers.value
+        if tiers.tierMinimumLevel.count != 7 || tiers.typicalAbilityOnPitch.count != 7
+            || tiers.typicalOpponentReputation.count != 7 || tiers.comfortableTierFromAbility.last?.minimumAbility != 0 {
+            found.append("loanOutRules' tiers do not hold seven tiers ending at ability 0")
         }
         let loanMonths = parameters.loanForMatchesMonthsAbove.value
         if loanMonths < 0 {

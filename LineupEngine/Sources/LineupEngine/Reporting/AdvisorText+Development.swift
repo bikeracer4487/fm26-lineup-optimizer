@@ -244,13 +244,14 @@ extension AdvisorText {
         switch advice.action {
         case .play: showsMatches = basis != .solidSecondChoice
         case .loanForMatches: showsMatches = basis != .tooFewConfirmed
-        case .develop: showsMatches = advice.keepReason != .age && basis != .tooFewConfirmed
+        case .develop: showsMatches = basis != .tooFewConfirmed
         case .release, .terminate, .sell, .monitor, .keep: showsMatches = false
         }
         if showsMatches, let matches = advice.matchesHere { lines.append(matchesHere(matches)) }
         // Every line here is a sentence; a why written for the table without a full stop gains one.
         let reason = why(advice.action, for: advice)
         lines.append(reason.hasSuffix(".") ? reason : reason + ".")
+        if advice.loanForValue { lines.append(loanForValueLine) }
         return lines
     }
 
@@ -259,7 +260,7 @@ extension AdvisorText {
     static func whyDevelop(_ reason: KeepReason?, _ basis: MatchesHereBasis?) -> String {
         let uncounted = startsNotCounted(basis)
         switch reason {
-        case .age?: return "At his age he grows mainly in training; a loan would add little."
+        case .stayingBetter?: return "Staying is better for his growth: see Loans."
         case .youthContract?:
             return uncounted
                 ? "He has no solid place in the first or second eleven, and a loan needs a full-time contract. "
@@ -274,15 +275,18 @@ extension AdvisorText {
         }
     }
 
-    /// Why a young player is loaned for matches, read from `basis` as `whyDevelop` reads it, with the sentence for a
-    /// loan at the youngest age for one after it.
-    static func whyLoanForMatches(_ basis: MatchesHereBasis?, onlyToStart: Bool) -> String {
+    /// Why a young player is loaned for matches, read from `basis` as `whyDevelop` reads it, pointing to the Loans tab
+    /// for where and on what terms.
+    static func whyLoanForMatches(_ basis: MatchesHereBasis?) -> String {
         let reason = startsNotCounted(basis)
             ? "He is worth developing and has no solid place in the first or second eleven: a loan gives him matches. "
                 + tooFewToCount
             : "He is worth developing and is not getting matches here: a loan gives him matches."
-        return reason + (onlyToStart ? " Only where he will start regularly; otherwise he grows nearly as well here." : "")
+        return reason + " See Loans for where and on what terms."
     }
+
+    /// For a player not worth developing whom the Loans advice would loan out.
+    public static let loanForValueLine = "A loan could raise his value: see Loans."
 
     private static let tooFewToCount = "Too few matches are confirmed to count his starts."
 

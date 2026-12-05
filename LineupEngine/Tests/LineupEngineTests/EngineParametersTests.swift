@@ -908,28 +908,37 @@ import Testing
         }.isEmpty)
     }
 
-    @Test func theLoanForMatchesParametersAreListedAndTheirProblemsReported() {
+    @Test func theLoanRulesTakeTheOldAgesPlace() {
         let listed = Dictionary(uniqueKeysWithValues: EngineParameters.fm27.all.map { ($0.name, $0) })
-        #expect(listed["loanForMatchesFromAge"]?.evidence == .carriedOverFM26)
-        #expect(listed["loanForMatchesFromAge"]?.source.contains("docs/Research/fm27-development-matches-vs-training.md") == true)
-        #expect(listed["loanForMatchesFromAge"]?.source.contains("recommendation 1") == true)
+        #expect(listed["loanForMatchesFromAge"] == nil)
+        #expect(listed["loanOutRules"]?.evidence == .derived)
+        #expect(listed["loanOutRules"]?.source.contains("2026-12-04-fm27-loans-tab-design.md") == true)
+        #expect(EngineParameters.fm27.loanOutRules.value.stayingFullGames.evidence == .fm27Measured)
         #expect(listed["loanForMatchesMonthsAbove"]?.evidence == .derived)
-        #expect(listed["loanForMatchesMonthsAbove"]?.source.isEmpty == false)
-        #expect(EngineParameters.fm27.loanForMatchesFromAge.value == 18)
         #expect(EngineParameters.fm27.loanForMatchesMonthsAbove.value == 12)
-        func problems(_ change: (inout EngineParameters) -> Void) -> [String] {
+        #expect(MemoryLayout<EngineParameters>.size <= 1024)
+        func problems(_ change: (inout LoanOutRules) -> Void) -> [String] {
             var q = EngineParameters.fm27
-            change(&q)
+            var rules = q.loanOutRules.value
+            change(&rules)
+            q.loanOutRules = Parameter(rules, .derived, source: "test")
             return FitnessModel.problems(in: q)
         }
-        #expect(problems { $0.loanForMatchesFromAge = Parameter(0, .derived, source: "test") }
-            == ["loanForMatchesFromAge is 0, not 1 or more"])
-        #expect(problems { $0.loanForMatchesMonthsAbove = Parameter(-1, .derived, source: "test") }
-            == ["loanForMatchesMonthsAbove is -1, not 0 or more"])
+        #expect(problems { _ in }.isEmpty)
         #expect(problems {
-            $0.loanForMatchesFromAge = Parameter(1, .derived, source: "test")
-            $0.loanForMatchesMonthsAbove = Parameter(0, .derived, source: "test")
-        }.isEmpty)
+            var points = $0.matchPoints.value
+            points.bandFloors = [20, 40, 40, 80, 100, 125, 150]
+            $0.matchPoints = Parameter(points, .derived, source: "test")
+        } == ["loanOutRules' band floors are not strictly ascending"])
+        #expect(problems { $0.regularStarterShare = Parameter(0, .derived, source: "test") }
+            == ["loanOutRules' regular starter share is 0.0, not over 0 and at most 1"])
+        #expect(problems { $0.regularStarterShare = Parameter(1.1, .derived, source: "test") }
+            == ["loanOutRules' regular starter share is 1.1, not over 0 and at most 1"])
+        #expect(problems { $0.seasonMonths = Parameter(0, .derived, source: "test") }
+            == ["loanOutRules' season months is 0, not 1 to 12"])
+        var q = EngineParameters.fm27
+        q.loanForMatchesMonthsAbove = Parameter(-1, .derived, source: "test")
+        #expect(FitnessModel.problems(in: q) == ["loanForMatchesMonthsAbove is -1, not 0 or more"])
     }
 
     @Test func theWordsThresholdsAreListedAndTheirProblemsReported() {

@@ -1278,17 +1278,16 @@ import Testing
         try #require(try report(try squad([player]), history: history).advice.first { $0.player == player.id })
     }
 
-    @Test func aSeventeenYearOldWorthKeepingIsDevelopedAndAnEighteenYearOldIsNot() throws {
-        for age in [16, 17] {
+    @Test func theLoansAdviceNotTheAgeDecidesAYoungProspectsLoan() throws {
+        // With 24 months left and no matches here, the Loans advice finds a league where he would start that beats his
+        // credit here (CA 80: below the National League, 132 points a month against band 4), at 16 and 17 as at 18:
+        // the age no longer keeps him (the Loans design, section 9).
+        for age in [16, 17, 18] {
             let a = try advice(try prospect(age: age, months: 24))
             try #require(a.outlook?.level == .couldMakeSecond && a.tier == .backup)
             #expect(a.level == .keep)
-            #expect(a.action == .develop && a.keepReason == .age, "\(age)")
+            #expect(a.action == .loanForMatches && a.keepReason == nil, "\(age)")
         }
-        // At 18, with 24 months left and no matches here, the age no longer keeps him: a loan for matches.
-        let eighteen = try advice(try prospect(age: 18, months: 24))
-        try #require(eighteen.outlook?.level == .couldMakeSecond)
-        #expect(eighteen.action == .loanForMatches && eighteen.keepReason == nil)
     }
 
     @Test func aPlayerGettingMatchesIsKeptToPlay() throws {
@@ -1546,8 +1545,8 @@ import Testing
                     == "This tool does not expect him to reach the level of the squad: watch how he does.")
         }
         // The same player worth developing (his reach at the bar, so he could make the second eleven): loaned for
-        // matches at 19, kept to develop at 16.
-        let expected: [Int: RemovalAction] = [19: .loanForMatches, 16: .develop]
+        // matches at 19 and, since the Loans advice decides it and not his age (the Loans design, section 9), at 16.
+        let expected: [Int: RemovalAction] = [19: .loanForMatches, 16: .loanForMatches]
         for age in [19, 16] {
             let bar = age <= parameters.youngestUpToAge.value
                 ? parameters.markedlyLowerShareYoungest.value : parameters.markedlyLowerShare.value
@@ -1766,7 +1765,17 @@ import Testing
         relabel(&q.ratingAbilityOffset, "ratingAbilityOffset")
         relabel(&q.markedlyLowerShare, "markedlyLowerShare")
         relabel(&q.markedlyLowerShareYoungest, "markedlyLowerShareYoungest")
-        relabel(&q.loanForMatchesFromAge, "loanForMatchesFromAge")
+        var loans = q.loanOutRules.value
+        relabel(&loans.matchPoints, "loanOutRules")
+        relabel(&loans.youthFloor, "loanOutRules")
+        relabel(&loans.youthGamePoints, "loanOutRules")
+        relabel(&loans.stayingFullGames, "loanOutRules")
+        relabel(&loans.tiers, "loanOutRules")
+        relabel(&loans.regularStarterShare, "loanOutRules")
+        relabel(&loans.seasonMonths, "loanOutRules")
+        relabel(&loans.homeGrown, "loanOutRules")
+        relabel(&loans.considerToAge, "loanOutRules")
+        q.loanOutRules = Parameter(loans, q.loanOutRules.evidence, source: q.loanOutRules.source)
         relabel(&q.loanForMatchesMonthsAbove, "loanForMatchesMonthsAbove")
         relabel(&q.matchesHereShare, "matchesHereShare")
         relabel(&q.matchesHereWindowDays, "matchesHereWindowDays")
@@ -1815,7 +1824,7 @@ import Testing
         #expect(try advice(seventeen).basis == .derived)
         #expect(try advice(seventeen, parameters: labelled(derived: nil)).basis == .carriedOverFM26)
         for name in ["growthPerSeason", "growthProfessionalismRates", "ratingAbilityOffset", "markedlyLowerShare",
-                     "loanForMatchesFromAge"] {
+                     "loanOutRules"] {
             #expect(try advice(seventeen, parameters: labelled(derived: name)).basis == .derived, "\(name)")
         }
         // The youngest's share only for a player it applies to.

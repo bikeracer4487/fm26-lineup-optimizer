@@ -21,10 +21,13 @@ public struct AdvisorsRequest: Sendable {
     /// What is known about young players' growth beyond the paste, for Player Removal's outlooks; `.unknown` when
     /// nothing is.
     public var growth: GrowthContext
+    /// The owner's loan entries, the leagues and the club's league, for the Loans advice in Player Removal.
+    public var loans: LoanOutInputs
 
     public init(primary: Tactic, tactics: [Tactic], players: [Player], ownClub: String?, history: StartHistory,
                 asOf: Day, training: TrainingTable, accepted: [Retraining], rejected: Set<RetrainingChoice>,
-                trends: FitnessTrends = .none, justPlayed: Set<PlayerID> = [], growth: GrowthContext = .unknown) {
+                trends: FitnessTrends = .none, justPlayed: Set<PlayerID> = [], growth: GrowthContext = .unknown,
+                loans: LoanOutInputs = .none) {
         self.primary = primary
         self.tactics = tactics
         self.players = players
@@ -37,6 +40,7 @@ public struct AdvisorsRequest: Sendable {
         self.trends = trends
         self.justPlayed = justPlayed
         self.growth = growth
+        self.loans = loans
     }
 }
 
@@ -83,7 +87,7 @@ public enum Advisors {
                                          asOf: request.asOf, retraining: request.accepted,
                                          assignments: try request.primary.assignments(catalog: catalog),
                                          elevens: primary.elevens, depth: primary.depth, parameters: parameters,
-                                         growth: request.growth)
+                                         loans: request.loans, growth: request.growth)
 
         var tactics = [request.primary]
         for tactic in request.tactics where !tactics.contains(tactic) { tactics.append(tactic) }

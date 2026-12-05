@@ -86,6 +86,7 @@ extension AdvisorText {
         case .firstChoice(let slot): "First choice at \(PositionText.plain(slot))."
         case .neededAsCover(let slot): "Needed as cover at \(PositionText.plain(slot))."
         case .gettingMatches: "Getting his matches here."
+        case .advisedToLeave: "Player Removal advises moving him on."
         }
     }
 

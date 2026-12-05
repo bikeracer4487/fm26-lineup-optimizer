@@ -27,8 +27,8 @@ public enum WatchReason: String, CaseIterable, Sendable {
 
 /// Why a young player worth developing who is not getting matches is kept and not loaned.
 public enum KeepReason: String, CaseIterable, Sendable {
-    /// Under `loanForMatchesFromAge`: at his age he grows mainly in training.
-    case age
+    /// The Loans advice finds no league where he would start that beats staying (`LoanOut`).
+    case stayingBetter
     /// A youth contract cannot be loaned out.
     case youthContract
     /// `loanForMatchesMonthsAbove` months or fewer left, or unknown: renew the contract before a loan.
@@ -88,8 +88,8 @@ public struct RemovalAdvice: Equatable, Sendable {
     public let keepReason: KeepReason?
     /// Why a young player is watched; with `monitor` for a player with an outlook only.
     public let watchReason: WatchReason?
-    /// A loan for matches at exactly `loanForMatchesFromAge`: worth it only where he will start regularly.
-    public let loanOnlyToStart: Bool
+    /// He is not worth developing here, and the Loans advice is to loan him out to raise his value.
+    public let loanForValue: Bool
     /// He is on a youth contract that has not run out (one with 0 months left is read as no contract), so he can be
     /// sold or released and cannot be loaned out.
     public let onYouthContract: Bool
@@ -146,6 +146,8 @@ public struct RemovalReport: Equatable, Sendable {
     /// matches is not among them.
     /// The caller passes them to `Training.report` as `leaving`, so nobody is retrained who is advised to go.
     public var advisedToLeave: Set<PlayerID>
+    /// The Loans advice, from the same facts: whom to loan out, where, and how the loans running are going.
+    public let loanOut: LoanOutReport
 }
 
 public enum Removal {
@@ -178,7 +180,8 @@ public enum Removal {
     public static func report(tactic: Tactic, players: [Player], ownClub: String?, money: MoneyStyle,
                               history: StartHistory, asOf: Day, retraining: [Retraining],
                               catalog: RoleCatalog, profile: RatingProfile,
-                              parameters: EngineParameters, growth: GrowthContext = .unknown) throws -> RemovalReport {
+                              parameters: EngineParameters, loans: LoanOutInputs = .none,
+                              growth: GrowthContext = .unknown) throws -> RemovalReport {
         let problems = FitnessModel.problems(in: parameters)
         guard problems.isEmpty else { throw PlanError.badParameters(problems) }
         let elevens = try Elevens.report(tactic: tactic, players: players, ownClub: ownClub, catalog: catalog,
@@ -187,7 +190,7 @@ public enum Removal {
                                      profile: profile, parameters: parameters)
         return try report(players: players, ownClub: ownClub, money: money, history: history, asOf: asOf,
                           retraining: retraining, assignments: try tactic.assignments(catalog: catalog),
-                          elevens: elevens, depth: depth, parameters: parameters, growth: growth)
+                          elevens: elevens, depth: depth, parameters: parameters, loans: loans, growth: growth)
     }
 
     /// The same, from `elevens` and `depth` already worked out for the tactic and these players (`Elevens.report`
@@ -196,7 +199,7 @@ public enum Removal {
     /// `Development.matchesHere` and `Renewal.worths` throw.
     static func report(players: [Player], ownClub: String?, money: MoneyStyle, history: StartHistory, asOf: Day,
                        retraining: [Retraining], assignments: [SlotAssignment], elevens: ElevensReport,
-                       depth depthReport: DepthReport, parameters: EngineParameters,
+                       depth depthReport: DepthReport, parameters: EngineParameters, loans: LoanOutInputs = .none,
                        growth: GrowthContext = .unknown) throws -> RemovalReport {
         let tiers = elevens.tiers
         let depth = depthReport.slots
@@ -204,12 +207,15 @@ public enum Removal {
         // Sorting by key makes every list, and the first error, independent of input order.
         var own: [Player] = []
         var loanedIn: [Player] = []
+        var loanedOut: [Player] = []
         var traits: [PlayerID: Traits] = [:]
         for player in players.sorted(by: { $0.id.key < $1.id.key }) {
             switch LoanStatus.of(player, ownClub: ownClub) {
             case .own: own.append(player)
             case .loanedIn: loanedIn.append(player)
-            case .loanedOut: continue
+            case .loanedOut:
+                loanedOut.append(player)
+                continue
             }
             traits[player.id] = try Traits(player)
         }
@@ -230,26 +236,53 @@ public enum Removal {
         var advice: [RemovalAdvice] = []
         var wagesAtStake = 0.0
         var leaving: Set<PlayerID> = []
+        var loanOut: [LoanOutAdvice] = []
+        var betterStaying: [LoanOutAdvice] = []
+        var notConsidered: [NotConsidered] = []
         for player in own {
             let outlook = outlooks[player.id]
             let matchesHere = outlook == nil ? nil
                 : try Development.matchesHere(for: player, assignments: assignments, tiers: tiers, history: history,
                                               asOf: asOf, parameters: parameters)
+            let tier = tiers.tier(of: player.id)
+            var firstChoiceAt: SlotID?
+            if case .first(let slot)? = tier { firstChoiceAt = slot }
+            let placement = try LoanOut.placement(
+                for: player, prospect: LoanOutProspect(outlook: outlook), gettingMatches: matchesHere?.isEnough ?? false,
+                firstChoiceAt: firstChoiceAt, neededAt: squad.need(of: player.id, tier: tier)?.slot,
+                onYouthContract: isOnYouthContract(player), inputs: loans, asOf: asOf,
+                rules: parameters.loanOutRules.value, renewAtMonthsOrFewer: parameters.loanForMatchesMonthsAbove.value)
+            var loan: LoanOutAdvice?
+            if case .advice(let found) = placement { loan = found }
             let one = Self.advice(for: player, traits: traits[player.id]!, outlook: outlook, matchesHere: matchesHere,
-                                  worth: worths[player.id], squad: squad, money: money, parameters: parameters)
+                                  worth: worths[player.id], loan: loan, squad: squad, money: money,
+                                  parameters: parameters)
             if advisesLeaving(one.level, one.action) {
                 leaving.insert(player.id)
                 wagesAtStake += player.wagePerWeek
+                notConsidered.append(NotConsidered(player: player.id, name: player.name, reason: .advisedToLeave))
+            } else if let loan {
+                if loan.loanHimOut { loanOut.append(loan) } else { betterStaying.append(loan) }
+            } else if case .notConsidered(let reason) = placement {
+                notConsidered.append(NotConsidered(player: player.id, name: player.name, reason: reason))
             }
             advice.append(one)
         }
+        let byAge: (LoanOutAdvice, LoanOutAdvice) -> Bool = {
+            $0.age != $1.age ? $0.age < $1.age : $0.player.key < $1.player.key
+        }
+        let loanReport = LoanOutReport(
+            loanOut: loanOut.sorted(by: byAge), betterStaying: betterStaying.sorted(by: byAge),
+            outOnLoan: loanedOut.map { LoanOut.check(for: $0, inputs: loans, asOf: asOf, rules: parameters.loanOutRules.value) },
+            notConsidered: notConsidered,
+            clubLeague: loans.clubLeague.flatMap { loans.leagues.league(named: $0) }, clubLeagueName: loans.clubLeague)
         let loans = loanedIn.map { review(of: $0, traits: traits[$0.id]!, squad: squad, parameters: parameters) }
 
         return RemovalReport(
             advice: advice.sorted { $0.score != $1.score ? $0.score > $1.score : $0.player.key < $1.player.key },
             loans: loans.sorted { $0.score != $1.score ? $0.score > $1.score : $0.player.key < $1.player.key },
             weeklyWagesAtStake: wagesAtStake, squadAverageAbility: squad.averageAbility, money: money,
-            advisedToLeave: leaving)
+            advisedToLeave: leaving, loanOut: loanReport)
     }
 
     /// Whether advice at `level` with `action` moves him on: critical or high, to be released, terminated or sold.
@@ -285,7 +318,7 @@ public enum Removal {
     /// counts them. His advice is the young players' (`youngAction`), and rests also on the evidence of the estimate
     /// behind his outlook.
     private static func advice(for player: Player, traits: Traits, outlook: Outlook?, matchesHere: MatchesHere?,
-                               worth: RenewalWorth?, squad: SquadFacts, money: MoneyStyle,
+                               worth: RenewalWorth?, loan: LoanOutAdvice?, squad: SquadFacts, money: MoneyStyle,
                                parameters: EngineParameters) -> RemovalAdvice {
         let rules = parameters.removalRules.value
         var reasons = Reasons()
@@ -464,7 +497,7 @@ public enum Removal {
         let action: RemovalAction
         var keepReason: KeepReason?
         var watchReason: WatchReason?
-        var loanOnlyToStart = false
+        var loanForValue = false
         switch level {
         case .high, .critical:
             if outOfContract {
@@ -480,10 +513,10 @@ public enum Removal {
         case .medium, .keep:
             if let outlook, let matchesHere {
                 let young = youngAction(player, outlook: outlook, matchesHere: matchesHere, inEither: inEither,
-                                        thinCover: neededAt != nil, onYouthContract: onYouthContract,
+                                        thinCover: neededAt != nil, onYouthContract: onYouthContract, loan: loan,
                                         parameters: parameters)
-                (action, keepReason, watchReason, loanOnlyToStart)
-                    = (young.action, young.keepReason, young.watchReason, young.loanOnlyToStart)
+                (action, keepReason, watchReason) = (young.action, young.keepReason, young.watchReason)
+                loanForValue = !isWorthDeveloping(outlook) && loan?.loanHimOut == true
                 evidence += young.evidence
             } else {
                 action = level == .keep ? .keep : .monitor
@@ -505,7 +538,7 @@ public enum Removal {
         return RemovalAdvice(player: player.id, name: player.name, level: level, action: action, score: score,
                              reasons: reasons.list, tier: tier, neededAt: neededAt, worth: worth, outlook: outlook,
                              matchesHere: matchesHere,
-                             keepReason: keepReason, watchReason: watchReason, loanOnlyToStart: loanOnlyToStart,
+                             keepReason: keepReason, watchReason: watchReason, loanForValue: loanForValue,
                              onYouthContract: onYouthContract, isFalseProspect: isFalseProspect,
                              isMentor: isMentor, releaseCost: releaseCost, mutualCost: mutualCost,
                              basis: Evidence.weakest(evidence)!)
@@ -513,38 +546,37 @@ public enum Removal {
 
     /// The advice for a player with an outlook below the high level, the first rule that applies winning.
     /// One not worth developing (`isWorthDeveloping` false: first choice nowhere and his reach no more than cover) is
-    /// never kept to develop or loaned for matches: in
-    /// either eleven and getting his matches here he is kept to play; otherwise he is watched, as needed for cover when
-    /// he is, and as not worth developing when not. For anyone else: under `loanForMatchesFromAge` he is kept to
-    /// develop; one getting his matches here is kept to play; one needed for cover is watched; a youth contract cannot
-    /// be loaned, nor a contract with `loanForMatchesMonthsAbove` months or fewer left (or unknown), so he is kept to
-    /// develop; otherwise he is loaned for matches. With the evidence of the parameters the rules read.
+    /// never kept to develop or loaned for matches: in either eleven and getting his matches here he is kept to play;
+    /// otherwise he is watched, as needed for cover when he is, and as not worth developing when not. For anyone else:
+    /// one getting his matches here is kept to play; one needed for cover is watched; a youth contract cannot be loaned,
+    /// so he is kept to develop; one whom the Loans advice (`loan`) does not loan out is kept to develop, staying being
+    /// better; a contract with `loanForMatchesMonthsAbove` months or fewer left (or unknown) is renewed first, so he is
+    /// kept to develop; otherwise he is loaned for matches. With the evidence of the parameters the rules read.
     private static func youngAction(_ player: Player, outlook: Outlook, matchesHere: MatchesHere, inEither: Bool,
-                                    thinCover: Bool, onYouthContract: Bool, parameters: EngineParameters)
-        -> (action: RemovalAction, keepReason: KeepReason?, watchReason: WatchReason?, loanOnlyToStart: Bool,
-            evidence: [Evidence]) {
+                                    thinCover: Bool, onYouthContract: Bool, loan: LoanOutAdvice?,
+                                    parameters: EngineParameters)
+        -> (action: RemovalAction, keepReason: KeepReason?, watchReason: WatchReason?, evidence: [Evidence]) {
         let matchesEvidence = [parameters.matchesHereShare.evidence, parameters.matchesHereWindowDays.evidence,
                                parameters.matchesHereMinimumConfirmed.evidence, parameters.depthSolidFamiliarity.evidence]
         if !isWorthDeveloping(outlook) {
             // Whether he gets his matches is read only for a player in either eleven.
             let evidence = inEither ? matchesEvidence : []
-            if inEither && matchesHere.isEnough { return (.play, nil, nil, false, evidence) }
-            return (.monitor, nil, thinCover ? .neededForCover : .notWorthDeveloping, false, evidence)
+            if inEither && matchesHere.isEnough { return (.play, nil, nil, evidence) }
+            return (.monitor, nil, thinCover ? .neededForCover : .notWorthDeveloping, evidence)
         }
 
-        let fromAge = parameters.loanForMatchesFromAge
-        var evidence = [fromAge.evidence]
-        if player.age < fromAge.value { return (.develop, .age, nil, false, evidence) }
-        evidence += matchesEvidence
-        if matchesHere.isEnough { return (.play, nil, nil, false, evidence) }
-        if thinCover { return (.monitor, nil, .neededForCover, false, evidence) }
-        if onYouthContract { return (.develop, .youthContract, nil, false, evidence) }
+        var evidence = matchesEvidence
+        if matchesHere.isEnough { return (.play, nil, nil, evidence) }
+        if thinCover { return (.monitor, nil, .neededForCover, evidence) }
+        if onYouthContract { return (.develop, .youthContract, nil, evidence) }
+        if let loan { evidence.append(loan.basis) }
+        guard loan?.loanHimOut == true else { return (.develop, .stayingBetter, nil, evidence) }
         let monthsAbove = parameters.loanForMatchesMonthsAbove
         evidence.append(monthsAbove.evidence)
         guard let months = player.monthsLeft, months > monthsAbove.value else {
-            return (.develop, .shortContract, nil, false, evidence)
+            return (.develop, .shortContract, nil, evidence)
         }
-        return (.loanForMatches, nil, nil, player.age == fromAge.value, evidence)
+        return (.loanForMatches, nil, nil, evidence)
     }
 
     // MARK: Players on loan here

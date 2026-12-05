@@ -735,9 +735,9 @@ public struct EngineParameters: Sendable {
     /// The fewest confirmed matches in the window to judge by; with fewer, his place in the elevens decides.
     public var matchesHereMinimumConfirmed: Parameter<Int>
     // The numbers behind Player Removal's advice for a young player.
-    /// The youngest age at which a young player worth developing who is not getting matches here is loaned for them;
-    /// younger, he is kept to develop in training.
-    public var loanForMatchesFromAge: Parameter<Int>
+    /// Every number behind the Loans advice, which also gives Player Removal its "Loan for matches"; each rule carries
+    /// its own evidence (`LoanOutRules.all`).
+    public var loanOutRules: Parameter<LoanOutRules>
     /// A loan for matches needs more than this many months left on his contract; with this many or fewer, or unknown, he
     /// is kept and the contract renewed first.
     public var loanForMatchesMonthsAbove: Parameter<Int>
@@ -1267,10 +1267,11 @@ public struct EngineParameters: Sendable {
             matchesHereWindowDays: Parameter(60, .derived, source: "the young players' development design: about two months of fixtures"),
             matchesHereMinimumConfirmed: Parameter(
                 6, .derived, source: "the young players' development design: fewer confirmed matches say too little about a share"),
-            loanForMatchesFromAge: Parameter(
-                18, .carriedOverFM26,
-                source: "docs/Research/fm27-development-matches-vs-training.md recommendation 1: at 17 or under keep him, since "
-                    + "he grows mainly in training; from 18 a loan, only where he will start regularly"),
+            loanOutRules: Parameter(
+                LoanOutRules.fm27, .derived,
+                source: "the Loans design, docs/superpowers/specs/2026-12-04-fm27-loans-tab-design.md; each rule carries "
+                    + "its own label (LoanOutRules.all): the FM24 match-points code carried over, the owner's save's "
+                    + "full games measured, the tiers and a regular starter's share derived"),
             loanForMatchesMonthsAbove: Parameter(
                 12, .derived,
                 source: "the young players' development design, 7.3: a loan for matches needs more than 12 months left, so the "

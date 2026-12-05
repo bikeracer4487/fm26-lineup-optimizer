@@ -140,6 +140,8 @@ public struct LoanOutAdvice: Equatable, Sendable {
 
 public enum NotConsideredReason: Equatable, Sendable {
     case tooOld, youthContract, firstChoice(SlotID), neededAsCover(SlotID), gettingMatches
+    /// Player Removal advises moving him on.
+    case advisedToLeave
 }
 
 public enum LoanOutPlacement: Equatable, Sendable {
