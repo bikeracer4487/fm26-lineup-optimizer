@@ -61,6 +61,9 @@ extension AppModel {
         }
 
         var state = squad
+        // Who was held before, so a loan already running is not dated from this import.
+        let heldBefore = state.book.allPlayers
+        let squadWasHeld = state.book.current[target] != nil
         let change = state.book.apply(result, to: target)
         let date = settings.currentDate
         state.importedOn[target] = date
@@ -80,7 +83,7 @@ extension AppModel {
         recordIndividualReadings(after: target, on: date)
         dropSpentIndividualTrainingMarks()
         dropSpentContractEntries(imported: target)
-        recordLoans(on: date)
+        recordLoans(of: target, on: date, previous: heldBefore, squadWasHeld: squadWasHeld)
         if replanning { replan() }
 
         let onLoan = (state.book.current[target] ?? []).filter { player in

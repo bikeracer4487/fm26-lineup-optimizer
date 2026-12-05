@@ -124,6 +124,14 @@ import Testing
         #expect(youthOnly.optimal?.options.first?.perMatch == 45)
     }
 
+    @Test func aStayingBandOfFiveNeedsTheBandAbove() throws {
+        // 50 full games a season is 125 points a month here: a loan must reach 150, which League Two's 139 does not.
+        let player = lad(age: 20)
+        let advice = try advice(player, entries: [player.id: LoanOutEntry(fullGames: 50)])
+        #expect(advice.staying.band == 5)
+        #expect(!(advice.optimal?.options.contains { $0.league.name == "Sky Bet League Two" } ?? false))
+    }
+
     @Test func ownersFullGamesReplaceTheDefault() throws {
         let player = lad(age: 20)
         let advice = try advice(player, entries: [player.id: LoanOutEntry(fullGames: 20)])
@@ -199,12 +207,14 @@ import Testing
 
     @Test func aLoanOnCourseAndOneBehind() throws {
         let seen = LoanOutEntry(loanClub: "Barnet", loanSeen: Day(year: 2030, month: 9, day: 1))
-        let onCourse = try check(lad(loanedTo: "Barnet", starts: "12"), entry: seen)
+        // No league set: measured against the league below the National League, 36 a match, 125 ÷ 36 a month.
+        let onCourse = try check(lad(loanedTo: "Barnet", starts: "11"), entry: seen)
         #expect(onCourse.seasonMonths == 3)
-        #expect(onCourse.needed == 4)
-        #expect(onCourse.neededByNow == 12)
+        #expect(abs(onCourse.needed - 125.0 / 36) < 0.001)
+        #expect(onCourse.neededByNow == 11)
+        #expect(onCourse.leagueAssumed)
         #expect(onCourse.state == .onCourse)
-        #expect(try check(lad(loanedTo: "Barnet", starts: "7"), entry: seen).state == .behind)
+        #expect(try check(lad(loanedTo: "Barnet", starts: "10"), entry: seen).state == .behind)
     }
 
     @Test func aLoanJustBegunIsTooSoon() throws {
@@ -219,10 +229,11 @@ import Testing
     }
 
     @Test func aRunningLoanCountsFromAugust() throws {
-        let check = try check(lad(loanedTo: "Barnet", starts: "16"))
+        let check = try check(lad(loanedTo: "Barnet", starts: "14"))
         #expect(check.began == Day(year: 2030, month: 8, day: 1))
         #expect(check.beganAssumed)
         #expect(check.seasonMonths == 4)
+        #expect(check.neededByNow == 14)
         #expect(check.state == .onCourse)
         let earlierClub = try self.check(lad(loanedTo: "Barnet", starts: "16"),
                                          entry: LoanOutEntry(loanClub: "Bradford", loanSeen: Day(year: 2030, month: 10, day: 1)))
@@ -232,10 +243,29 @@ import Testing
     @Test func theLoanLeagueSetsTheStartsNeeded() throws {
         let entry = LoanOutEntry(loanClub: "Barnet", loanSeen: Day(year: 2030, month: 9, day: 1),
                                  loanLeague: "Sky Bet Championship")
-        let check = try check(lad(loanedTo: "Barnet", starts: "9"), entry: entry)
+        let check = try check(lad(loanedTo: "Barnet", starts: "8"), entry: entry)
         #expect(check.league?.name == "Sky Bet Championship")
-        #expect(check.needed == 3)
+        #expect(abs(check.needed - 125.0 / 51) < 0.001)
+        #expect(check.neededByNow == 8)
+        #expect(!check.leagueAssumed)
         #expect(check.state == .onCourse)
+    }
+
+    @Test func aRegularStarterInTheLeagueRecommendedIsOnCourse() throws {
+        // League Two as recommended: a regular starter's 3.68 starts a month for 4 months is 14.7, over the 14 needed.
+        let entry = LoanOutEntry(loanClub: "Barnet", loanLeague: "Sky Bet League Two")
+        let check = try check(lad(loanedTo: "Barnet", starts: "14"), entry: entry)
+        #expect(check.neededByNow == 14)
+        #expect(check.state == .onCourse)
+    }
+
+    @Test func aLoanBelowHisLevelIsMeasuredAtHalfTheWorth() throws {
+        let entry = LoanOutEntry(establishedLeague: "Sky Bet League One", loanClub: "Barnet",
+                                 loanSeen: Day(year: 2030, month: 9, day: 1), loanLeague: "Sky Bet League Two")
+        let check = try check(lad(loanedTo: "Barnet", starts: "12"), entry: entry)
+        #expect(check.belowEstablished)
+        #expect(abs(check.needed - 125.0 / 19) < 0.001)
+        #expect(check.state == .behind)
     }
 
     @Test func anUnlistedLoanLeagueReadsAsNotSet() throws {
@@ -244,6 +274,6 @@ import Testing
         let check = try check(lad(loanedTo: "Barnet", starts: "12"), entry: entry)
         #expect(check.league == nil)
         #expect(check.leagueUnlisted == "Vanarama North")
-        #expect(check.needed == 4)
+        #expect(check.leagueAssumed)
     }
 }

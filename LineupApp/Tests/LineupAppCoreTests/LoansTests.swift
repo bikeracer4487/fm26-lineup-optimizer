@@ -72,10 +72,31 @@ import LineupEngine
         #expect(t.model.loans.entries[id]?.establishedLeague == nil)
     }
 
-    @Test func anImportRecordsANewLoan() throws {
+    @Test func aLoanInASquadsFirstImportIsTakenAsRunning() throws {
         let t = try listing()
         let treml = try #require(t.model.players.first { $0.name == "Max Treml" }).id
         #expect(t.model.loans.entries[treml]?.loanClub == "Wallingford")
+        #expect(t.model.loans.entries[treml]?.loanSeen == nil)
+    }
+
+    @Test func aLoanRunningBeforeTheImportIsTakenAsRunning() throws {
+        let t = try listing()
+        let treml = try #require(t.model.players.first { $0.name == "Max Treml" }).id
+        // An entry file from before the loan was recorded, and the squad as held before showing him on loan already.
+        t.model.loans.entries = [:]
+        try t.importU21()
+        #expect(t.model.loans.entries[treml]?.loanClub == "Wallingford")
+        #expect(t.model.loans.entries[treml]?.loanSeen == nil)
+    }
+
+    @Test func aNewLoanIsSeenOnTheImportsDay() throws {
+        let t = try listing()
+        let treml = try #require(t.model.players.first { $0.name == "Max Treml" }).id
+        t.model.changePlayers(of: .u21) { players in
+            for index in players.indices where players[index].id == treml { players[index].loanedTo = nil }
+        }
+        t.model.loans.entries = [:]
+        try t.importU21()
         #expect(t.model.loans.entries[treml]?.loanSeen == TestModel.today)
     }
 

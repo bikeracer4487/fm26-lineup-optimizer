@@ -13,9 +13,12 @@ import Testing
         return player
     }
 
-    func update(_ entries: [PlayerID: LoanOutEntry], _ players: [Player],
+    /// `previous` is every player held before the import; `held` whether this squad had been imported before.
+    func update(_ entries: [PlayerID: LoanOutEntry], _ players: [Player], previous: [Player]? = nil, held: Bool = true,
                 clubLeague: String? = "Sky Bet League One") throws -> [PlayerID: LoanOutEntry] {
-        LoanOut.updatedEntries(entries, players: players, ownClub: "Oxford City", clubLeague: clubLeague,
+        LoanOut.updatedEntries(entries, players: players,
+                               previous: previous ?? players.map { var p = $0; p.loanedTo = nil; return p },
+                               squadWasHeld: held, ownClub: "Oxford City", clubLeague: clubLeague,
                                leagues: try LoanLeagueCatalog.bundled(), today: today, parameters: parameters)
     }
 
@@ -24,6 +27,25 @@ import Testing
         let entry = try #require(try update([:], [away])[away.id])
         #expect(entry.loanClub == "Barnet")
         #expect(entry.loanSeen == today)
+    }
+
+    @Test func aLoanRunningBeforeTheImportCountsFromAugust() throws {
+        let away = player("Away", loanedTo: "Barnet")
+        let entry = try #require(try update([:], [away], previous: [away])[away.id])
+        #expect(entry.loanClub == "Barnet")
+        #expect(entry.loanSeen == nil)
+        let check = LoanOut.check(for: away, inputs: LoanOutInputs(entries: [away.id: entry],
+                                                                   leagues: try LoanLeagueCatalog.bundled(),
+                                                                   clubLeague: nil),
+                                  asOf: today, rules: .fm27)
+        #expect(check.beganAssumed)
+    }
+
+    @Test func aSquadImportedForTheFirstTimeTakesItsLoansAsRunning() throws {
+        let away = player("Away", loanedTo: "Barnet")
+        #expect(try update([:], [away], previous: [], held: false)[away.id]?.loanSeen == nil)
+        // A player new to a squad held before, already out on loan: a signing loaned at once, seen today.
+        #expect(try update([:], [away], previous: [], held: true)[away.id]?.loanSeen == today)
     }
 
     @Test func aLoanSeenBeforeIsKept() throws {

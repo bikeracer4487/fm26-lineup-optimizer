@@ -92,7 +92,8 @@ private struct LoansRowView: View {
     }
 }
 
-/// His full games, typed and kept when Return is pressed or the field is left, so "7.5" can be typed whole.
+/// His full games, typed and kept when Return is pressed or the field is left, so "7.5" can be typed whole. After each,
+/// the field shows what was saved, so an entry the model refuses does not stay as if kept.
 private struct FullGamesField: View {
     let text: String
     let placeholder: String
@@ -109,10 +110,16 @@ private struct FullGamesField: View {
             .focused($focused)
             .onAppear { draft = text }
             .onChange(of: text) { _, saved in draft = saved }
-            .onSubmit { set(draft) }
+            .onSubmit { keep() }
             .onChange(of: focused) { _, now in
-                if !now { set(draft) }
+                if !now { keep() }
             }
+    }
+
+    private func keep() {
+        set(draft)
+        // An accepted entry comes back through `text` at once; a refused one leaves `text` as it was.
+        draft = text
     }
 }
 

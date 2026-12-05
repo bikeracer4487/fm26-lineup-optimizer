@@ -91,9 +91,7 @@ public enum LoansPresentation {
                      established: established(advice.player), loanLeague: nil)
         }
         func checkRow(_ check: LoanCheck) -> LoansRow {
-            var lines = [AdvisorText.loanCheckLine(check)]
-            if check.beganAssumed { lines.append(AdvisorText.loanBeganAssumed) }
-            if let unlisted = check.leagueUnlisted { lines.append(AdvisorText.loanLeagueUnlisted(unlisted)) }
+            let lines = AdvisorText.loanCheckLines(check)
             let chosen = entries[check.player]?.loanLeague.flatMap { names.contains($0) ? $0 : nil } ?? notSet
             return LoansRow(id: check.player.key, player: check.player,
                             title: "\(check.name) · \(check.age) · at \(check.club)", lines: lines, fullGames: nil,

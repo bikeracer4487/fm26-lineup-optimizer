@@ -85,10 +85,23 @@ import Testing
         #expect(abs(MatchPoints.expectedStarts(league: allsvenskan, rules: rules) - 3.0) < 0.0001)
     }
 
-    @Test func theStartsNeededReachTheTarget() {
-        #expect(MatchPoints.startsNeeded(perMatch: 38, rules: points) == 4)
-        #expect(MatchPoints.startsNeeded(perMatch: 51, rules: points) == 3)
-        #expect(MatchPoints.startsNeeded(perMatch: 25, rules: points) == 5)
+    @Test func theStartsNeededReachThePointsNeeded() {
+        #expect(abs(MatchPoints.startsNeeded(perMatch: 38, points: 125) - 3.2895) < 0.001)
+        #expect(abs(MatchPoints.startsNeeded(perMatch: 51, points: 125) - 2.451) < 0.001)
+        #expect(abs(MatchPoints.startsNeeded(perMatch: 25, points: 150) - 6.0) < 0.001)
+    }
+
+    @Test func thePointsNeededAreTheTargetOrTheBandAboveStaying() {
+        #expect(MatchPoints.pointsNeeded(stayingBand: -1, rules: points) == 125)
+        #expect(MatchPoints.pointsNeeded(stayingBand: 4, rules: points) == 125)
+        #expect(MatchPoints.pointsNeeded(stayingBand: 5, rules: points) == 150)
+    }
+
+    @Test func belowHisLevelAMatchIsCostedAtTheRatiosFloor() {
+        // League Two for a player established at League One: 1.075 × 1.0 × 18 = 19.
+        #expect(MatchPoints.perFullMatch(level: 8, tier: 6, established: 10, leagueGames: 46, rules: rules,
+                                         belowLevelAtFloor: true) == 19)
+        #expect(MatchPoints.perFullMatch(level: 8, tier: 6, established: 10, leagueGames: 46, rules: rules) == nil)
     }
 
     @Test func everyRuleIsListedWithItsLabel() {

@@ -23,10 +23,9 @@ extension AdvisorText {
 
     public static let loanStatusLine = "Regular Starter or better, with a recall clause"
 
-    /// "He needs 4 starts a month; a regular starter there gets about 3.7."
+    /// "He needs about 3.3 starts a month; a regular starter there gets about 3.7."
     public static func loanStartsLine(_ option: LeagueOption) -> String {
-        let plural = option.startsNeeded == 1 ? "start" : "starts"
-        return "He needs \(option.startsNeeded) \(plural) a month; a regular starter there gets about "
+        "He needs about \(oneDecimal(option.startsNeeded)) starts a month; a regular starter there gets about "
             + oneDecimal(option.expectedStarts) + "."
     }
 
@@ -100,6 +99,25 @@ extension AdvisorText {
         case .tooSoon: "Not a month of the season yet: too soon to say."
         case .noStats: "No starts are shown for him at \(check.club) yet."
         }
+    }
+
+    public static let loanLeagueAssumed =
+        "His loan club's league is not set, so he is measured against the lowest English level; set it for his "
+            + "league's own figure."
+
+    public static func loanBelowEstablished(club: String) -> String {
+        "\(club)'s league is below the level he is established at: a match there is worth about half."
+    }
+
+    /// A running loan's lines: the check, then the league being assumed or below his level, the start assumed, and a
+    /// listed league gone.
+    public static func loanCheckLines(_ check: LoanCheck) -> [String] {
+        var lines = [loanCheckLine(check)]
+        if check.leagueAssumed { lines.append(loanLeagueAssumed) }
+        if check.belowEstablished { lines.append(loanBelowEstablished(club: check.club)) }
+        if check.beganAssumed { lines.append(loanBeganAssumed) }
+        if let unlisted = check.leagueUnlisted { lines.append(loanLeagueUnlisted(unlisted)) }
+        return lines
     }
 
     public static let loanBeganAssumed =

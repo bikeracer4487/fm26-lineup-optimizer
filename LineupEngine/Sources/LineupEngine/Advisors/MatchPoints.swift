@@ -35,10 +35,13 @@ public enum MatchPoints {
     /// The points of a full drawn match in a competition of `level`, in `tier`, for a player established at
     /// `established`: floor(F × r × steps), F from the tier's typical CA on the pitch and opponent's reputation and the
     /// level, at least its floor. Nil when the competition is below his level.
+    /// With `belowLevelAtFloor`, a competition below his level is costed at the ratio's floor (as a running loan is),
+    /// not refused.
     public static func perFullMatch(level: Int, tier: Int, established: Int?, leagueGames: Int,
-                                    rules: LoanOutRules) -> Int? {
+                                    rules: LoanOutRules, belowLevelAtFloor: Bool = false) -> Int? {
         let points = rules.matchPoints.value
-        guard let r = ratio(level: level, established: established, leagueGames: leagueGames, rules: points) else {
+        guard let r = ratio(level: level, established: established, leagueGames: leagueGames, rules: points)
+                ?? (belowLevelAtFloor ? points.ratioFloor : nil) else {
             return nil
         }
         let tiers = rules.tiers.value
@@ -70,9 +73,16 @@ public enum MatchPoints {
         rules.regularStarterShare.value * Double(league.gamesPerSeason) / Double(league.monthsPerSeason)
     }
 
-    /// The fewest full starts a month whose points reach the target.
-    public static func startsNeeded(perMatch: Int, rules: MatchPointsRules) -> Int {
-        guard perMatch > 0 else { return Int.max }
-        return (rules.targetPoints + perMatch - 1) / perMatch
+    /// The points a month a loan must reach: the target, or the floor of the band above staying when that is higher;
+    /// `Int.max` when staying is already in the top band.
+    public static func pointsNeeded(stayingBand: Int, rules: MatchPointsRules) -> Int {
+        let above = stayingBand + 1
+        guard above < rules.bandFloors.count else { return Int.max }
+        return max(rules.targetPoints, above >= 0 ? rules.bandFloors[above] : 0)
+    }
+
+    /// The full starts a month whose points reach `points`, as a fraction.
+    public static func startsNeeded(perMatch: Int, points: Int) -> Double {
+        perMatch > 0 ? Double(points) / Double(perMatch) : .infinity
     }
 }

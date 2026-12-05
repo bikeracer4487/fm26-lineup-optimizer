@@ -37,10 +37,12 @@ extension AppModel {
         store(entry, for: player)
     }
 
-    /// After an import on `day`: each loan's club and first day seen, and the level 11 appearances establish
-    /// (`LoanOut.updatedEntries`). Saved only when something changed.
-    func recordLoans(on day: Day) {
-        let updated = LoanOut.updatedEntries(loans.entries, players: squad.book.allPlayers, ownClub: ownClub,
+    /// After an import of `target` on `day`, against `previous` (every player held before it) and whether the squad had
+    /// been imported before: each loan's club and first day seen (none for a loan already running), and the level 11
+    /// appearances establish (`LoanOut.updatedEntries`). Saved only when something changed.
+    func recordLoans(of target: Squad, on day: Day, previous: [Player], squadWasHeld: Bool) {
+        let updated = LoanOut.updatedEntries(loans.entries, players: squad.book.current[target] ?? [],
+                                             previous: previous, squadWasHeld: squadWasHeld, ownClub: ownClub,
                                              clubLeague: settings.fmrteLeagueTab, leagues: loanLeagues, today: day,
                                              parameters: planParameters)
         guard updated != loans.entries else { return }

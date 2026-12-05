@@ -15,16 +15,16 @@ import Testing
     @Test func aTierNamesItsLeagues() throws {
         let two = try league("Sky Bet League Two"), national = try league("Enterprise National League")
         let tier = TierOption(tier: 6, options: [
-            LeagueOption(league: two, perMatch: 38, startsNeeded: 4, expectedStarts: 3.68, monthly: 139),
-            LeagueOption(league: national, perMatch: 37, startsNeeded: 4, expectedStarts: 3.68, monthly: 136)])
+            LeagueOption(league: two, perMatch: 38, startsNeeded: 125.0 / 38, expectedStarts: 3.68, monthly: 139),
+            LeagueOption(league: national, perMatch: 37, startsNeeded: 125.0 / 37, expectedStarts: 3.68, monthly: 136)])
         #expect(AdvisorText.loanTierLine(tier) == "Tier 6 · Sky Bet League Two, Enterprise National League")
         let below = LoanOutRules.fm27.tiers.value.belowNationalLeague
         let seven = TierOption(tier: 7, options: [
-            LeagueOption(league: below, perMatch: 36, startsNeeded: 4, expectedStarts: 3.68, monthly: 132)])
+            LeagueOption(league: below, perMatch: 36, startsNeeded: 125.0 / 36, expectedStarts: 3.68, monthly: 132)])
         #expect(AdvisorText.loanTierLine(seven)
             == "Tier 7 · below the National League (National League North or South, or the like abroad)")
         #expect(AdvisorText.loanStartsLine(tier.options[0])
-            == "He needs 4 starts a month; a regular starter there gets about 3.7.")
+            == "He needs about 3.3 starts a month; a regular starter there gets about 3.7.")
         #expect(AdvisorText.loanMonthlyLine(tier.options[0], tier: 6)
             == "On loan at Tier 6 as a regular starter: about 139 points a month.")
     }
@@ -81,8 +81,8 @@ import Testing
 
     func check(_ state: LoanCheckState, starts: Int?) -> LoanCheck {
         LoanCheck(player: PlayerID(key: "a"), name: "A", age: 19, club: "Barnet", league: nil, leagueUnlisted: nil,
-                  starts: starts, needed: 4, began: Day(year: 2030, month: 9, day: 1)!, beganAssumed: false,
-                  seasonMonths: 3, state: state)
+                  leagueAssumed: false, belowEstablished: false, starts: starts, needed: 4,
+                  began: Day(year: 2030, month: 9, day: 1)!, beganAssumed: false, seasonMonths: 3, state: state)
     }
 
     @Test func eachCheckHasASentence() {
@@ -93,6 +93,11 @@ import Testing
                 + "or recall him if the loan allows it.")
         #expect(AdvisorText.loanCheckLine(check(.tooSoon, starts: 1)) == "Not a month of the season yet: too soon to say.")
         #expect(AdvisorText.loanCheckLine(check(.noStats, starts: nil)) == "No starts are shown for him at Barnet yet.")
+        #expect(AdvisorText.loanLeagueAssumed
+            == "His loan club's league is not set, so he is measured against the lowest English level; set it for "
+                + "his league's own figure.")
+        #expect(AdvisorText.loanBelowEstablished(club: "Barnet")
+            == "Barnet's league is below the level he is established at: a match there is worth about half.")
         #expect(AdvisorText.loanBeganAssumed
             == "His loan was already running at the first import that showed it, so it is counted from 1 August.")
     }
@@ -130,9 +135,9 @@ import Testing
             "Loan him out to develop him: abroad allowed",
             "Optimal tier: Tier 6 · Sky Bet League Two, Enterprise National League",
             "Regular Starter or better, with a recall clause",
-            "He needs 4 starts a month; a regular starter there gets about 3.7.",
+            "He needs about 3.3 starts a month; a regular starter there gets about 3.7.",
             "Minimum tier: Tier 7 · below the National League (National League North or South, or the like abroad)",
-            "He needs 4 starts a month; a regular starter there gets about 3.7.",
+            "He needs about 3.5 starts a month; a regular starter there gets about 3.7.",
             "A stretch: Tier 5, if a club there will start him.",
             "Staying here: about 6 full games a season, about 15 points a month.",
             "On loan at Tier 6 as a regular starter: about 139 points a month.",

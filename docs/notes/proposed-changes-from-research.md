@@ -557,3 +557,5 @@ Recovery and sharpness between matches, jadedness's effect on recovery and injur
 **P35. Test the match-points model in the owner's save (not built, not decided).**
 - **Evidence (L1):** everything about match points is decoded from FM24; FM27 rebuilt training. L1 ends with a save-and-reload design (four branches, ten runs each: three League One matches, three U21 matches, two League One matches, none) that would say whether level matters, whether the 125 step is real, and whether the bands changed.
 - **Change:** none until it is run; the Loans tab labels its thresholds carried over from FM24 until then.
+
+**Built on 4 December 2026:** P32 (the Loans tab) and P33's first part (Player Removal's "Loan for matches" now comes from the Loans advice, `docs/superpowers/plans/2026-12-04-fm27-loans-tab.md`). Still open: P33's second part (the planner's favour to young players counting only full games at 18 and under), P34 and P35.

@@ -73,7 +73,7 @@ import LineupEngine
         let row = try #require(t.model.loansSheet(report).sections[1].rows.first)
         let check = try #require(report.removal.loanOut.outOnLoan.first)
         #expect(row.title == "Max Treml · 18 · at Wallingford")
-        #expect(row.lines.first == AdvisorText.loanCheckLine(check))
+        #expect(row.lines == AdvisorText.loanCheckLines(check))
         #expect(row.fullGames == nil && row.established == nil)
     }
 

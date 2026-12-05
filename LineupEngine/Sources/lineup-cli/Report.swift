@@ -382,9 +382,7 @@ enum Report {
         out.append("Out on loan (\(report.outOnLoan.count))")
         for check in report.outOnLoan {
             out.append("  \(pad(check.name, 22)) \(check.age)  at \(check.club)")
-            out.append("        " + AdvisorText.loanCheckLine(check))
-            if check.beganAssumed { out.append("        " + AdvisorText.loanBeganAssumed) }
-            if let unlisted = check.leagueUnlisted { out.append("        " + AdvisorText.loanLeagueUnlisted(unlisted)) }
+            for line in AdvisorText.loanCheckLines(check) { out.append("        " + line) }
         }
         out.append("Not considered (\(report.notConsidered.count))")
         for one in report.notConsidered {

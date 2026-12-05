@@ -77,12 +77,12 @@ public enum HomeGrownReading: Equatable, Sendable {
     case unknown
 }
 
-/// One league of a tier, for him: a full match's points, the starts a month needed, a regular starter's starts and the
-/// month's points they give.
+/// One league of a tier, for him: a full match's points, the starts a month needed (a fraction: the points needed over
+/// a match's), a regular starter's starts and the month's points they give.
 public struct LeagueOption: Equatable, Sendable {
     public let league: LoanLeague
     public let perMatch: Int
-    public let startsNeeded: Int
+    public let startsNeeded: Double
     public let expectedStarts: Double
     public let monthly: Int
 }
@@ -159,9 +159,13 @@ public struct LoanCheck: Equatable, Sendable {
     public let club: String
     public let league: LoanLeague?
     public let leagueUnlisted: String?
+    /// No league set (or one no longer listed): measured against the lowest English level (Tier 7).
+    public let leagueAssumed: Bool
+    /// The loan club's league is below the level he is established at: a match there is costed at the ratio's floor.
+    public let belowEstablished: Bool
     public let starts: Int?
-    /// Starts a month.
-    public let needed: Int
+    /// Starts a month: the target over a match's points there.
+    public let needed: Double
     public let began: Day
     /// The loan was running at the first import that showed it: counted from the season's start.
     public let beganAssumed: Bool
@@ -169,7 +173,7 @@ public struct LoanCheck: Equatable, Sendable {
     public let seasonMonths: Int
     public let state: LoanCheckState
 
-    public var neededByNow: Int { needed * seasonMonths }
+    public var neededByNow: Int { Int((needed * Double(seasonMonths)).rounded(.up)) }
 }
 
 public struct NotConsidered: Equatable, Sendable {
@@ -301,11 +305,10 @@ public enum LoanOut {
         let points = rules.matchPoints.value
         let expected = MatchPoints.expectedStarts(league: league, rules: rules)
         let monthly = Int((expected * Double(perMatch)).rounded(.down))
-        guard monthly >= points.targetPoints, MatchPoints.band(of: monthly, rules: points) > staying.band else {
-            return nil
-        }
+        let needed = MatchPoints.pointsNeeded(stayingBand: staying.band, rules: points)
+        guard monthly >= needed else { return nil }
         return LeagueOption(league: league, perMatch: perMatch,
-                            startsNeeded: MatchPoints.startsNeeded(perMatch: perMatch, rules: points),
+                            startsNeeded: MatchPoints.startsNeeded(perMatch: perMatch, points: needed),
                             expectedStarts: expected, monthly: monthly)
     }
 
@@ -319,15 +322,15 @@ public enum LoanOut {
             league = inputs.leagues.league(named: name)
             if league == nil { unlisted = name }
         }
-        var needed = 4
-        if let league {
-            let tier = MatchPoints.tier(ofLevel: league.level, rules: rules.tiers.value)
-            let established = entry.establishedLeague.flatMap { inputs.leagues.league(named: $0) }?.level
-            if let perMatch = MatchPoints.perFullMatch(level: league.level, tier: tier, established: established,
-                                                       leagueGames: league.gamesPerSeason, rules: rules) {
-                needed = MatchPoints.startsNeeded(perMatch: perMatch, rules: rules.matchPoints.value)
-            }
-        }
+        // With no league set, the lowest English level: the strictest bar, until the owner sets the league.
+        let measured = league ?? rules.tiers.value.belowNationalLeague
+        let tier = MatchPoints.tier(ofLevel: measured.level, rules: rules.tiers.value)
+        let established = entry.establishedLeague.flatMap { inputs.leagues.league(named: $0) }?.level
+        let perMatch = MatchPoints.perFullMatch(level: measured.level, tier: tier, established: established,
+                                                leagueGames: measured.gamesPerSeason, rules: rules,
+                                                belowLevelAtFloor: true) ?? 0
+        let needed = MatchPoints.startsNeeded(perMatch: perMatch, points: rules.matchPoints.value.targetPoints)
+        let belowEstablished = league != nil && established.map { measured.level < $0 } == true
         let seasonStart = seasonStart(of: asOf)
         let seen = entry.loanClub == club ? entry.loanSeen : nil
         let began = max(seen ?? seasonStart, seasonStart)
@@ -335,24 +338,31 @@ public enum LoanOut {
         while months < rules.seasonMonths.value, began.adding(months: months + 1) <= asOf { months += 1 }
         let startsText = player.extras["StatsContainer.OverallClub.Starts"]?.trimmingCharacters(in: .whitespaces) ?? ""
         let starts = Int(startsText)
+        let byNow = Int((needed * Double(months)).rounded(.up))
         let state: LoanCheckState = months < 1 ? .tooSoon
             : starts == nil ? .noStats
-            : starts! >= needed * months ? .onCourse : .behind
+            : starts! >= byNow ? .onCourse : .behind
         return LoanCheck(player: player.id, name: player.name, age: player.age, club: club, league: league,
-                         leagueUnlisted: unlisted, starts: starts, needed: needed, began: began,
-                         beganAssumed: seen == nil, seasonMonths: months, state: state)
+                         leagueUnlisted: unlisted, leagueAssumed: league == nil, belowEstablished: belowEstablished,
+                         starts: starts, needed: needed, began: began, beganAssumed: seen == nil, seasonMonths: months,
+                         state: state)
     }
 
-    /// The entries after an import on `today`: a player newly out on loan, or out on loan at another club, is seen
-    /// today at that club (the loan club's league cleared); one no longer on loan has his loan cleared; a player of the
+    /// The entries after an import on `today` of `players` (the squad imported), against `previous` (every player held
+    /// before it) and whether this squad had been imported before: a player out on loan at a club his entry does not
+    /// name is at that club from now (its league cleared), seen today when the loan is new, and with no day (counted from
+    /// the season's start) when it was already running: shown so in `previous`, or in a squad imported for the first
+    /// time; one no longer on loan has his loan cleared; a player of the
     /// club's own here with `establishedAppearances` appearances or more this season (FMRTE's
     /// `StatsContainer.OverallClub.Appearances`, cup games included) is established at the club's league when that is
     /// above his entry's level, and never lowered. Nothing is set from appearances when the club's league is not in
     /// `leagues`. Entries of players in no squad are kept; an entry left empty is dropped.
-    public static func updatedEntries(_ entries: [PlayerID: LoanOutEntry], players: [Player], ownClub: String?,
-                                      clubLeague: String?, leagues: LoanLeagueCatalog, today: Day,
+    public static func updatedEntries(_ entries: [PlayerID: LoanOutEntry], players: [Player], previous: [Player],
+                                      squadWasHeld: Bool, ownClub: String?, clubLeague: String?,
+                                      leagues: LoanLeagueCatalog, today: Day,
                                       parameters: EngineParameters) -> [PlayerID: LoanOutEntry] {
         var updated = entries
+        let before = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let club = clubLeague.flatMap { leagues.league(named: $0) }
         let needed = parameters.loanOutRules.value.matchPoints.value.establishedAppearances
         for player in players {
@@ -360,8 +370,9 @@ public enum LoanOut {
             switch LoanStatus.of(player, ownClub: ownClub) {
             case .loanedOut:
                 if entry.loanClub != player.loanedTo {
+                    let running = before[player.id].map { $0.loanedTo == player.loanedTo } ?? !squadWasHeld
                     entry.loanClub = player.loanedTo
-                    entry.loanSeen = today
+                    entry.loanSeen = running ? nil : today
                     entry.loanLeague = nil
                 }
             case .own:
