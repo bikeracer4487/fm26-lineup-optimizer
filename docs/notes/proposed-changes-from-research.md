@@ -533,3 +533,27 @@ Recovery and sharpness between matches, jadedness's effect on recovery and injur
 - **Study 45, Part C, the choice of role again** (lab `docs/app-findings/2026-12-03-role-choice-duties.md`): six of Study 42's role effects hold; P24 above is rewritten with them. Not built.
 - **P25 is answered by P28** (built 3 December 2026): the one intensity setting is gone, the table holds the game's bands.
 - **P26 to P30 are built** (3 December 2026, `docs/superpowers/plans/2026-12-03-fm27-save-study-changes-and-holiday-note.md`), P29 as changed with the owner: no recording of substitutions, a match of 96 minutes. P31 left as it was, its sources naming the save's figures.
+
+## From the research on loans, league level and minutes (4 December 2026)
+
+**Sources:** `docs/Research/fm27-league-level-minutes-and-development.md` (L1: the FM24 match-points code as FM-Arena decoded it in November 2026, Troodon's FM27 youth study, a tier list of European leagues; carried over from FM24 except where it says FM27; with the owner's save's youth playing time for 2029/30) and `docs/Research/fm27-loan-playing-time.md` (L2: no version measures the games a promised loan status delivers). Asked for by the owner's request of 4 December 2026 for a Loans tab under Transfers, which is being designed. Nothing here is built or decided. P32 to P35 continue the numbers above.
+
+**P32. The Loans tab (the owner's request; in design).**
+- **What it would say:** which of his own players would grow more on loan than staying, the lowest and the best tier of league to loan each to, and the lowest playing-time status to accept.
+- **Evidence (L1):** growth reads a month's match points in bands, with the step that matters at about 125; a full senior match is worth about 36 to 50 points to a young player from the National League to the Championship and a youth game about 25; players to about 18 get a floor of band 2 to 4 whether or not they play. Never loan below the level he has established (11+ league appearances in a season). In the owner's save a U21-based player gets a median of 6.3 competitive full games a season.
+- **Evidence (L2):** an offer shows only a status; Regular Starter or higher is the only status that implies 3 to 4 starts a month, by Sports Interactive's definition, not a measurement. A loanee's games at the loan club are in the FMRTE paste.
+- **Open:** the competition's reputation of a league abroad, and a player's established level, are not in what the app imports now.
+
+**P33. The young players' "loan for matches" advice and the planner's favour (not built, not decided).**
+- **Now:** Player Removal advises a loan for matches at 18 to 23 when he is worth developing, not getting his matches, not needed as cover and has more than 12 months left (`Development.outlooks`); the planner favours young players' minutes in lesser fixtures (`--development`).
+- **Evidence (L1):** at 18 and under the youth floor makes a thin loan, or a few first-team minutes, worth nothing unless they reach about 125 points in a month (3 to 4 full senior starts); from 19 a player kept in the U21s grows little (FM27: +1.67 to +2.00 CA a year at 20+ in youth or B squads).
+- **Change:** to be settled with P32: one rule for both, or the Loans tab's rule replacing the "loan for matches" verdict. Whether the planner's favour should count only full games for players of 18 and under.
+
+**P34. The reach estimate assumes a player plays (not built, not decided).**
+- **Now:** `growthPerSeason` (18 points a season to 18, 14 to 20, 12 to 26, from FM24 and FM26 tests at 20 to 30 matches) is applied to every young player, scaled by personality.
+- **Evidence (L1):** with no matches growth is about 60% of that at 14 to 18, 35% at 19 to 20 and about none at 21 to 26 (EBFM, carried over); the owner's U21-based players play about 6 competitive games a season.
+- **Change:** scale a young player's reach by the football he is getting, or label the reach "if he plays". It moves Player Removal's, Scouting's, Contracts' and the planner's use of reach.
+
+**P35. Test the match-points model in the owner's save (not built, not decided).**
+- **Evidence (L1):** everything about match points is decoded from FM24; FM27 rebuilt training. L1 ends with a save-and-reload design (four branches, ten runs each: three League One matches, three U21 matches, two League One matches, none) that would say whether level matters, whether the 125 step is real, and whether the bands changed.
+- **Change:** none until it is run; the Loans tab labels its thresholds carried over from FM24 until then.
