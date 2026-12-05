@@ -162,6 +162,7 @@ public enum ScreenPictures {
         switch screen {
         case .matchSelection: "match"
         case .squad, .tactics, .fixtures, .league, .elevens, .rest, .training, .removal, .contracts, .scouting, .offers,
+             .loans,
              .settings:
             screen.rawValue
         }

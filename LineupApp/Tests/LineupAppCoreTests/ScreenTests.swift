@@ -2,20 +2,22 @@ import Testing
 @testable import LineupAppCore
 
 @Suite struct ScreenTests {
-    @Test func theThirteenScreensComeInOrderWithContractsAfterPlayerRemovalAndScoutingAfterContracts() {
+    @Test func theFourteenScreensComeInOrderWithContractsAfterPlayerRemovalAndScoutingAfterContracts() {
         #expect(Screen.allCases == [.squad, .tactics, .fixtures, .league, .matchSelection, .elevens, .rest, .training, .removal,
-                                    .contracts, .scouting, .offers, .settings])
+                                    .contracts, .scouting, .offers, .loans, .settings])
     }
 
     @Test func eachScreenHasItsTitle() {
         #expect(Screen.allCases.map(\.title) == ["Squad", "Tactics", "Fixtures", "League", "Match Selection", "Elevens", "Rest",
-                                                 "Training", "Player Removal", "Contracts", "Scouting", "Offers", "Settings"])
+                                                 "Training", "Player Removal", "Contracts", "Scouting", "Offers", "Loans",
+                                                 "Settings"])
     }
 
-    @Test func offersStandsAfterScoutingAndBeforeSettings() throws {
+    @Test func offersStandsAfterScoutingAndLoansBeforeSettings() throws {
         let index = try #require(Screen.allCases.firstIndex(of: .offers))
         #expect(Screen.allCases[index - 1] == .scouting)
-        #expect(Screen.allCases[index + 1] == .settings)
+        #expect(Screen.allCases[index + 1] == .loans)
+        #expect(Screen.allCases[index + 2] == .settings)
         #expect(Screen.offers.title == "Offers")
         #expect(Screen.offers.id == "offers")
     }

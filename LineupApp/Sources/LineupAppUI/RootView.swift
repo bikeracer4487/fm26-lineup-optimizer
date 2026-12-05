@@ -135,6 +135,7 @@ struct ScreenView: View {
         case .contracts: ContractsScreen(model: model, navigation: navigation)
         case .scouting: ScoutingScreen(model: model, navigation: navigation)
         case .offers: OffersScreen(model: model, navigation: navigation)
+        case .loans: LoansScreen(model: model)
         case .settings: SettingsScreen(model: model)
         }
     }

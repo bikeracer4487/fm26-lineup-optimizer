@@ -8,7 +8,7 @@ import Testing
         #expect(Area.matchDay.tabs.map(\.title) == ["Match Selection", "Fixtures", "League", "Rest"])
         #expect(Area.squad.tabs.map(\.title) == ["Players", "Tactics", "Elevens", "Depth"])
         #expect(Area.training.tabs.map(\.title) == ["Retraining", "Mentoring", "Individual"])
-        #expect(Area.transfers.tabs.map(\.title) == ["Scouting", "Player Removal", "Contracts", "Offers"])
+        #expect(Area.transfers.tabs.map(\.title) == ["Scouting", "Player Removal", "Loans", "Contracts", "Offers"])
         #expect(Area.allCases.flatMap(\.tabs) == AreaTab.allCases)
         #expect(AreaTab.allCases.allSatisfy { $0.area.tabs.contains($0) })
     }

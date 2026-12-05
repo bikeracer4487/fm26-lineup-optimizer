@@ -111,7 +111,8 @@ public enum MentoringEditing: Identifiable, Equatable, Sendable {
         case .retraining: trainingView = .retraining
         case .mentoring: trainingView = .mentoring
         case .individual: trainingView = .individual
-        case .matchSelection, .fixtures, .league, .rest, .players, .tactics, .scouting, .removal, .contracts, .offers:
+        case .matchSelection, .fixtures, .league, .rest, .players, .tactics, .scouting, .removal, .loans, .contracts,
+             .offers:
             break
         }
         screen = tab.screen
