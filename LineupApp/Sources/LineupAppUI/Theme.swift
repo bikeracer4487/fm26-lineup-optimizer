@@ -822,6 +822,21 @@ public enum Theme {
         public static let figureGap: CGFloat = Offers.figureGap
     }
 
+    // MARK: Loans
+
+    public enum Loans {
+        /// The space between the tab's sections.
+        public static let partGap: CGFloat = Offers.partGap
+        /// The tab is no wider than this, so a row's lines stay near its name on a wide window.
+        public static let columnMaximumWidth: CGFloat = Offers.columnMaximumWidth
+        /// How far a row's lines sit in from its title, so they read as its.
+        public static let rowIndent: CGFloat = Offers.partIndent
+        /// The full games field: room for "60.0".
+        public static let fieldWidth: CGFloat = Offers.amountFieldWidth
+        /// A league menu: room for the longest league's name.
+        public static let menuWidth: CGFloat = 230
+    }
+
     // MARK: League
 
     /// The League screen: the three numbers, and the table's columns and rules.

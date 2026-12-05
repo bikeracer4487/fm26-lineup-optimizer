@@ -21,6 +21,9 @@ public struct LoansRow: Equatable, Identifiable, Sendable {
     public let fullGamesPlaceholder: String
     public let established: LoansMenu?
     public let loanLeague: LoansMenu?
+
+    /// Whether the row has a field or a menu to show under its lines.
+    public var hasControls: Bool { player != nil && (fullGames != nil || established != nil || loanLeague != nil) }
 }
 
 public struct LoansSection: Equatable, Sendable {
@@ -40,9 +43,9 @@ public struct LoansSheet: Equatable, Sendable {
 public enum LoansPresentation {
     public static let youthOnly = "Youth only"
     public static let notSet = "Not set"
-    static let fullGamesLabel = "Full games this season"
-    static let establishedLabel = "Established at"
-    static let loanLeagueLabel = "Loan club's league"
+    public static let fullGamesLabel = "Full games this season"
+    public static let establishedLabel = "Established at"
+    public static let loanLeagueLabel = "Loan club's league"
 
     /// The leagues in a menu: England's first in the table's order, then the rest by tier, then the table's order.
     static func leagueNames(_ leagues: LoanLeagueCatalog, parameters: EngineParameters) -> [String] {

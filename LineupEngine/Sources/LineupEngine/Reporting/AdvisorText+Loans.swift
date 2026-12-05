@@ -23,11 +23,11 @@ extension AdvisorText {
 
     public static let loanStatusLine = "Regular Starter or better, with a recall clause"
 
-    /// "needs 4 starts a month; a regular starter there gets about 3.7".
+    /// "He needs 4 starts a month; a regular starter there gets about 3.7."
     public static func loanStartsLine(_ option: LeagueOption) -> String {
         let plural = option.startsNeeded == 1 ? "start" : "starts"
-        return "needs \(option.startsNeeded) \(plural) a month; a regular starter there gets about "
-            + oneDecimal(option.expectedStarts)
+        return "He needs \(option.startsNeeded) \(plural) a month; a regular starter there gets about "
+            + oneDecimal(option.expectedStarts) + "."
     }
 
     /// "On loan at Tier 6 as a regular starter: about 139 points a month."

@@ -24,7 +24,7 @@ import Testing
         #expect(AdvisorText.loanTierLine(seven)
             == "Tier 7 · below the National League (National League North or South, or the like abroad)")
         #expect(AdvisorText.loanStartsLine(tier.options[0])
-            == "needs 4 starts a month; a regular starter there gets about 3.7")
+            == "He needs 4 starts a month; a regular starter there gets about 3.7.")
         #expect(AdvisorText.loanMonthlyLine(tier.options[0], tier: 6)
             == "On loan at Tier 6 as a regular starter: about 139 points a month.")
     }
@@ -130,9 +130,9 @@ import Testing
             "Loan him out to develop him: abroad allowed",
             "Optimal tier: Tier 6 · Sky Bet League Two, Enterprise National League",
             "Regular Starter or better, with a recall clause",
-            "needs 4 starts a month; a regular starter there gets about 3.7",
+            "He needs 4 starts a month; a regular starter there gets about 3.7.",
             "Minimum tier: Tier 7 · below the National League (National League North or South, or the like abroad)",
-            "needs 4 starts a month; a regular starter there gets about 3.7",
+            "He needs 4 starts a month; a regular starter there gets about 3.7.",
             "A stretch: Tier 5, if a club there will start him.",
             "Staying here: about 6 full games a season, about 15 points a month.",
             "On loan at Tier 6 as a regular starter: about 139 points a month.",
