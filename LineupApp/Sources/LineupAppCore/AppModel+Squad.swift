@@ -80,6 +80,7 @@ extension AppModel {
         recordIndividualReadings(after: target, on: date)
         dropSpentIndividualTrainingMarks()
         dropSpentContractEntries(imported: target)
+        recordLoans(on: date)
         if replanning { replan() }
 
         let onLoan = (state.book.current[target] ?? []).filter { player in

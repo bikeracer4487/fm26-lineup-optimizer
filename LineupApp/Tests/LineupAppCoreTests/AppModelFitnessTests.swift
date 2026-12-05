@@ -260,7 +260,7 @@ import LineupEngine
             players: model.squad.book.allPlayers, ownClub: model.ownClub,
             history: StartHistory(model.history.map(\.lineup)), asOf: try #require(model.planStartDay),
             training: model.settings.plan.training, accepted: model.retrainingForPlan,
-            rejected: model.training.rejected)
+            rejected: model.training.rejected, loans: model.loanInputs)
         let unmeasured = try Advisors.report(request, money: model.squad.book.moneyStyle, catalog: model.catalog,
                                              profile: model.profile, parameters: model.planParameters)
         #expect(report.elevens == unmeasured.elevens)

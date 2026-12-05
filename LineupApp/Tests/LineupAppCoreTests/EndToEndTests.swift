@@ -169,7 +169,7 @@ import LineupEngine
             primary: primary.tactic, tactics: model.tactics.map(\.tactic), players: model.squad.book.allPlayers,
             ownClub: model.ownClub, history: StartHistory(model.history.map(\.lineup)), asOf: try #require(model.planStartDay),
             training: model.settings.plan.training, accepted: model.training.accepted,
-            rejected: model.training.rejected, trends: model.fitnessTrends)
+            rejected: model.training.rejected, trends: model.fitnessTrends, loans: model.loanInputs)
         return try Advisors.report(request, money: model.squad.book.moneyStyle, catalog: model.catalog,
                                    profile: model.profile, parameters: model.planParameters)
     }

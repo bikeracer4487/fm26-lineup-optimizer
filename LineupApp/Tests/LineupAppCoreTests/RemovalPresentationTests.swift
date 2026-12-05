@@ -12,7 +12,7 @@ import Testing
                         neededAt: RemovalNeed? = nil) -> RemovalAdvice {
         RemovalAdvice(player: PlayerID(key: key), name: name, level: level, action: action, score: score, reasons: reasons,
                       tier: nil, neededAt: neededAt, worth: nil, outlook: nil, matchesHere: nil, keepReason: nil, watchReason: nil,
-                      loanOnlyToStart: false, onYouthContract: false,
+                      loanForValue: false, onYouthContract: false,
                       isFalseProspect: false, isMentor: false, releaseCost: release, mutualCost: mutual, basis: basis)
     }
 
@@ -26,7 +26,7 @@ import Testing
     private func report(_ advice: [RemovalAdvice], loans: [LoanReview] = [], wages: Double = 600,
                         average: Double? = 61.6, money: MoneyStyle = .weeklyPounds) -> RemovalReport {
         RemovalReport(advice: advice, loans: loans, weeklyWagesAtStake: wages, squadAverageAbility: average,
-                      money: money, advisedToLeave: [])
+                      money: money, advisedToLeave: [], loanOut: .empty)
     }
 
     /// One row at each level, in the engine's order.
@@ -547,7 +547,7 @@ import Testing
         return RemovalAdvice(player: PlayerID(key: key), name: name, level: level, action: action, score: score,
                              reasons: [], tier: tier, neededAt: nil, worth: nil, outlook: outlook,
                              matchesHere: MatchesHere(starts: 1, matches: 9, basis: basis), keepReason: keepReason,
-                             watchReason: nil, loanOnlyToStart: false, onYouthContract: onYouthContract,
+                             watchReason: nil, loanForValue: false, onYouthContract: onYouthContract,
                              isFalseProspect: false, isMentor: false, releaseCost: nil, mutualCost: nil, basis: .derived)
     }
 
@@ -557,7 +557,7 @@ import Testing
     @Test func theYoungPartListsEveryPlayerWithAnOutlookOldestFirst() {
         let given = [advice("old", name: "Josh Ashby", level: .keep, action: .keep, score: 0),
                      young("b", name: "Bea", age: 19), young("t", name: "Tom Reed", age: 16, action: .develop,
-                                                             keepReason: .age),
+                                                             keepReason: .stayingBetter),
                      young("a", name: "Abe", age: 19), young("d", name: "Dan", age: 23),
                      young("a2", name: "Abe", age: 19)]
         let sheet = RemovalPresentation.sheet(report(given), squads: [:], ages: [:])
@@ -586,7 +586,7 @@ import Testing
     @Test func aYoungRowCarriesTheEnginesSentencesAsWritten() throws {
         let cases = [young("p", name: "Tom Reed", age: 20, action: .play, basis: .firstChoice),
                      young("l", name: "Lee", age: 19, action: .loanForMatches),
-                     young("d", name: "Dev", age: 16, action: .develop, keepReason: .age),
+                     young("d", name: "Dev", age: 16, action: .develop, keepReason: .stayingBetter),
                      young("r", name: "Rex", age: 16, action: .release, onYouthContract: true),
                      young("n", name: "Nob", age: 18, action: .play, slot: nil, basis: .solidSecondChoice)]
         let sheet = RemovalPresentation.sheet(report(cases), squads: [:], ages: [:])
@@ -685,7 +685,7 @@ import Testing
     }
 
     @Test func aRowsActionIsTheEnginesNameForEachNewAction() throws {
-        let given = [young("d", name: "Dev", age: 16, action: .develop, keepReason: .age),
+        let given = [young("d", name: "Dev", age: 16, action: .develop, keepReason: .stayingBetter),
                      young("p", name: "Pla", age: 20, action: .play, basis: .firstChoice),
                      young("l", name: "Loa", age: 19, action: .loanForMatches)]
         let sheet = RemovalPresentation.sheet(report(given), squads: [:], ages: [:])

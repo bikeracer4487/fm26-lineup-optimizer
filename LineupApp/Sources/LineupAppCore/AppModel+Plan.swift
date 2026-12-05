@@ -351,7 +351,8 @@ extension AppModel {
             return try Removal.report(
                 tactic: primary.tactic, players: players, ownClub: ownClub, money: squad.book.moneyStyle,
                 history: StartHistory(history.map(\.lineup)), asOf: asOf, retraining: retrainingForPlan,
-                catalog: catalog, profile: profile, parameters: planParameters, growth: growthContext).advisedToLeave
+                catalog: catalog, profile: profile, parameters: planParameters, loans: loanInputs,
+                growth: growthContext).advisedToLeave
         } catch {
             return []   // the advice says why; the plan leaves nobody out
         }
