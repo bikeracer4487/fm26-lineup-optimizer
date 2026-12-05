@@ -194,3 +194,21 @@
 - [ ] **Step 3: Ask the owner** to open the tabs of his next opponents in FMRTE with the game loaded, then run the dry run with their names: `cd LineupApp && swift run LineupApp --fmrte-dry-run --club "<his club>" --opponents-only --opponent "<name>" …`. Expected: each club's rows, FMRTE put back, the clipboard put back; note the seconds a club takes.
 - [ ] **Step 4: Commit** the notes; then, with the owner's go-ahead, install with `tools/build_app.sh` and have him press each button in the real app.
 - [ ] **Step 5: When he is content**, check every unpushed commit for player data, push `fm27-native` and move `main` forward (`git fetch . fm27-native:main && git push origin main`).
+
+## What changed during the build (4 December 2026)
+
+- **The fetcher's `Run` serves both entry points.** The refresh-only steps take the request as a parameter, and `currentOpponent` (set from the refresh's opponent, or the club a fetch has reached) replaced the worked-out `opponentName`. Refresh's behaviour, sentences and tests are unchanged; the final review checked this line by line.
+- **The importance rule is applied after every strength is written, not as each fixture is read.** A suggestion depends on the next match's strength too (a bigger match following cuts it), so the plan's per-fixture comparison left a fixture with a cut it no longer had when the side after it was read weaker. The final review found it; `suggestionsAreWorkedOutWithEveryNewStrength` reproduces it. `readOpponentSquad`'s flag became `keepingImportance` (leave it as it is), and `applyOpponents` works out every "before" first and every "after" last.
+- **A club met twice is named in each fetched line by its first fixture's spelling**, the key of its one copy.
+- **The club-met-twice test counts FMRTE's refresh presses**, not tab selections: putting a tab's section back selects the tab again.
+- **The importance tests add the starter tactic** to the test model: with no tactic there is no advice and no suggestion.
+- **The dry run's usage sentences name `--opponents-only`**, so two existing tests' expected sentences changed.
+
+## Limits and small faults left
+
+- **A fixture not read whose next match was read** (its tab not open, or open in the editor) keeps its importance though its suggestion moved, and later fetches take it for one set by hand.
+- **"Set by hand" means "not the suggestion as it stands"**: an importance taken from an older suggestion that the day's imports have since moved reads as set by hand, and one set by hand that happens to equal the suggestion is moved. The spec makes this the owner's rule.
+- **The first club fetched has no duplicate guard** against the rows FMRTE's grid showed before (Refresh's opponent is checked against the owner's squads copied in the same run); the live window waits for the grid's texts to change, which makes it unlikely.
+- **With `--opponents-only`, the dry run requires `--club` and ignores `--league-tab`.**
+- **With every fixture to come skipped** (the only one open in the editor), the progress line shows "the opponent's squad (1 of 1)" for an instant.
+- **Not checked in the running app:** the buttons, the progress line moving and the note after a real fetch.
