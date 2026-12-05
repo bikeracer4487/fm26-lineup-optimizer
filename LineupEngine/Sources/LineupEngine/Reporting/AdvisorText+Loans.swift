@@ -118,6 +118,43 @@ extension AdvisorText {
             + "from his games here."
     }
 
+    /// A row's lines, in order, for the Loans tab and the command line: to loan out, the heading, the optimal tier with
+    /// its status and starts, the minimum when it is another tier, the stretch, staying, the loan's month, then England
+    /// and home-grown, a listed league gone, and renewing first; better staying, staying and the reason.
+    public static func loanLines(_ advice: LoanOutAdvice, rules: LoanOutRules, monthsOrFewer: Int) -> [String] {
+        let points = rules.matchPoints.value
+        var lines: [String] = []
+        if advice.loanHimOut {
+            lines.append(loanHeading(advice.purpose, englandOnly: advice.englandOnly))
+            if let optimal = advice.optimal, let first = optimal.options.first {
+                lines += ["Optimal tier: " + loanTierLine(optimal), loanStatusLine, loanStartsLine(first)]
+            }
+            if let minimum = advice.minimum, minimum.tier != advice.optimal?.tier, let first = minimum.options.first {
+                lines.append("Minimum tier: " + loanTierLine(minimum))
+                if advice.optimal == nil { lines.append(loanStatusLine) }
+                lines.append(loanStartsLine(first))
+            }
+            if let stretch = advice.stretchTier { lines.append(loanStretchLine(tier: stretch)) }
+            lines.append(loanStayingLine(advice.staying, rules: points))
+            if let best = advice.optimal ?? advice.minimum, let first = best.options.first {
+                lines.append(loanMonthlyLine(first, tier: best.tier))
+            }
+            if advice.englandOnly {
+                if let slot = advice.projectedFirstAt { lines.append(loanEnglandLine(slot: slot)) }
+                lines.append(loanHomeGrownWarning)
+                if advice.homeGrown == .unknown { lines.append(loanJoinDateUnknown) }
+            }
+        } else {
+            lines.append(loanStayingLine(advice.staying, rules: points))
+            if let reason = advice.stayReason {
+                lines.append(loanStayReason(reason, established: advice.established, rules: points))
+            }
+        }
+        if let unlisted = advice.establishedUnlisted { lines.append(loanLeagueUnlisted(unlisted)) }
+        if advice.renewFirst { lines.append(loanRenewFirst(monthsOrFewer: monthsOrFewer)) }
+        return lines
+    }
+
     public static let loansFoot =
         "These thresholds come from the FM24 code as FM-Arena decoded it, carried over and not yet measured in FM27."
 

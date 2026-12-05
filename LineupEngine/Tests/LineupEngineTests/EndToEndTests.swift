@@ -836,4 +836,28 @@ import Testing
         let buxton = try #require(reading.rivals.first { $0.name == "Buxton" })
         #expect(suggestion.reasons.contains(AdvisorText.battlingReason(buxton, factor: 1.2)))
     }
+
+    // MARK: Loans
+
+    @Test func theCapturedSquadsLoansAgreeWithPlayerRemoval() throws {
+        let book = try realBook()
+        let tactic = try JSONDecoder().decode(Tactic.self, from: Fixtures.data("tactics/sample-4231.json"))
+        let loans = LoanOutInputs(entries: [:], leagues: try LoanLeagueCatalog.bundled(), clubLeague: "Sky Bet League One")
+        let removal = try Removal.report(
+            tactic: tactic, players: book.allPlayers, ownClub: book.ownClub(override: ownClubName),
+            money: book.moneyStyle, history: StartHistory([]), asOf: Day(year: 2026, month: 11, day: 13)!, retraining: [],
+            catalog: try .fm27(), profile: try .standard(), parameters: .fm27, loans: loans)
+        let report = removal.loanOut
+        // Max Treml is out on loan in the capture.
+        #expect(report.outOnLoan.contains { $0.name == "Max Treml" })
+        #expect(!report.loanOut.isEmpty || !report.betterStaying.isEmpty)
+        #expect(report.clubLeague?.name == "Sky Bet League One")
+        for advice in removal.advice where advice.action == .loanForMatches {
+            #expect(report.loanOut.contains { $0.player == advice.player }, "\(advice.name)")
+        }
+        let considered = Set(report.loanOut.map(\.player) + report.betterStaying.map(\.player)
+                             + report.notConsidered.map(\.player))
+        #expect(considered == Set(removal.advice.map(\.player)))
+    }
+
 }

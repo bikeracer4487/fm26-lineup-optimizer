@@ -145,6 +145,7 @@ enum Report {
         out += training(advice.training)
         out += individualTraining(advice.individual)
         out += removal(advice.removal)
+        out += loans(advice.removal.loanOut, parameters: parameters)
         if !advice.league.isEmpty { out += ["", "=== League ==="] + advice.league.map { "  " + $0 } }
         if let suggestions = advice.suggestions { out += importance(suggestions) }
         out += mentoring(advice.mentoring)
@@ -364,6 +365,32 @@ enum Report {
             for reason in loan.reasons { out.append("        \(points(reason.points)) \(reason.text)") }
             if let need = loan.replaceBeforeGoing { out.append("        ! \(AdvisorText.replaceFirst(need))") }
         }
+        return out
+    }
+
+    private static func loans(_ report: LoanOutReport, parameters: EngineParameters) -> [String] {
+        var out = ["", "=== Loans ==="]
+        if report.clubLeague == nil { out.append("  " + AdvisorText.loanClubLeagueNotFound(report.clubLeagueName)) }
+        let rules = parameters.loanOutRules.value, months = parameters.loanForMatchesMonthsAbove.value
+        for (heading, advice) in [("Loan him out", report.loanOut), ("Better staying", report.betterStaying)] {
+            out.append("\(heading) (\(advice.count))")
+            for one in advice {
+                out.append("  \(pad(one.name, 22)) \(one.age)  CA \(one.ability)\(mark(one.basis))")
+                for line in AdvisorText.loanLines(one, rules: rules, monthsOrFewer: months) { out.append("        \(line)") }
+            }
+        }
+        out.append("Out on loan (\(report.outOnLoan.count))")
+        for check in report.outOnLoan {
+            out.append("  \(pad(check.name, 22)) \(check.age)  at \(check.club)")
+            out.append("        " + AdvisorText.loanCheckLine(check))
+            if check.beganAssumed { out.append("        " + AdvisorText.loanBeganAssumed) }
+            if let unlisted = check.leagueUnlisted { out.append("        " + AdvisorText.loanLeagueUnlisted(unlisted)) }
+        }
+        out.append("Not considered (\(report.notConsidered.count))")
+        for one in report.notConsidered {
+            out.append("  \(pad(one.name, 22)) \(AdvisorText.loanNotConsidered(one.reason))")
+        }
+        out.append("  " + AdvisorText.loansFoot)
         return out
     }
 

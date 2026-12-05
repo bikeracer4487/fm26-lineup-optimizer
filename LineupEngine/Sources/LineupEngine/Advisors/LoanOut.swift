@@ -343,6 +343,45 @@ public enum LoanOut {
                          beganAssumed: seen == nil, seasonMonths: months, state: state)
     }
 
+    /// The entries after an import on `today`: a player newly out on loan, or out on loan at another club, is seen
+    /// today at that club (the loan club's league cleared); one no longer on loan has his loan cleared; a player of the
+    /// club's own here with `establishedAppearances` appearances or more this season (FMRTE's
+    /// `StatsContainer.OverallClub.Appearances`, cup games included) is established at the club's league when that is
+    /// above his entry's level, and never lowered. Nothing is set from appearances when the club's league is not in
+    /// `leagues`. Entries of players in no squad are kept; an entry left empty is dropped.
+    public static func updatedEntries(_ entries: [PlayerID: LoanOutEntry], players: [Player], ownClub: String?,
+                                      clubLeague: String?, leagues: LoanLeagueCatalog, today: Day,
+                                      parameters: EngineParameters) -> [PlayerID: LoanOutEntry] {
+        var updated = entries
+        let club = clubLeague.flatMap { leagues.league(named: $0) }
+        let needed = parameters.loanOutRules.value.matchPoints.value.establishedAppearances
+        for player in players {
+            var entry = updated[player.id] ?? LoanOutEntry()
+            switch LoanStatus.of(player, ownClub: ownClub) {
+            case .loanedOut:
+                if entry.loanClub != player.loanedTo {
+                    entry.loanClub = player.loanedTo
+                    entry.loanSeen = today
+                    entry.loanLeague = nil
+                }
+            case .own:
+                entry.loanClub = nil
+                entry.loanSeen = nil
+                entry.loanLeague = nil
+                let appearances = Int(player.extras["StatsContainer.OverallClub.Appearances"]?
+                    .trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+                if let club, appearances >= needed {
+                    let current = entry.establishedLeague.flatMap { leagues.league(named: $0) }?.level ?? 0
+                    if club.level > current { entry.establishedLeague = club.name }
+                }
+            case .loanedIn:
+                continue
+            }
+            updated[player.id] = entry == LoanOutEntry() ? nil : entry
+        }
+        return updated
+    }
+
     /// 1 August of the season `day` is in: this year's from July, last year's before.
     static func seasonStart(of day: Day) -> Day {
         let (year, month, _) = parts(day)

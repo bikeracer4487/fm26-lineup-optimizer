@@ -107,4 +107,62 @@ import Testing
             == "Your club's league is not set in Settings, so a player's established level is not set from his "
                 + "games here.")
     }
+
+    func advice(age: Int = 19, ability: Int = 104, monthsLeft: Int? = 24, joined: String? = nil,
+                prospect: LoanOutProspect = LoanOutProspect(worthDeveloping: true, couldPassFirstAt: nil),
+                entry: LoanOutEntry? = nil) throws -> LoanOutAdvice {
+        var player = Player.fixture(name: "Lad", squad: .u21, age: age, attributes: [.professionalism: 10],
+                                    currentAbility: ability, potentialAbility: 150)
+        player.monthsLeft = monthsLeft
+        if let joined { player.extras["JoinedClubDate"] = joined }
+        let inputs = LoanOutInputs(entries: entry.map { [player.id: $0] } ?? [:], leagues: try LoanLeagueCatalog.bundled(),
+                                   clubLeague: "Sky Bet League One")
+        guard case .advice(let advice) = try LoanOut.placement(
+            for: player, prospect: prospect, gettingMatches: false, firstChoiceAt: nil, neededAt: nil,
+            onYouthContract: false, inputs: inputs, asOf: Day(year: 2030, month: 12, day: 1)!, rules: .fm27,
+            renewAtMonthsOrFewer: 12) else { throw CancellationError() }
+        return advice
+    }
+
+    @Test func aLoanOutRowReadsInOrder() throws {
+        let lines = AdvisorText.loanLines(try advice(), rules: .fm27, monthsOrFewer: 12)
+        #expect(lines == [
+            "Loan him out to develop him: abroad allowed",
+            "Optimal tier: Tier 6 · Sky Bet League Two, Enterprise National League",
+            "Regular Starter or better, with a recall clause",
+            "needs 4 starts a month; a regular starter there gets about 3.7",
+            "Minimum tier: Tier 7 · below the National League (National League North or South, or the like abroad)",
+            "needs 4 starts a month; a regular starter there gets about 3.7",
+            "A stretch: Tier 5, if a club there will start him.",
+            "Staying here: about 6 full games a season, about 15 points a month.",
+            "On loan at Tier 6 as a regular starter: about 139 points a month.",
+        ])
+    }
+
+    @Test func anEnglandOnlyRowWarnsAndARenewalComesLast() throws {
+        let lines = AdvisorText.loanLines(
+            try advice(monthsLeft: 6, prospect: LoanOutProspect(worthDeveloping: true, couldPassFirstAt: .D_L)),
+            rules: .fm27, monthsOrFewer: 12)
+        #expect(lines.first == "Loan him out to develop him: England only")
+        #expect(lines.suffix(4) == [
+            "Projected to pass your first choice at left back, and not yet home-grown at your club: England only.",
+            "Any loan, in England too, sets back his progress towards home-grown at your club.",
+            "His join date is not known, so he is taken as not yet home-grown at your club.",
+            "His contract has 12 months or fewer left: renew it before a loan.",
+        ])
+    }
+
+    @Test func aBetterStayingRowGivesTheReason() throws {
+        let lines = AdvisorText.loanLines(try advice(entry: LoanOutEntry(establishedLeague: "Sky Bet League One")),
+                                          rules: .fm27, monthsOrFewer: 12)
+        #expect(lines == [
+            "Staying here: about 6 full games a season, about 15 points a month.",
+            "Every league where he would start is below Sky Bet League One, where he is established; a match there "
+                + "is worth about half.",
+        ])
+        let unlisted = AdvisorText.loanLines(try advice(entry: LoanOutEntry(establishedLeague: "Vanarama North")),
+                                             rules: .fm27, monthsOrFewer: 12)
+        #expect(unlisted.last == "Vanarama North is no longer in the list of leagues, so it is not used.")
+    }
+
 }

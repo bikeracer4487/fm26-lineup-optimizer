@@ -22,6 +22,7 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
                          [--fitness-readings <readings.json>]
                          [--league-situation title-race|in-contention|mid-table|nothing-to-play-for]
                          [--league-table <paste.tsv> --league-format <promoted>,<play-offs>,<relegated>]
+                         [--club-league <name>]
        lineup-cli scout  everything advise takes, and --candidates <paste.tsv>, which is required: a paste of players
                          from FMRTE's search grid, read with --grids as a first-team paste
        At least one of --first-team, --u21, --u18 is required.
@@ -43,6 +44,9 @@ usage: lineup-cli select --grids <fmrte config or grids snapshot> --tactic <tact
        the mentoring groups suggested and the players left without one.
        advise also prints a Scouting part after Depth: the needs of the squad that stays, with players on loan to the club
        and those Player Removal advises to move on counted as gone. The command line takes no marks to sell or loan out.
+       advise also prints a Loans part after Player Removal: whom to loan out, to which tier of league and with what
+       playing time, the loans running, and who is not considered. --club-league names the club's own league as FMRTE's
+       league tab does (for example "Sky Bet League One"); the command line keeps no loan entries.
        scout prints only the heading advise prints (tactic, day, squads read and their warnings) and advise's Scouting
        part, then the players read from --candidates (those the owner already holds are left out) in groups: those
        who answer a need today, those who could answer one later, those who would start where there is no need, those
@@ -105,6 +109,8 @@ struct Options {
     var candidates: String?
     var leagueSituation: LeagueSituation?
     var leagueTable: String?
+    /// The club's own league as FMRTE's league tab names it, for the Loans part.
+    var clubLeague: String?
     var leagueFormat: LeagueFormat?
     var asOf: Day?
     var settings = PlanSettings.standard
@@ -128,7 +134,7 @@ func parse(_ arguments: [String]) throws -> Options {
     let allowed = switch command {
     case .select: shared + ["--importance"]
     case .plan: shared + ["--fixtures", "--history", "--as-of", "--training", "--stability", "--saving", "--horizon", "--development", "--fitness-readings"]
-    case .advise: shared + ["--fixtures", "--history", "--as-of", "--training", "--standings", "--league-situation", "--league-table", "--league-format", "--fitness-readings"]
+    case .advise: shared + ["--fixtures", "--history", "--as-of", "--training", "--standings", "--league-situation", "--league-table", "--league-format", "--fitness-readings", "--club-league"]
     case .scout: shared + ["--fixtures", "--history", "--as-of", "--training", "--standings", "--league-situation", "--candidates"]
     }
     let name = command.rawValue
@@ -167,6 +173,7 @@ func parse(_ arguments: [String]) throws -> Options {
             default: throw UsageError(reason: "--league-situation is title-race, in-contention, mid-table or nothing-to-play-for, not '\(value)'")
             }
         case "--league-table": options.leagueTable = value
+        case "--club-league": options.clubLeague = value
         case "--league-format":
             let numbers = value.split(separator: ",", omittingEmptySubsequences: false).map { Int($0) }
             guard numbers.count == 3, numbers.allSatisfy({ $0 != nil }) else {
@@ -383,7 +390,8 @@ do {
         let advisors = try Advisors.report(AdvisorsRequest(
             primary: tactic, tactics: [tactic], players: players, ownClub: ownClub, history: StartHistory(history),
             asOf: options.asOf!, training: options.settings.training, accepted: [], rejected: [],
-            trends: measuredTrends(players, parameters: parameters)),
+            trends: measuredTrends(players, parameters: parameters),
+            loans: LoanOutInputs(entries: [:], leagues: try LoanLeagueCatalog.bundled(), clubLeague: options.clubLeague)),
             // Money is shown as the squads given wrote it; of several, the last one given decides the period.
             money: book.moneyStyle, catalog: catalog, profile: profile, parameters: parameters)
         // The squad that stays: the command line takes no marks, so only loans in and Player Removal's advice count.
