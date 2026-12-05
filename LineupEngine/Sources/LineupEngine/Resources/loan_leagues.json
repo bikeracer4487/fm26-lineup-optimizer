@@ -1,0 +1,247 @@
+{
+  "leagues": [
+    {
+      "name": "Premier League",
+      "nation": "England",
+      "reputation": 187,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Sky Bet Championship",
+      "nation": "England",
+      "reputation": 135,
+      "gamesPerSeason": 46,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Sky Bet League One",
+      "nation": "England",
+      "reputation": 107,
+      "gamesPerSeason": 46,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Sky Bet League Two",
+      "nation": "England",
+      "reputation": 86,
+      "gamesPerSeason": 46,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Enterprise National League",
+      "nation": "England",
+      "reputation": 72,
+      "gamesPerSeason": 46,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Serie A",
+      "nation": "Italy",
+      "reputation": 180,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "LaLiga",
+      "nation": "Spain",
+      "reputation": 178,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Bundesliga",
+      "nation": "Germany",
+      "reputation": 174,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Eredivisie",
+      "nation": "Netherlands",
+      "reputation": 164,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Ligue 1",
+      "nation": "France",
+      "reputation": 161,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Liga Portugal",
+      "nation": "Portugal",
+      "reputation": 161,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Ekstraklasa",
+      "nation": "Poland",
+      "reputation": 150,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Süper Lig",
+      "nation": "Türkiye",
+      "reputation": 148,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Belgian Pro League",
+      "nation": "Belgium",
+      "reputation": 147,
+      "gamesPerSeason": 30,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Eliteserien",
+      "nation": "Norway",
+      "reputation": 146,
+      "gamesPerSeason": 30,
+      "monthsPerSeason": 8,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Danish Superliga",
+      "nation": "Denmark",
+      "reputation": 146,
+      "gamesPerSeason": 32,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Swiss Super League",
+      "nation": "Switzerland",
+      "reputation": 140,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Austrian Bundesliga",
+      "nation": "Austria",
+      "reputation": 138,
+      "gamesPerSeason": 32,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Scottish Premiership",
+      "nation": "Scotland",
+      "reputation": 136,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Croatian HNL",
+      "nation": "Croatia",
+      "reputation": 132,
+      "gamesPerSeason": 36,
+      "monthsPerSeason": 10,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Allsvenskan",
+      "nation": "Sweden",
+      "reputation": 132,
+      "gamesPerSeason": 30,
+      "monthsPerSeason": 8,
+      "evidence": "derived",
+      "source": "footballmanagerblog's FM27 reputation /99 x 2, this project's conversion, via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Ligue 2",
+      "nation": "France",
+      "reputation": 117,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "LaLiga 2",
+      "nation": "Spain",
+      "reputation": 116,
+      "gamesPerSeason": 42,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Liga Portugal 2",
+      "nation": "Portugal",
+      "reputation": 104,
+      "gamesPerSeason": 34,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "3. Liga",
+      "nation": "Germany",
+      "reputation": 95,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Primera Federación",
+      "nation": "Spain",
+      "reputation": 87,
+      "gamesPerSeason": 38,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    },
+    {
+      "name": "Championnat National",
+      "nation": "France",
+      "reputation": 85,
+      "gamesPerSeason": 32,
+      "monthsPerSeason": 10,
+      "evidence": "carriedOverFM26",
+      "source": "FM26 database (fmplayer.net, sortitoutsi), via docs/Research/fm27-league-level-minutes-and-development.md; games and months a season are the league's 2025/26 format, which FM27's database follows: check in the game"
+    }
+  ]
+}

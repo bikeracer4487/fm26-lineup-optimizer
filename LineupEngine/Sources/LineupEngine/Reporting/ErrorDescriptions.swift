@@ -16,7 +16,19 @@ public enum ErrorDescriptions {
         case let e as LeagueTableError: describe(e)
         case let e as LeagueFormatError: describe(e)
         case let e as OfferError: describe(e)
+        case let e as LoanLeagueError: describe(e)
         default: "Unexpected error: \(error.localizedDescription)"
+        }
+    }
+
+    public static func describe(_ error: LoanLeagueError) -> String {
+        switch error {
+        case .unreadable(let reason): "The table of leagues for loans cannot be read: \(reason)"
+        case .reputationOutOfRange(let league, let value):
+            "The table of leagues gives \(league) a reputation of \(value); a reputation runs from 0 to 200."
+        case .badFormat(let league):
+            "The table of leagues gives \(league) no league games, or months a season outside 1 to 12."
+        case .duplicateName(let league): "The table of leagues lists \(league) twice."
         }
     }
 
